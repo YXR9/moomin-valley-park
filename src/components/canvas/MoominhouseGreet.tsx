@@ -346,14 +346,14 @@ export function MoominhouseGreet() {
               center
               distanceFactor={14}
               position={[
-                0.2,
+                activeCharId === 'little-my' ? 1.18 : 1.48,
                 activeCharId === 'little-my'
-                  ? 2.48
+                  ? 2.18
                   : activeCharId === 'moominpappa'
-                  ? 3.38
+                  ? 3.08
                   : activeCharId === 'hattifatteners'
-                  ? 3.12
-                  : 3.18,
+                  ? 2.82
+                  : 2.88,
                 0,
               ]}
             >
