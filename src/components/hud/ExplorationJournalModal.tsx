@@ -9,10 +9,18 @@ import {
   ChevronRight,
   Flower2,
   MapPin,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { LANDMARKS } from '@/lib/coordinates';
 import { FLOWER_SPECIES, type FlowerSpeciesId } from '@/lib/flowers';
+import {
+  CHARACTER_CONSTELLATIONS,
+  SEASONS,
+  getConstellationsBySeason,
+  type ConstellationDef,
+  type SeasonId,
+} from '@/lib/constellations';
 import {
   getBlueWhiteBellTexture,
   getCrownTulipTexture,
@@ -55,21 +63,76 @@ function getFlowerPreviewDataUrl(id: FlowerSpeciesId): string {
   return img && typeof img.toDataURL === 'function' ? img.toDataURL() : '';
 }
 
-/** Circular Floral Wreath + Moomin Pressed-Flower Badge */
+/** Mini SVG Star Chart Preview for each character constellation */
+function ConstellationMiniChart({
+  constellation,
+  collected,
+}: {
+  constellation: ConstellationDef;
+  collected: boolean;
+}) {
+  const toSvg = (u: number, v: number): [number, number] => [
+    50 + u * 36,
+    52 - v * 36,
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className="constellation-mini-svg"
+      aria-label={constellation.nameZh}
+    >
+      {constellation.strokes.map((stroke, sIdx) => {
+        const points = stroke
+          .map(([u, v]) => toSvg(u, v).join(','))
+          .join(' ');
+        return (
+          <g key={sIdx}>
+            <polyline
+              points={points}
+              fill="none"
+              stroke={collected ? '#cfe8ff' : '#8a99ad'}
+              strokeWidth={collected ? '1.6' : '1.1'}
+              strokeDasharray={collected ? undefined : '2.5 2.5'}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={collected ? 0.85 : 0.45}
+            />
+            {stroke.map(([u, v], pIdx) => {
+              const [cx, cy] = toSvg(u, v);
+              return (
+                <circle
+                  key={pIdx}
+                  cx={cx}
+                  cy={cy}
+                  r={collected ? 2.1 : 1.3}
+                  fill={collected ? '#fff3a8' : '#9aa8ba'}
+                  opacity={collected ? 0.95 : 0.4}
+                />
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Badge 1: Circular Floral Wreath + Moomin Pressed-Flower Badge */
 function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
   const ringFlowers = [
-    { angle: 0, color: '#f7dd5e', petal: '#fff9d6' },
-    { angle: 30, color: '#e85947', petal: '#fad2cc' },
-    { angle: 60, color: '#7db7e8', petal: '#dceefa' },
-    { angle: 90, color: '#ffffff', petal: '#e8f0e6' },
-    { angle: 120, color: '#f29a44', petal: '#fce2c2' },
-    { angle: 150, color: '#f0a6ba', petal: '#fce1e8' },
-    { angle: 180, color: '#f7dd5e', petal: '#fff9d6' },
-    { angle: 210, color: '#e85947', petal: '#fad2cc' },
-    { angle: 240, color: '#7db7e8', petal: '#dceefa' },
-    { angle: 270, color: '#ffffff', petal: '#e8f0e6' },
-    { angle: 300, color: '#f29a44', petal: '#fce2c2' },
-    { angle: 330, color: '#f0a6ba', petal: '#fce1e8' },
+    { angle: 0, color: '#f7dd5e' },
+    { angle: 30, color: '#e85947' },
+    { angle: 60, color: '#7db7e8' },
+    { angle: 90, color: '#ffffff' },
+    { angle: 120, color: '#f29a44' },
+    { angle: 150, color: '#f0a6ba' },
+    { angle: 180, color: '#f7dd5e' },
+    { angle: 210, color: '#e85947' },
+    { angle: 240, color: '#7db7e8' },
+    { angle: 270, color: '#ffffff' },
+    { angle: 300, color: '#f29a44' },
+    { angle: 330, color: '#f0a6ba' },
   ];
 
   return (
@@ -86,8 +149,6 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
             <stop offset="100%" stopColor="#ebd8a7" />
           </radialGradient>
         </defs>
-
-        {/* Outer scalloped floral lace ring */}
         <circle
           cx="130"
           cy="130"
@@ -113,8 +174,6 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
           stroke="#d9b772"
           strokeWidth="2"
         />
-
-        {/* Wreath leaves & blossoms around the circular border */}
         {ringFlowers.map((fl, idx) => {
           const rad = (fl.angle * Math.PI) / 180;
           const fx = 130 + Math.cos(rad) * 102;
@@ -125,7 +184,6 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
 
           return (
             <g key={idx}>
-              {/* Small Nordic sage leaf between blossoms */}
               <ellipse
                 cx={lx}
                 cy={ly}
@@ -136,7 +194,6 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
                 strokeWidth="1.2"
                 transform={`rotate(${fl.angle + 105} ${lx} ${ly})`}
               />
-              {/* 6-petal flower on circular lace border */}
               <g transform={`translate(${fx}, ${fy})`}>
                 {[0, 60, 120, 180, 240, 300].map((pAng) => (
                   <ellipse
@@ -157,8 +214,92 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
           );
         })}
       </svg>
+      <img
+        src="/images/moomin-marker.png"
+        alt="嚕嚕米"
+        className="floral-badge-moomin"
+        draggable={false}
+      />
+    </div>
+  );
+}
 
-      {/* Center Moomin Cutout Illustration */}
+/** Badge 2 (Issue #9): Moomin in the center surrounded by a circular ring of glowing stars */
+function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
+  const starAngles = Array.from({ length: 12 }, (_, i) => i * 30);
+
+  return (
+    <div className={`floral-badge-frame ${unlocked ? 'is-unlocked' : 'is-locked'}`}>
+      <svg
+        viewBox="0 0 260 260"
+        className="floral-badge-svg"
+        aria-label="嚕嚕米谷星空圓環勳章"
+      >
+        <defs>
+          <radialGradient id="starBadgeSky" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1b5ea3" />
+            <stop offset="68%" stopColor="#0e4582" />
+            <stop offset="100%" stopColor="#092d59" />
+          </radialGradient>
+        </defs>
+        {/* Outer golden orbit dashed ring */}
+        <circle
+          cx="130"
+          cy="130"
+          r="116"
+          fill="none"
+          stroke="#e3c068"
+          strokeWidth="2.2"
+          strokeDasharray="5 5"
+        />
+        {/* Deep Nordic night-sky medallion */}
+        <circle
+          cx="130"
+          cy="130"
+          r="104"
+          fill="url(#starBadgeSky)"
+          stroke="#e8c872"
+          strokeWidth="3"
+        />
+        {/* Inner delicate constellation orbit ring */}
+        <circle
+          cx="130"
+          cy="130"
+          r="84"
+          fill="none"
+          stroke="rgba(214, 236, 255, 0.45)"
+          strokeWidth="1.5"
+          strokeDasharray="3 4"
+        />
+        {/* Circular ring of 12 glowing 5-point & 4-point stars around Moomin */}
+        {starAngles.map((deg, idx) => {
+          const rad = (deg * Math.PI) / 180;
+          const sx = 130 + Math.cos(rad) * 102;
+          const sy = 130 + Math.sin(rad) * 102;
+          const midRad = ((deg + 15) * Math.PI) / 180;
+          const mx = 130 + Math.cos(midRad) * 95;
+          const my = 130 + Math.sin(midRad) * 95;
+          const isGold = idx % 2 === 0;
+
+          return (
+            <g key={idx}>
+              {/* Small twinkling 4-point sparkle between main stars */}
+              <path
+                d={`M ${mx} ${my - 5.5} L ${mx + 1.6} ${my - 1.6} L ${mx + 5.5} ${my} L ${mx + 1.6} ${my + 1.6} L ${mx} ${my + 5.5} L ${mx - 1.6} ${my + 1.6} L ${mx - 5.5} ${my} L ${mx - 1.6} ${my - 1.6} Z`}
+                fill="#dff0ff"
+              />
+              {/* Main 5-point star on the circular border */}
+              <polygon
+                points="0,-10 2.9,-3.2 10,-3.2 4.2,1.2 6.4,8.2 0,4.1 -6.4,8.2 -4.2,1.2 -10,-3.2 -2.9,-3.2"
+                transform={`translate(${sx}, ${sy}) scale(${isGold ? 1.05 : 0.88})`}
+                fill={isGold ? '#fae062' : '#fffdf0'}
+                stroke="#0c3463"
+                strokeWidth="0.9"
+              />
+            </g>
+          );
+        })}
+      </svg>
       <img
         src="/images/moomin-marker.png"
         alt="嚕嚕米"
@@ -173,10 +314,11 @@ export function ExplorationJournalModal() {
   const isCollectionOpen = usePlayerStore((s) => s.isCollectionOpen);
   const visitedLandmarks = usePlayerStore((s) => s.visitedLandmarks);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
+  const collectedConstellations = usePlayerStore((s) => s.collectedConstellations);
   const setCollectionOpen = usePlayerStore((s) => s.setCollectionOpen);
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
 
-  // 0: Landmarks Spread | 1: Pressed Flowers Spread | 2: Floral Badge Spread
+  // 0: Landmarks | 1: Pressed Flowers | 2: Seasonal Constellations | 3: Badges (dedicated tab!)
   const [spread, setSpread] = useState<number>(0);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
 
@@ -190,7 +332,7 @@ export function ExplorationJournalModal() {
   }, [isCollectionOpen]);
 
   const turnPage = (targetSpread: number) => {
-    if (targetSpread < 0 || targetSpread > 2 || targetSpread === spread) return;
+    if (targetSpread < 0 || targetSpread > 3 || targetSpread === spread) return;
     const dir = targetSpread > spread ? 'next' : 'prev';
     parkAudio.playPageTurn();
     setFlipDirection(dir);
@@ -200,13 +342,12 @@ export function ExplorationJournalModal() {
     }, 460);
   };
 
-  // Support left/right arrow keys for flipping pages while journal is open
   useEffect(() => {
     if (!isCollectionOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (spread < 2) turnPage(spread + 1);
+        if (spread < 3) turnPage(spread + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         if (spread > 0) turnPage(spread - 1);
@@ -218,8 +359,46 @@ export function ExplorationJournalModal() {
 
   if (!isCollectionOpen) return null;
 
-  const badgeUnlocked = collectedFlowers.length >= FLOWER_SPECIES.length;
-  const remainingFlowers = Math.max(0, FLOWER_SPECIES.length - collectedFlowers.length);
+  const flowerBadgeUnlocked = collectedFlowers.length >= FLOWER_SPECIES.length;
+  const starBadgeUnlocked =
+    collectedConstellations.length >= CHARACTER_CONSTELLATIONS.length;
+  const earnedBadgesCount =
+    (flowerBadgeUnlocked ? 1 : 0) + (starBadgeUnlocked ? 1 : 0);
+
+  const renderSeasonBlock = (seasonId: SeasonId) => {
+    const meta = SEASONS.find((s) => s.id === seasonId)!;
+    const list = getConstellationsBySeason(seasonId);
+    return (
+      <div key={seasonId} className="season-constellation-group">
+        <div className="season-group-header">
+          <span
+            className="season-dot"
+            style={{ background: meta.color }}
+          />
+          <strong>
+            {meta.labelZh}季星空（{meta.monthsLabel}）
+          </strong>
+        </div>
+        <div className="constellation-cards-row">
+          {list.map((c) => {
+            const owned = collectedConstellations.includes(c.id);
+            return (
+              <div
+                key={c.id}
+                className={`constellation-card ${owned ? 'is-owned' : 'is-locked'}`}
+              >
+                <ConstellationMiniChart constellation={c} collected={owned} />
+                <strong className="constellation-card-name">
+                  {owned ? c.nameZh : '？？？'}
+                </strong>
+                <span className="constellation-card-en">{c.nameEn}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -243,7 +422,9 @@ export function ExplorationJournalModal() {
               onClick={() => turnPage(0)}
             >
               <MapPin size={14} />
-              <span>地標印章 ({visitedLandmarks.length}/{LANDMARKS.length})</span>
+              <span>
+                地標印章 ({visitedLandmarks.length}/{LANDMARKS.length})
+              </span>
             </button>
             <button
               id="journal-tab-flowers"
@@ -252,16 +433,30 @@ export function ExplorationJournalModal() {
               onClick={() => turnPage(1)}
             >
               <Flower2 size={14} />
-              <span>壓花標本 ({collectedFlowers.length}/{FLOWER_SPECIES.length})</span>
+              <span>
+                壓花標本 ({collectedFlowers.length}/{FLOWER_SPECIES.length})
+              </span>
             </button>
             <button
-              id="journal-tab-badge"
+              id="journal-tab-constellations"
               type="button"
               className={`journal-tab ${spread === 2 ? 'is-active' : ''}`}
               onClick={() => turnPage(2)}
             >
+              <Sparkles size={14} />
+              <span>
+                四季星座 ({collectedConstellations.length}/
+                {CHARACTER_CONSTELLATIONS.length})
+              </span>
+            </button>
+            <button
+              id="journal-tab-badges"
+              type="button"
+              className={`journal-tab ${spread === 3 ? 'is-active' : ''}`}
+              onClick={() => turnPage(3)}
+            >
               <Award size={14} />
-              <span>{badgeUnlocked ? '壓花勳章 ★' : '榮譽勳章'}</span>
+              <span>榮譽勳章 ({earnedBadgesCount}/2)</span>
             </button>
           </div>
           <button
@@ -275,11 +470,10 @@ export function ExplorationJournalModal() {
           </button>
         </div>
 
-        {/* Hardcover Open Book Spread */}
+        {/* Hardcover Open Book Spread (Fixed Size) */}
         <div className="journal-hardcover">
           <div className="journal-ribbon-bookmark" aria-hidden="true" />
           <div className="journal-pages-container">
-            {/* Animated 3D Turning Page Overlay */}
             {flipDirection && (
               <div
                 className={`journal-turning-leaf ${
@@ -372,7 +566,7 @@ export function ExplorationJournalModal() {
                     })}
                   </div>
                   <p className="journal-footnote">
-                    <BookOpen size={13} /> 點擊右側翻頁可查看「壓花標本頁」
+                    <BookOpen size={13} /> 翻至下一頁可欣賞「壓花標本冊」與「四季星座」
                   </p>
                   <span className="journal-page-num">2</span>
                 </section>
@@ -388,7 +582,7 @@ export function ExplorationJournalModal() {
                     <h2 className="journal-heading">草地壓花標本冊</h2>
                   </div>
                   <p className="journal-intro">
-                    漫步園區草地時靠近花叢，按 <kbd>F</kbd> 或點擊採花提示即可夾入本頁收藏。
+                    漫步園區草地靠近花叢時，按 <kbd>F</kbd> 或點擊採花提示即可夾入本頁收藏。
                   </p>
                   <div className="herbarium-grid">
                     {FLOWER_SPECIES.slice(0, 4).map((fl) => {
@@ -461,83 +655,114 @@ export function ExplorationJournalModal() {
                     })}
                   </div>
                   <div className="herbarium-status-note">
-                    目前已夾入 <strong>{collectedFlowers.length}</strong> /{' '}
-                    {FLOWER_SPECIES.length} 種壓花標本，集滿全部即可在下一頁領取嚕嚕米壓花勳章！
+                    已收集 <strong>{collectedFlowers.length}</strong> /{' '}
+                    {FLOWER_SPECIES.length} 種壓花，集滿可於「榮譽勳章」分頁點亮嚕嚕米花環勳章！
                   </div>
                   <span className="journal-page-num">4</span>
                 </section>
               </>
             )}
 
-            {/* SPREAD 2: FLORAL MOOMIN BADGE PAGE */}
+            {/* SPREAD 2: SEASONAL CONSTELLATIONS (Issue #9) */}
             {spread === 2 && (
               <>
                 <section className="journal-page journal-page-left">
                   <div className="journal-page-header">
-                    <span className="journal-chapter">Chapter III · Award</span>
-                    <h2 className="journal-heading">壓花收藏清單</h2>
+                    <span className="journal-chapter">
+                      Chapter III · Constellations
+                    </span>
+                    <h2 className="journal-heading">春夏夜空星座圖鑑</h2>
+                  </div>
+                  <p className="journal-intro">
+                    夜晚抬頭仰望星空對準角色星座，按 <kbd>G</kbd> 或點擊收錄（每季出現 3 座不同星座）。
+                  </p>
+                  {renderSeasonBlock('spring')}
+                  {renderSeasonBlock('summer')}
+                  <span className="journal-page-num">5</span>
+                </section>
+
+                <section className="journal-page journal-page-right">
+                  <div className="journal-page-header">
+                    <span className="journal-chapter">Autumn & Winter Sky</span>
+                    <h2 className="journal-heading">秋冬夜空星座圖鑑</h2>
                   </div>
                   <div className="collection-progress-track">
                     <div
                       className="collection-progress-fill"
                       style={{
                         width: `${Math.round(
-                          (collectedFlowers.length / FLOWER_SPECIES.length) * 100
+                          (collectedConstellations.length /
+                            CHARACTER_CONSTELLATIONS.length) *
+                            100
                         )}%`,
                       }}
                     />
                   </div>
-                  <ul className="badge-checklist">
-                    {FLOWER_SPECIES.map((fl) => {
-                      const done = collectedFlowers.includes(fl.id);
-                      return (
-                        <li
-                          key={fl.id}
-                          className={`badge-check-item ${done ? 'is-done' : ''}`}
-                        >
-                          <span
-                            className="collection-color-dot"
-                            style={{ background: fl.accentColor }}
-                          />
-                          <div className="badge-check-text">
-                            <strong>{fl.nameZh}</strong>
-                            <span>{done ? fl.note : '尚未於園區草地採集'}</span>
-                          </div>
-                          {done && (
-                            <CheckCircle2 size={16} className="collection-check" />
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <span className="journal-page-num">5</span>
+                  {renderSeasonBlock('autumn')}
+                  {renderSeasonBlock('winter')}
+                  <span className="journal-page-num">6</span>
                 </section>
+              </>
+            )}
 
-                <section className="journal-page journal-page-right journal-badge-page">
+            {/* SPREAD 3: DEDICATED BADGES TAB (Issue #9) */}
+            {spread === 3 && (
+              <>
+                <section className="journal-page journal-page-left journal-badge-page">
                   <div className="journal-page-header center">
-                    <span className="journal-chapter">Moominvalley Keepsake</span>
+                    <span className="journal-chapter">Keepsake I · Herbarium</span>
                     <h2 className="journal-heading">嚕嚕米谷壓花勳章</h2>
                   </div>
 
-                  <MoominFloralBadge unlocked={badgeUnlocked} />
+                  <MoominFloralBadge unlocked={flowerBadgeUnlocked} />
 
-                  {badgeUnlocked ? (
+                  {flowerBadgeUnlocked ? (
                     <div className="badge-earned-banner">
-                      <strong>★ 已解鎖壓花大師勳章 ★</strong>
+                      <strong>★ 已獲得壓花大師勳章 ★</strong>
                       <p>
-                        你已細心走遍嚕嚕米谷的每一片花草地，將北歐四季的芬芳永久珍藏於手札中。
+                        已收集全部 {FLOWER_SPECIES.length} 種北歐花草壓花，將四季芬芳珍藏於手札中。
                       </p>
                     </div>
                   ) : (
                     <div className="badge-locked-note">
-                      <strong>還差 {remainingFlowers} 種壓花即可點亮勳章</strong>
+                      <strong>
+                        壓花進度：{collectedFlowers.length} / {FLOWER_SPECIES.length}
+                      </strong>
                       <p>
-                        繼續在公園草地與步道旁尋找尚未採集的花朵，集滿 {FLOWER_SPECIES.length}{' '}
-                        種後即可點亮這枚嚕嚕米花環勳章！
+                        漫步草地收集全部 {FLOWER_SPECIES.length} 種壓花即可點亮圓形花環勳章！
                       </p>
                     </div>
                   )}
-                  <span className="journal-page-num">6</span>
+                  <span className="journal-page-num">7</span>
+                </section>
+
+                <section className="journal-page journal-page-right journal-badge-page">
+                  <div className="journal-page-header center">
+                    <span className="journal-chapter">Keepsake II · Starry Sky</span>
+                    <h2 className="journal-heading">嚕嚕米谷星空勳章</h2>
+                  </div>
+
+                  <MoominStarryBadge unlocked={starBadgeUnlocked} />
+
+                  {starBadgeUnlocked ? (
+                    <div className="badge-earned-banner is-starry">
+                      <strong>★ 已獲得星空觀測勳章 ★</strong>
+                      <p>
+                        已集滿春夏秋冬全部 {CHARACTER_CONSTELLATIONS.length} 座角色星座，漫天星斗圍繞著嚕嚕米閃耀！
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="badge-locked-note">
+                      <strong>
+                        星座進度：{collectedConstellations.length} /{' '}
+                        {CHARACTER_CONSTELLATIONS.length}
+                      </strong>
+                      <p>
+                        於夜晚仰望四季星空，收錄全部 {CHARACTER_CONSTELLATIONS.length} 座角色星座即可點亮星環勳章！
+                      </p>
+                    </div>
+                  )}
+                  <span className="journal-page-num">8</span>
                 </section>
               </>
             )}
@@ -556,13 +781,13 @@ export function ExplorationJournalModal() {
               <span>翻回上一頁</span>
             </button>
             <span className="journal-spread-indicator">
-              第 {spread + 1} / 3 跨頁（可使用鍵盤 ← → 翻頁）
+              第 {spread + 1} / 4 跨頁（可使用鍵盤 ← → 翻頁）
             </span>
             <button
               id="journal-next-page-btn"
               type="button"
               className="journal-turn-btn"
-              disabled={spread === 2}
+              disabled={spread === 3}
               onClick={() => turnPage(spread + 1)}
             >
               <span>翻至下一頁</span>

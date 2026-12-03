@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -20,6 +21,12 @@ import {
   getPeriodLabel,
   type DayPeriodId,
 } from '@/lib/timeOfDay';
+import {
+  SEASONS,
+  getBrowserSeason,
+  getSeasonLabelZh,
+  type SeasonId,
+} from '@/lib/constellations';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 function PeriodIcon({ period, size = 15 }: { period: DayPeriodId; size?: number }) {
@@ -40,51 +47,71 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const timeMode = usePlayerStore((s) => s.timeMode);
   const manualHour = usePlayerStore((s) => s.manualHour);
+  const seasonMode = usePlayerStore((s) => s.seasonMode);
+  const manualSeason = usePlayerStore((s) => s.manualSeason);
   const isTimePanelOpen = usePlayerStore((s) => s.isTimePanelOpen);
   const isTimelapsePlaying = usePlayerStore((s) => s.isTimelapsePlaying);
 
   const setTimeMode = usePlayerStore((s) => s.setTimeMode);
   const setManualHour = usePlayerStore((s) => s.setManualHour);
+  const setSeasonMode = usePlayerStore((s) => s.setSeasonMode);
+  const setManualSeason = usePlayerStore((s) => s.setManualSeason);
   const setTimePanelOpen = usePlayerStore((s) => s.setTimePanelOpen);
   const setTimelapsePlaying = usePlayerStore((s) => s.setTimelapsePlaying);
 
   const [browserHour, setBrowserHour] = useState<number>(14.5);
+  const [browserSeason, setBrowserSeason] = useState<SeasonId>('spring');
 
   useEffect(() => {
     setBrowserHour(getBrowserHour());
+    setBrowserSeason(getBrowserSeason());
     const id = setInterval(() => {
       setBrowserHour(getBrowserHour());
     }, 10000);
     return () => clearInterval(id);
   }, []);
 
-  // Ensure non-admins always stay in auto browser-time mode
+  // Ensure non-admins always stay in auto browser time & season
   useEffect(() => {
-    if (!isAdmin && timeMode !== 'auto') {
+    if (!isAdmin && (timeMode !== 'auto' || seasonMode !== 'auto')) {
       setTimeMode('auto');
+      setSeasonMode('auto');
       setTimelapsePlaying(false);
       setTimePanelOpen(false);
     }
-  }, [isAdmin, timeMode, setTimeMode, setTimelapsePlaying, setTimePanelOpen]);
+  }, [
+    isAdmin,
+    timeMode,
+    seasonMode,
+    setTimeMode,
+    setSeasonMode,
+    setTimelapsePlaying,
+    setTimePanelOpen,
+  ]);
 
   const displayHour = isAdmin && timeMode === 'manual' ? manualHour : browserHour;
+  const displaySeason =
+    isAdmin && seasonMode === 'manual' ? manualSeason : browserSeason;
   const { period, labelZh } = getPeriodLabel(displayHour);
   const clockStr = formatHourToClock(displayHour);
+  const seasonZh = getSeasonLabelZh(displaySeason);
 
-  // Regular visitors: clean read-only time badge (no manual testing controls)
+  // Regular visitors: clean read-only live time & season badge
   if (!isAdmin) {
     return (
       <div
         className="hud-pill-btn time-readonly-pill"
-        title="園區天色依瀏覽器當地時間即時變化"
+        title="園區天色與季節星空依瀏覽器當地時間即時變化"
       >
         <PeriodIcon period={period} size={15} />
         <span>
-          {labelZh} {clockStr}
+          {seasonZh}季・{labelZh} {clockStr}
         </span>
       </div>
     );
   }
+
+  const isManualActive = timeMode === 'manual' || seasonMode === 'manual';
 
   const handleSelectPreset = (hour: number) => {
     setTimelapsePlaying(false);
@@ -98,10 +125,17 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setManualHour(val);
   };
 
+  const handleSelectSeason = (season: SeasonId) => {
+    setSeasonMode('manual');
+    setManualSeason(season);
+  };
+
   const handleResetToLive = () => {
     setTimelapsePlaying(false);
     setTimeMode('auto');
+    setSeasonMode('auto');
     setBrowserHour(getBrowserHour());
+    setBrowserSeason(getBrowserSeason());
   };
 
   const handleToggleTimelapse = () => {
@@ -115,6 +149,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const handleAdminLogout = async () => {
     setTimelapsePlaying(false);
     setTimeMode('auto');
+    setSeasonMode('auto');
     setTimePanelOpen(false);
     await fetch('/api/admin/logout', { method: 'POST' });
     router.refresh();
@@ -126,17 +161,17 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
         id="toggle-time-panel-btn"
         type="button"
         className={`hud-pill-btn time-pill-btn ${
-          timeMode === 'manual' ? 'is-testing' : ''
+          isManualActive ? 'is-testing' : ''
         }`}
         onClick={() => setTimePanelOpen(!isTimePanelOpen)}
-        title="管理員模式：手動測試園區天色時間"
+        title="管理員模式：手動測試園區天色時間與四季星空"
       >
         <PeriodIcon period={period} size={15} />
         <span>
-          {labelZh} {clockStr}
+          {seasonZh}季・{labelZh} {clockStr}
         </span>
         <span className="time-mode-chip">
-          {timeMode === 'manual' ? '測試中' : '管理員'}
+          {isManualActive ? '測試中' : '管理員'}
         </span>
       </button>
 
@@ -145,19 +180,19 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           id="time-tester-popover"
           className="time-tester-popover"
           role="dialog"
-          aria-label="管理員天色時間測試面板"
+          aria-label="管理員天色與四季星空測試面板"
         >
           <div className="time-popover-header">
             <div className="time-popover-title-row">
               <Clock size={15} />
-              <strong>管理員天色測試</strong>
+              <strong>管理員天色與星空測試</strong>
             </div>
             <div className="time-popover-actions">
               <button
                 type="button"
                 className="hud-small-btn is-subtle"
                 onClick={handleResetToLive}
-                title="恢復跟隨瀏覽器當地時間"
+                title="恢復跟隨瀏覽器當地時間與季節"
               >
                 <RotateCcw size={12} />
                 <span>即時</span>
@@ -177,8 +212,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           <div className="time-readout-row">
             <span className="time-readout-clock">{clockStr}</span>
             <span className="time-readout-period">
-              <PeriodIcon period={period} size={14} /> {labelZh}
-              {timeMode === 'auto' ? '（瀏覽器時間）' : '（手動測試）'}
+              <PeriodIcon period={period} size={14} /> {seasonZh}季・{labelZh}
             </span>
           </div>
 
@@ -223,6 +257,35 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                 </button>
               );
             })}
+          </div>
+
+          {/* Admin Seasonal Constellation Switcher */}
+          <div className="season-tester-section">
+            <div className="season-tester-label">
+              <Sparkles size={13} />
+              <span>季節星空切換（每季 3 座角色星座）</span>
+            </div>
+            <div className="season-presets-grid">
+              {SEASONS.map((s) => {
+                const isActive = displaySeason === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    id={`season-preset-${s.id}`}
+                    type="button"
+                    className={`season-preset-btn ${isActive ? 'is-active' : ''}`}
+                    onClick={() => handleSelectSeason(s.id)}
+                  >
+                    <span
+                      className="season-dot"
+                      style={{ background: s.color }}
+                    />
+                    <strong>{s.labelZh}季</strong>
+                    <span>{s.monthsLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button

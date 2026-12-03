@@ -30,6 +30,9 @@ export async function GET() {
         collectedFlowers: Array.isArray(progress.collectedFlowers)
           ? progress.collectedFlowers
           : [],
+        collectedConstellations: Array.isArray(progress.collectedConstellations)
+          ? progress.collectedConstellations
+          : [],
         updatedAt: progress.updatedAt.toISOString(),
       },
     });
@@ -91,6 +94,19 @@ export async function PUT(request: NextRequest) {
         )
       : [];
 
+    const collectedConstellations: string[] = Array.isArray(
+      body.collectedConstellations
+    )
+      ? Array.from(
+          new Set<string>(
+            body.collectedConstellations.filter(
+              (item: unknown): item is string =>
+                typeof item === 'string' && item.length <= 64
+            )
+          )
+        )
+      : [];
+
     const saved = await prisma.explorationProgress.upsert({
       where: { userId: session.user.id },
       update: {
@@ -100,6 +116,7 @@ export async function PUT(request: NextRequest) {
         yaw,
         visitedLandmarks,
         collectedFlowers,
+        collectedConstellations,
       },
       create: {
         userId: session.user.id,
@@ -109,6 +126,7 @@ export async function PUT(request: NextRequest) {
         yaw,
         visitedLandmarks,
         collectedFlowers,
+        collectedConstellations,
       },
     });
 
@@ -120,6 +138,7 @@ export async function PUT(request: NextRequest) {
         yaw: saved.yaw,
         visitedLandmarks: saved.visitedLandmarks,
         collectedFlowers: saved.collectedFlowers,
+        collectedConstellations: saved.collectedConstellations,
         updatedAt: saved.updatedAt.toISOString(),
       },
     });

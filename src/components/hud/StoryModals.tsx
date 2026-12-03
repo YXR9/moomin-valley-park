@@ -18,12 +18,15 @@ import {
   type Landmark,
 } from '@/lib/coordinates';
 import { GUEST_STORAGE_KEY, usePlayerStore } from '@/store/usePlayerStore';
+import { getSeasonLabelZh } from '@/lib/constellations';
 import { ExplorationJournalModal } from '@/components/hud/ExplorationJournalModal';
 
 export function StoryModals() {
   const nearbyLandmark = usePlayerStore((s) => s.nearbyLandmark);
   const nearbyFlower = usePlayerStore((s) => s.nearbyFlower);
+  const spottedConstellation = usePlayerStore((s) => s.spottedConstellation);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
+  const collectedConstellations = usePlayerStore((s) => s.collectedConstellations);
   const flowerToast = usePlayerStore((s) => s.flowerToast);
   const activeLandmark = usePlayerStore((s) => s.activeLandmark);
   const visitedLandmarks = usePlayerStore((s) => s.visitedLandmarks);
@@ -37,10 +40,11 @@ export function StoryModals() {
   const setControlsHintVisible = usePlayerStore((s) => s.setControlsHintVisible);
   const setCloudConflict = usePlayerStore((s) => s.setCloudConflict);
   const collectFlower = usePlayerStore((s) => s.collectFlower);
+  const collectConstellation = usePlayerStore((s) => s.collectConstellation);
   const clearFlowerToast = usePlayerStore((s) => s.clearFlowerToast);
   const teleportTo = usePlayerStore((s) => s.teleportTo);
 
-  // Auto-dismiss flower toast after 4.2s
+  // Auto-dismiss flower/constellation toast after 4.2s
   useEffect(() => {
     if (!flowerToast) return;
     const timer = setTimeout(() => {
@@ -101,42 +105,64 @@ export function StoryModals() {
         </div>
       )}
 
-      {/* 2. Floating Action Prompts (Landmark & Collectible Flower) */}
-      {noBlockingModal && (nearbyLandmark || nearbyFlower) && (
-        <div className="nearby-prompts-stack">
-          {nearbyFlower && (
-            <button
-              id="pick-nearby-flower-btn"
-              type="button"
-              className={`nearby-prompt-btn is-flower ${
-                collectedFlowers.includes(nearbyFlower.id) ? 'is-owned' : ''
-              }`}
-              onClick={() => collectFlower(nearbyFlower)}
-            >
-              <Flower2 size={15} />
-              <span>
-                {collectedFlowers.includes(nearbyFlower.id)
-                  ? `已收藏「${nearbyFlower.nameZh}」· 按 `
-                  : `發現「${nearbyFlower.nameZh}」· 按 `}
-                <kbd>F</kbd> 或點擊採摘壓花
-              </span>
-            </button>
-          )}
-          {nearbyLandmark && (
-            <button
-              id="inspect-nearby-landmark-btn"
-              type="button"
-              className="nearby-prompt-btn"
-              onClick={() => setActiveLandmark(nearbyLandmark)}
-            >
-              <Sparkles size={15} />
-              <span>
-                抵達 <strong>{nearbyLandmark.nameZh}</strong> · 按 <kbd>E</kbd> 或點擊查看故事
-              </span>
-            </button>
-          )}
-        </div>
-      )}
+      {/* 2. Floating Action Prompts (Landmark, Collectible Flower & Night Constellation) */}
+      {noBlockingModal &&
+        (nearbyLandmark || nearbyFlower || spottedConstellation) && (
+          <div className="nearby-prompts-stack">
+            {spottedConstellation && (
+              <button
+                id="collect-constellation-btn"
+                type="button"
+                className={`nearby-prompt-btn is-constellation ${
+                  collectedConstellations.includes(spottedConstellation.id)
+                    ? 'is-owned'
+                    : ''
+                }`}
+                onClick={() => collectConstellation(spottedConstellation)}
+              >
+                <Sparkles size={15} />
+                <span>
+                  {collectedConstellations.includes(spottedConstellation.id)
+                    ? `已收錄「${getSeasonLabelZh(spottedConstellation.season)}季・${spottedConstellation.nameZh}」· 按 `
+                    : `觀測到「${getSeasonLabelZh(spottedConstellation.season)}季・${spottedConstellation.nameZh}」· 按 `}
+                  <kbd>G</kbd> 或點擊收錄星座
+                </span>
+              </button>
+            )}
+            {nearbyFlower && (
+              <button
+                id="pick-nearby-flower-btn"
+                type="button"
+                className={`nearby-prompt-btn is-flower ${
+                  collectedFlowers.includes(nearbyFlower.id) ? 'is-owned' : ''
+                }`}
+                onClick={() => collectFlower(nearbyFlower)}
+              >
+                <Flower2 size={15} />
+                <span>
+                  {collectedFlowers.includes(nearbyFlower.id)
+                    ? `已收藏「${nearbyFlower.nameZh}」· 按 `
+                    : `發現「${nearbyFlower.nameZh}」· 按 `}
+                  <kbd>F</kbd> 或點擊採摘壓花
+                </span>
+              </button>
+            )}
+            {nearbyLandmark && (
+              <button
+                id="inspect-nearby-landmark-btn"
+                type="button"
+                className="nearby-prompt-btn"
+                onClick={() => setActiveLandmark(nearbyLandmark)}
+              >
+                <Sparkles size={15} />
+                <span>
+                  抵達 <strong>{nearbyLandmark.nameZh}</strong> · 按 <kbd>E</kbd>{' '}
+                  或點擊查看故事
+                </span>
+              </button>
+            )}
+          </div>
+        )}
 
       {/* 2b. Flower Picked / Badge Earned Toast */}
       {flowerToast && (

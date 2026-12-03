@@ -60,7 +60,17 @@ export function FirstPersonController() {
 
       keysRef.current[e.code] = true;
 
-      if (e.code === 'KeyF') {
+      if (e.code === 'KeyG') {
+        const state = usePlayerStore.getState();
+        if (
+          state.spottedConstellation &&
+          !state.activeLandmark &&
+          !state.isMapExpanded &&
+          !state.isCollectionOpen
+        ) {
+          state.collectConstellation(state.spottedConstellation);
+        }
+      } else if (e.code === 'KeyF') {
         const state = usePlayerStore.getState();
         if (
           state.nearbyFlower &&

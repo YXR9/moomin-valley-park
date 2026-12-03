@@ -68,9 +68,10 @@ model ExplorationProgress {
   posY             Float    @default(1.7)
   posZ             Float    @default(46)
   yaw              Float    @default(0)
-  visitedLandmarks Json     @default("[]")
-  collectedFlowers Json     @default("[]")
-  updatedAt        DateTime @updatedAt
+  visitedLandmarks        Json     @default("[]")
+  collectedFlowers        Json     @default("[]")
+  collectedConstellations Json     @default("[]")
+  updatedAt               DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -12,6 +12,13 @@ import {
   type FlowerSpecies,
   type FlowerSpeciesId,
 } from '@/lib/flowers';
+import {
+  CHARACTER_CONSTELLATIONS,
+  getBrowserSeason,
+  getSeasonLabelZh,
+  type ConstellationDef,
+  type SeasonId,
+} from '@/lib/constellations';
 import { parkAudio } from '@/lib/audio';
 
 export interface SavedProgressPayload {
@@ -21,6 +28,7 @@ export interface SavedProgressPayload {
   yaw: number;
   visitedLandmarks: string[];
   collectedFlowers?: string[];
+  collectedConstellations?: string[];
   updatedAt?: string;
 }
 
@@ -47,6 +55,12 @@ interface PlayerState {
   nearbyFlower: FlowerSpecies | null;
   collectedFlowers: FlowerSpeciesId[];
   flowerToast: { title: string; subtitle: string; isBadge?: boolean } | null;
+
+  // Seasonal constellation collection state (Issue #7 & #9)
+  seasonMode: 'auto' | 'manual';
+  manualSeason: SeasonId;
+  spottedConstellation: ConstellationDef | null;
+  collectedConstellations: string[];
 
   // UI state
   isMapExpanded: boolean;
@@ -83,6 +97,11 @@ interface PlayerState {
   collectFlower: (flower: FlowerSpecies) => void;
   setCollectedFlowers: (ids: FlowerSpeciesId[]) => void;
   clearFlowerToast: () => void;
+  setSeasonMode: (mode: 'auto' | 'manual') => void;
+  setManualSeason: (season: SeasonId) => void;
+  setSpottedConstellation: (c: ConstellationDef | null) => void;
+  collectConstellation: (c: ConstellationDef) => void;
+  setCollectedConstellations: (ids: string[]) => void;
   setMapExpanded: (expanded: boolean) => void;
   setCollectionOpen: (open: boolean) => void;
   setControlsHintVisible: (visible: boolean) => void;
@@ -117,6 +136,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   nearbyFlower: null,
   collectedFlowers: [],
   flowerToast: null,
+
+  seasonMode: 'auto',
+  manualSeason: getBrowserSeason(),
+  spottedConstellation: null,
+  collectedConstellations: [],
 
   isMapExpanded: false,
   isCollectionOpen: false,
@@ -194,7 +218,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       flowerToast: earnedBadge
         ? {
             title: '恭喜獲得「嚕嚕米谷壓花勳章」！',
-            subtitle: `已收集全部 ${FLOWER_SPECIES.length} 種壓花，快打開探索手札最後一頁查看！`,
+            subtitle: `已收集全部 ${FLOWER_SPECIES.length} 種壓花，快打開探索手札的勳章分頁查看！`,
             isBadge: true,
           }
         : {
@@ -207,6 +231,50 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setCollectedFlowers: (ids) => set({ collectedFlowers: ids }),
 
   clearFlowerToast: () => set({ flowerToast: null }),
+
+  setSeasonMode: (mode) => set({ seasonMode: mode }),
+  setManualSeason: (season) => set({ manualSeason: season }),
+  setSpottedConstellation: (c) => set({ spottedConstellation: c }),
+
+  collectConstellation: (c) => {
+    const current = get().collectedConstellations;
+    const seasonZh = getSeasonLabelZh(c.season);
+    if (current.includes(c.id)) {
+      parkAudio.playPickFlower();
+      set({
+        flowerToast: {
+          title: `已收錄過「${c.nameZh}」`,
+          subtitle: `${seasonZh}季星空星圖已記錄在探索手札中！`,
+        },
+      });
+      return;
+    }
+
+    const next = [...current, c.id];
+    const earnedBadge = next.length >= CHARACTER_CONSTELLATIONS.length;
+
+    if (earnedBadge) {
+      parkAudio.playBadgeFanfare();
+    } else {
+      parkAudio.playPickFlower();
+    }
+
+    set({
+      collectedConstellations: next,
+      flowerToast: earnedBadge
+        ? {
+            title: '恭喜獲得「嚕嚕米谷星空勳章」！',
+            subtitle: `已收集全部 ${CHARACTER_CONSTELLATIONS.length} 座四季星座，快打開探索手札勳章分頁查看！`,
+            isBadge: true,
+          }
+        : {
+            title: `收錄${seasonZh}季星座：${c.nameZh}`,
+            subtitle: `已繪入探索手札星座頁（${next.length} / ${CHARACTER_CONSTELLATIONS.length} 座）`,
+          },
+    });
+  },
+
+  setCollectedConstellations: (ids) => set({ collectedConstellations: ids }),
 
   setMapExpanded: (expanded) => set({ isMapExpanded: expanded }),
   setCollectionOpen: (open) => set({ isCollectionOpen: open }),
@@ -261,9 +329,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
                 typeof v === 'string' && validFlowerIds.has(v)
             )
           : [];
+        const validConstellationIds = new Set<string>(
+          CHARACTER_CONSTELLATIONS.map((c) => c.id)
+        );
+        const constellations = Array.isArray(parsed.collectedConstellations)
+          ? parsed.collectedConstellations.filter(
+              (v): v is string =>
+                typeof v === 'string' && validConstellationIds.has(v)
+            )
+          : [];
         set({
           visitedLandmarks: visited.length > 0 ? visited : ['park-entrance'],
           collectedFlowers: flowers,
+          collectedConstellations: constellations,
         });
         get().teleportTo(
           parsed.posX,

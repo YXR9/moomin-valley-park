@@ -8,6 +8,7 @@ import {
 } from '@/store/usePlayerStore';
 import { EYE_HEIGHT } from '@/lib/coordinates';
 import { FLOWER_SPECIES, type FlowerSpeciesId } from '@/lib/flowers';
+import { CHARACTER_CONSTELLATIONS } from '@/lib/constellations';
 
 interface ProgressSyncManagerProps {
   isAuthenticated: boolean;
@@ -30,6 +31,7 @@ export function ProgressSyncManager({
       yaw: Number(s.yaw.toFixed(3)),
       visitedLandmarks: s.visitedLandmarks,
       collectedFlowers: s.collectedFlowers,
+      collectedConstellations: s.collectedConstellations,
       updatedAt: new Date().toISOString(),
     };
   }, []);
@@ -100,6 +102,19 @@ export function ProgressSyncManager({
         );
         store.setCollectedFlowers(mergedFlowers);
 
+        const validConstellationIds = new Set<string>(
+          CHARACTER_CONSTELLATIONS.map((c) => c.id)
+        );
+        const mergedConstellations = Array.from(
+          new Set([
+            ...store.collectedConstellations,
+            ...((cloud.collectedConstellations || []).filter((c) =>
+              validConstellationIds.has(c)
+            )),
+          ])
+        );
+        store.setCollectedConstellations(mergedConstellations);
+
         const hasGuestMoved =
           typeof window !== 'undefined' &&
           Boolean(window.localStorage.getItem(GUEST_STORAGE_KEY));
@@ -113,6 +128,7 @@ export function ProgressSyncManager({
             ...cloud,
             visitedLandmarks: mergedVisited,
             collectedFlowers: mergedFlowers,
+            collectedConstellations: mergedConstellations,
           });
         } else {
           store.teleportTo(cloud.posX, cloud.posY, cloud.posZ, cloud.yaw);
@@ -128,7 +144,7 @@ export function ProgressSyncManager({
     };
   }, [isAuthenticated, saveToCloud]);
 
-  // 3. Subscribe to player transform, visited landmarks, and collected flowers changes
+  // 3. Subscribe to player transform, landmarks, flowers, and constellations changes
   useEffect(() => {
     const unsubscribe = usePlayerStore.subscribe((state, prevState) => {
       const moved =
@@ -138,11 +154,20 @@ export function ProgressSyncManager({
         state.visitedLandmarks.length !== prevState.visitedLandmarks.length;
       const flowersChanged =
         state.collectedFlowers.length !== prevState.collectedFlowers.length;
+      const constellationsChanged =
+        state.collectedConstellations.length !==
+        prevState.collectedConstellations.length;
 
-      if (!moved && !visitedChanged && !flowersChanged) return;
+      if (!moved && !visitedChanged && !flowersChanged && !constellationsChanged)
+        return;
 
       const now = performance.now();
-      if (now - lastLocalWriteRef.current > 500 || visitedChanged || flowersChanged) {
+      if (
+        now - lastLocalWriteRef.current > 500 ||
+        visitedChanged ||
+        flowersChanged ||
+        constellationsChanged
+      ) {
         lastLocalWriteRef.current = now;
         try {
           window.localStorage.setItem(

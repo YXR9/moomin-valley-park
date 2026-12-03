@@ -82,11 +82,13 @@ export function ensureDatabaseSchema(): Promise<void> {
           "yaw" DOUBLE PRECISION NOT NULL DEFAULT 0,
           "visitedLandmarks" JSONB NOT NULL DEFAULT '[]'::jsonb,
           "collectedFlowers" JSONB NOT NULL DEFAULT '[]'::jsonb,
+          "collectedConstellations" JSONB NOT NULL DEFAULT '[]'::jsonb,
           "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
           CONSTRAINT "exploration_progress_pkey" PRIMARY KEY ("userId"),
           CONSTRAINT "exploration_progress_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE
         )`,
         `ALTER TABLE "exploration_progress" ADD COLUMN IF NOT EXISTS "collectedFlowers" JSONB NOT NULL DEFAULT '[]'::jsonb`,
+        `ALTER TABLE "exploration_progress" ADD COLUMN IF NOT EXISTS "collectedConstellations" JSONB NOT NULL DEFAULT '[]'::jsonb`,
       ];
 
       for (const sql of statements) {
