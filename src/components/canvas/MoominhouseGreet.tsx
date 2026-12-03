@@ -10,7 +10,7 @@ import {
   getDailyGreetSchedule,
   type GreetCharacterId,
 } from '@/lib/greetSchedule';
-import { getBrowserHour } from '@/lib/timeOfDay';
+import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { parkAudio } from '@/lib/audio';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -128,6 +128,8 @@ export function MoominhouseGreet() {
   );
 
   const charGroupRef = useRef<THREE.Group>(null);
+  const boardLightRef = useRef<THREE.PointLight>(null);
+  const boardBulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const [activeCharId, setActiveCharId] = useState<GreetCharacterId | null>(null);
   const lastCharIdRef = useRef<GreetCharacterId | null>(null);
   const lastNearCharRef = useRef<boolean>(false);
@@ -194,6 +196,16 @@ export function MoominhouseGreet() {
     const state = usePlayerStore.getState();
     const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
     const greet = evaluateActiveGreet(hour, schedule);
+    const tod = evaluateTimeOfDay(hour);
+
+    // Smoothly turn on the notice board eave lantern when dusk/night falls
+    const lampPower = THREE.MathUtils.smoothstep(tod.nightFactor, 0.2, 0.78);
+    if (boardLightRef.current) {
+      boardLightRef.current.intensity = lampPower * 8.0;
+    }
+    if (boardBulbMatRef.current) {
+      boardBulbMatRef.current.emissiveIntensity = 0.08 + lampPower * 2.2;
+    }
 
     const charId = greet ? greet.slot.character.id : null;
     if (charId !== lastCharIdRef.current) {
@@ -270,7 +282,7 @@ export function MoominhouseGreet() {
           <boxGeometry args={[2.4, 1.75, 0.16]} />
           <meshToonMaterial color="#876140" gradientMap={toonGrad} />
         </mesh>
-        {/* Parchment schedule poster (front & back) */}
+        {/* Parchment schedule poster */}
         <mesh position={[0, 1.85, 0.09]}>
           <planeGeometry args={[2.12, 1.5]} />
           <meshStandardMaterial map={posterTex} roughness={0.85} />
@@ -284,6 +296,39 @@ export function MoominhouseGreet() {
           <boxGeometry args={[2.75, 0.12, 0.85]} />
           <meshToonMaterial color="#9e5a42" gradientMap={toonGrad} />
         </mesh>
+
+        {/* Center Hanging Eave Lantern (automatically lights up the schedule at dusk & night) */}
+        <group position={[0, 2.74, 0.36]}>
+          {/* Iron stem & vintage lantern cap */}
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.2, 8]} />
+            <meshStandardMaterial color="#2f3235" roughness={0.5} metalness={0.5} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]} castShadow>
+            <coneGeometry args={[0.22, 0.12, 12]} />
+            <meshStandardMaterial color="#383d42" roughness={0.5} metalness={0.45} />
+          </mesh>
+          {/* Glowing warm amber glass bulb */}
+          <mesh position={[0, -0.13, 0]}>
+            <sphereGeometry args={[0.11, 12, 12]} />
+            <meshStandardMaterial
+              ref={boardBulbMatRef}
+              color="#fff6d4"
+              emissive="#ffca5c"
+              emissiveIntensity={0.08}
+              roughness={0.25}
+            />
+          </mesh>
+          {/* Warm downward glow illuminating the notice board at night */}
+          <pointLight
+            ref={boardLightRef}
+            position={[0, -0.26, 0.25]}
+            color="#ffd885"
+            intensity={0}
+            distance={10}
+            decay={1.6}
+          />
+        </group>
       </group>
 
       {/* Active Meet-and-Greet Character outside Moominhouse */}
