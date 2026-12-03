@@ -131,6 +131,7 @@ export function MoominhouseGreet() {
   const boardLightRef = useRef<THREE.PointLight>(null);
   const boardBulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const [activeCharId, setActiveCharId] = useState<GreetCharacterId | null>(null);
+  const nearbyGreetCharacter = usePlayerStore((s) => s.nearbyGreetCharacter);
   const lastCharIdRef = useRef<GreetCharacterId | null>(null);
   const lastNearCharRef = useRef<boolean>(false);
   const lastNearBoardRef = useRef<boolean>(false);
@@ -340,11 +341,46 @@ export function MoominhouseGreet() {
           <Suspense fallback={null}>
             <GreetCharacterMesh characterId={activeCharId} toonGrad={toonGrad} />
           </Suspense>
-          <Html center distanceFactor={16} position={[0, 2.85, 0]}>
-            <div className="world-label-pill greet-bubble">
-              <span>✨ 正在見面會合照中</span>
-            </div>
-          </Html>
+          {nearbyGreetCharacter && nearbyGreetCharacter.id === activeCharId && (
+            <Html
+              center
+              distanceFactor={14}
+              position={[
+                0.2,
+                activeCharId === 'little-my'
+                  ? 2.48
+                  : activeCharId === 'moominpappa'
+                  ? 3.38
+                  : activeCharId === 'hattifatteners'
+                  ? 3.12
+                  : 3.18,
+                0,
+              ]}
+            >
+              <div className="comic-speech-bubble" role="status" aria-live="polite">
+                <span className="comic-speech-bubble-text">
+                  {nearbyGreetCharacter.greetingLine}
+                </span>
+                <svg
+                  className="comic-speech-bubble-tail"
+                  viewBox="0 0 34 24"
+                  aria-hidden="true"
+                >
+                  {/* White mask covering the bubble's bottom border seam */}
+                  <path d="M9 -2 L27 -2 L24 5 L10 5 Z" fill="#ffffff" />
+                  {/* Curved comic pointer tail pointing down-left toward the character */}
+                  <path
+                    d="M11 1 C9 9 5 15 1 20 C9 16 17 11 25 2"
+                    fill="#ffffff"
+                    stroke="#135b5b"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            </Html>
+          )}
         </group>
       )}
     </group>
