@@ -73,19 +73,19 @@ function GreetCharacterMesh({
   characterId: GreetCharacterId;
   toonGrad: THREE.DataTexture;
 }) {
-  const texture = useTexture(`/images/characters/${characterId}.png`);
+  const texture = useTexture(`/images/characters/${characterId}.png?v=2`);
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const dims = useMemo(() => {
     switch (characterId) {
       case 'little-my':
-        return { w: 1.55, h: 1.85 };
+        return { w: 1.35, h: 1.77 };
       case 'moominpappa':
-        return { w: 2.15, h: 2.58 };
+        return { w: 2.05, h: 2.68 };
       case 'hattifatteners':
-        return { w: 2.25, h: 2.7 };
+        return { w: 1.85, h: 2.42 };
       default:
-        return { w: 2.05, h: 2.46 };
+        return { w: 1.9, h: 2.49 };
     }
   }, [characterId]);
 
