@@ -1,4 +1,5 @@
 import { auth, isGoogleAuthConfigured } from '@/lib/auth';
+import { isAdminAuthenticated } from '@/lib/adminAuth';
 import { ParkExplorerClient } from '@/components/ParkExplorerClient';
 
 export const dynamic = 'force-dynamic';
@@ -23,15 +24,17 @@ export default async function HomePage() {
         };
       }
     } catch {
-      // Fall back gracefully to guest mode if DB or auth is temporarily unavailable
       user = null;
     }
   }
+
+  const isAdmin = await isAdminAuthenticated();
 
   return (
     <ParkExplorerClient
       user={user}
       googleAuthConfigured={isGoogleAuthConfigured}
+      isAdmin={isAdmin}
     />
   );
 }

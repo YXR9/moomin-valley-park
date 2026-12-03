@@ -26,9 +26,14 @@ interface TopBarHudProps {
     image?: string | null;
   } | null;
   googleAuthConfigured: boolean;
+  isAdmin: boolean;
 }
 
-export function TopBarHud({ user, googleAuthConfigured }: TopBarHudProps) {
+export function TopBarHud({
+  user,
+  googleAuthConfigured,
+  isAdmin,
+}: TopBarHudProps) {
   const [showOAuthNotice, setShowOAuthNotice] = useState(false);
 
   const x = usePlayerStore((s) => s.x);
@@ -80,7 +85,7 @@ export function TopBarHud({ user, googleAuthConfigured }: TopBarHudProps) {
           </span>
         </button>
 
-        <TimeOfDayControl />
+        <TimeOfDayControl isAdmin={isAdmin} />
 
         <button
           id="toggle-sound-btn"

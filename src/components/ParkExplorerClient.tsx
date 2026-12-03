@@ -21,17 +21,23 @@ interface ParkExplorerClientProps {
     image?: string | null;
   } | null;
   googleAuthConfigured: boolean;
+  isAdmin: boolean;
 }
 
 export function ParkExplorerClient({
   user,
   googleAuthConfigured,
+  isAdmin,
 }: ParkExplorerClientProps) {
   return (
     <main className="park-app-shell">
       <ParkScene />
       <ProgressSyncManager isAuthenticated={Boolean(user?.id)} />
-      <TopBarHud user={user} googleAuthConfigured={googleAuthConfigured} />
+      <TopBarHud
+        user={user}
+        googleAuthConfigured={googleAuthConfigured}
+        isAdmin={isAdmin}
+      />
       <MiniMap />
       <MobileControls />
       <StoryModals />
