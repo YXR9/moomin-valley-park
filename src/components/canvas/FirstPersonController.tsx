@@ -149,7 +149,7 @@ export function FirstPersonController() {
         yawRef.current -= e.movementX * LOOK_SENSITIVITY;
         pitchRef.current = Math.max(
           -0.65,
-          Math.min(0.65, pitchRef.current - e.movementY * LOOK_SENSITIVITY)
+          Math.min(1.15, pitchRef.current - e.movementY * LOOK_SENSITIVITY)
         );
       } else if (isDraggingRef.current) {
         const dx = e.clientX - lastMouseRef.current.x;
@@ -158,7 +158,7 @@ export function FirstPersonController() {
         yawRef.current -= dx * LOOK_SENSITIVITY * 1.4;
         pitchRef.current = Math.max(
           -0.65,
-          Math.min(0.65, pitchRef.current - dy * LOOK_SENSITIVITY * 1.4)
+          Math.min(1.15, pitchRef.current - dy * LOOK_SENSITIVITY * 1.4)
         );
       }
     };
@@ -213,7 +213,7 @@ export function FirstPersonController() {
       yawRef.current -= mobileLook.dx * 0.0045;
       pitchRef.current = Math.max(
         -0.65,
-        Math.min(0.65, pitchRef.current - mobileLook.dy * 0.0038)
+        Math.min(1.15, pitchRef.current - mobileLook.dy * 0.0038)
       );
     }
 

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { FirstPersonController } from './FirstPersonController';
 import { ParkTerrainAndForest } from './ParkTerrainAndForest';
 import { ParkLandmarks } from './ParkLandmarks';
+import { NightConstellations } from './NightConstellations';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -227,6 +228,7 @@ export function ParkScene() {
         <fog attach="fog" args={['#f3ebd8', 68, 225]} />
 
         <DynamicAtmosphereAndCelestials />
+        <NightConstellations />
 
         <Suspense fallback={null}>
           <StorybookClouds />
