@@ -4,12 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Flower2,
   MapPin,
+  Palette,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import { LANDMARKS } from '@/lib/coordinates';
@@ -31,7 +34,7 @@ import {
   getYellowDaisyTexture,
 } from '@/lib/plantTextures';
 import { parkAudio } from '@/lib/audio';
-import { usePlayerStore } from '@/store/usePlayerStore';
+import { usePlayerStore, type ParkPhoto } from '@/store/usePlayerStore';
 
 function getFlowerPreviewDataUrl(id: FlowerSpeciesId): string {
   if (typeof document === 'undefined') return '';
@@ -115,6 +118,89 @@ function ConstellationMiniChart({
         );
       })}
     </svg>
+  );
+}
+
+/** Landscape Photo Card with Optional Pressed-Flower Decorative Border */
+function LandscapePhotoFrame({
+  photo,
+  flowerPreviews,
+  onEdit,
+  onDelete,
+  large = false,
+}: {
+  photo: ParkPhoto;
+  flowerPreviews: Record<FlowerSpeciesId, string>;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  large?: boolean;
+}) {
+  const borderSrc = photo.borderFlowerId
+    ? flowerPreviews[photo.borderFlowerId]
+    : null;
+  const dateLabel = (() => {
+    try {
+      const d = new Date(photo.takenAt);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    } catch {
+      return '';
+    }
+  })();
+
+  return (
+    <div
+      className={`album-photo-card ${borderSrc ? 'has-flower-border' : ''} ${
+        large ? 'is-large' : ''
+      }`}
+    >
+      <div className="album-photo-stage">
+        <img
+          src={photo.imageDataUrl}
+          alt={`與${photo.characterNameZh}合照`}
+          className="album-photo-img"
+        />
+        {/* Decorative Pressed-Flower Border around the 4 corners & top/bottom edges */}
+        {borderSrc && (
+          <div className="photo-flower-border-layer" aria-hidden="true">
+            <img src={borderSrc} alt="" className="pf-sticker pf-tl" />
+            <img src={borderSrc} alt="" className="pf-sticker pf-tr" />
+            <img src={borderSrc} alt="" className="pf-sticker pf-bl" />
+            <img src={borderSrc} alt="" className="pf-sticker pf-br" />
+            <img src={borderSrc} alt="" className="pf-sticker pf-tm" />
+            <img src={borderSrc} alt="" className="pf-sticker pf-bm" />
+          </div>
+        )}
+      </div>
+      <div className="album-photo-meta">
+        <div className="album-photo-caption">
+          <strong>與 {photo.characterNameZh} 合照</strong>
+          <span>{dateLabel}</span>
+        </div>
+        {onEdit && (
+          <div className="album-photo-actions">
+            <button
+              type="button"
+              className="album-action-btn"
+              onClick={onEdit}
+              title="編輯壓花相框"
+            >
+              <Palette size={12} />
+              <span>花邊</span>
+            </button>
+            {onDelete && (
+              <button
+                type="button"
+                className="album-action-btn is-danger"
+                onClick={onDelete}
+                title="刪除照片"
+              >
+                <Trash2 size={12} />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -224,7 +310,7 @@ function MoominFloralBadge({ unlocked }: { unlocked: boolean }) {
   );
 }
 
-/** Badge 2 (Issue #9): Moomin in the center surrounded by a circular ring of glowing stars */
+/** Badge 2: Moomin in the center surrounded by a circular ring of glowing stars */
 function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
   const starAngles = Array.from({ length: 12 }, (_, i) => i * 30);
 
@@ -242,7 +328,6 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
             <stop offset="100%" stopColor="#092d59" />
           </radialGradient>
         </defs>
-        {/* Outer golden orbit dashed ring */}
         <circle
           cx="130"
           cy="130"
@@ -252,7 +337,6 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
           strokeWidth="2.2"
           strokeDasharray="5 5"
         />
-        {/* Deep Nordic night-sky medallion */}
         <circle
           cx="130"
           cy="130"
@@ -261,7 +345,6 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
           stroke="#e8c872"
           strokeWidth="3"
         />
-        {/* Inner delicate constellation orbit ring */}
         <circle
           cx="130"
           cy="130"
@@ -271,7 +354,6 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
           strokeWidth="1.5"
           strokeDasharray="3 4"
         />
-        {/* Circular ring of 12 glowing 5-point & 4-point stars around Moomin */}
         {starAngles.map((deg, idx) => {
           const rad = (deg * Math.PI) / 180;
           const sx = 130 + Math.cos(rad) * 102;
@@ -283,12 +365,10 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
 
           return (
             <g key={idx}>
-              {/* Small twinkling 4-point sparkle between main stars */}
               <path
                 d={`M ${mx} ${my - 5.5} L ${mx + 1.6} ${my - 1.6} L ${mx + 5.5} ${my} L ${mx + 1.6} ${my + 1.6} L ${mx} ${my + 5.5} L ${mx - 1.6} ${my + 1.6} L ${mx - 5.5} ${my} L ${mx - 1.6} ${my - 1.6} Z`}
                 fill="#dff0ff"
               />
-              {/* Main 5-point star on the circular border */}
               <polygon
                 points="0,-10 2.9,-3.2 10,-3.2 4.2,1.2 6.4,8.2 0,4.1 -6.4,8.2 -4.2,1.2 -10,-3.2 -2.9,-3.2"
                 transform={`translate(${sx}, ${sy}) scale(${isGold ? 1.05 : 0.88})`}
@@ -315,12 +395,28 @@ export function ExplorationJournalModal() {
   const visitedLandmarks = usePlayerStore((s) => s.visitedLandmarks);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
   const collectedConstellations = usePlayerStore((s) => s.collectedConstellations);
+  const savedPhotos = usePlayerStore((s) => s.savedPhotos);
   const setCollectionOpen = usePlayerStore((s) => s.setCollectionOpen);
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
+  const updatePhotoBorder = usePlayerStore((s) => s.updatePhotoBorder);
+  const deletePhoto = usePlayerStore((s) => s.deletePhoto);
 
-  // 0: Landmarks | 1: Pressed Flowers | 2: Seasonal Constellations | 3: Badges (dedicated tab!)
+  // Spreads:
+  // 0: Landmarks | 1: Pressed Flowers | 2: Constellations | 3: Badges | 4+: Photo Album (2 per page = 4 per spread)
+  const albumSpreadCount = Math.max(1, Math.ceil(savedPhotos.length / 4));
+  const totalSpreads = 4 + albumSpreadCount;
+  const maxSpread = totalSpreads - 1;
+
   const [spread, setSpread] = useState<number>(0);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
+  const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
+
+  // Clamp spread if photos were deleted
+  useEffect(() => {
+    if (spread > maxSpread) {
+      setSpread(maxSpread);
+    }
+  }, [spread, maxSpread]);
 
   const flowerPreviews = useMemo(() => {
     if (!isCollectionOpen) return {} as Record<FlowerSpeciesId, string>;
@@ -332,7 +428,8 @@ export function ExplorationJournalModal() {
   }, [isCollectionOpen]);
 
   const turnPage = (targetSpread: number) => {
-    if (targetSpread < 0 || targetSpread > 3 || targetSpread === spread) return;
+    if (targetSpread < 0 || targetSpread > maxSpread || targetSpread === spread)
+      return;
     const dir = targetSpread > spread ? 'next' : 'prev';
     parkAudio.playPageTurn();
     setFlipDirection(dir);
@@ -343,11 +440,11 @@ export function ExplorationJournalModal() {
   };
 
   useEffect(() => {
-    if (!isCollectionOpen) return;
+    if (!isCollectionOpen || editingPhotoId) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (spread < 3) turnPage(spread + 1);
+        if (spread < maxSpread) turnPage(spread + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         if (spread > 0) turnPage(spread - 1);
@@ -355,7 +452,7 @@ export function ExplorationJournalModal() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isCollectionOpen, spread]);
+  }, [isCollectionOpen, spread, maxSpread, editingPhotoId]);
 
   if (!isCollectionOpen) return null;
 
@@ -365,16 +462,17 @@ export function ExplorationJournalModal() {
   const earnedBadgesCount =
     (flowerBadgeUnlocked ? 1 : 0) + (starBadgeUnlocked ? 1 : 0);
 
+  const editingPhoto = editingPhotoId
+    ? savedPhotos.find((p) => p.id === editingPhotoId) ?? null
+    : null;
+
   const renderSeasonBlock = (seasonId: SeasonId) => {
     const meta = SEASONS.find((s) => s.id === seasonId)!;
     const list = getConstellationsBySeason(seasonId);
     return (
       <div key={seasonId} className="season-constellation-group">
         <div className="season-group-header">
-          <span
-            className="season-dot"
-            style={{ background: meta.color }}
-          />
+          <span className="season-dot" style={{ background: meta.color }} />
           <strong>
             {meta.labelZh}季星空（{meta.monthsLabel}）
           </strong>
@@ -399,6 +497,17 @@ export function ExplorationJournalModal() {
       </div>
     );
   };
+
+  // Current Photo Album Spread slicing (2 photos on Left Page, 2 photos on Right Page)
+  const albumSpreadIndex = Math.max(0, spread - 4);
+  const leftPhotos = savedPhotos.slice(
+    albumSpreadIndex * 4,
+    albumSpreadIndex * 4 + 2
+  );
+  const rightPhotos = savedPhotos.slice(
+    albumSpreadIndex * 4 + 2,
+    albumSpreadIndex * 4 + 4
+  );
 
   return (
     <div
@@ -457,6 +566,15 @@ export function ExplorationJournalModal() {
             >
               <Award size={14} />
               <span>榮譽勳章 ({earnedBadgesCount}/2)</span>
+            </button>
+            <button
+              id="journal-tab-photos"
+              type="button"
+              className={`journal-tab ${spread >= 4 ? 'is-active' : ''}`}
+              onClick={() => turnPage(4)}
+            >
+              <Camera size={14} />
+              <span>合照相簿 ({savedPhotos.length})</span>
             </button>
           </div>
           <button
@@ -566,7 +684,7 @@ export function ExplorationJournalModal() {
                     })}
                   </div>
                   <p className="journal-footnote">
-                    <BookOpen size={13} /> 翻至下一頁可欣賞「壓花標本冊」與「四季星座」
+                    <BookOpen size={13} /> 翻至後方可查看壓花、四季星座、勳章與合照相簿
                   </p>
                   <span className="journal-page-num">2</span>
                 </section>
@@ -656,14 +774,14 @@ export function ExplorationJournalModal() {
                   </div>
                   <div className="herbarium-status-note">
                     已收集 <strong>{collectedFlowers.length}</strong> /{' '}
-                    {FLOWER_SPECIES.length} 種壓花，集滿可於「榮譽勳章」分頁點亮嚕嚕米花環勳章！
+                    {FLOWER_SPECIES.length} 種壓花，還可於「合照相簿」中將收集到的壓花設為照片花邊！
                   </div>
                   <span className="journal-page-num">4</span>
                 </section>
               </>
             )}
 
-            {/* SPREAD 2: SEASONAL CONSTELLATIONS (Issue #9) */}
+            {/* SPREAD 2: SEASONAL CONSTELLATIONS */}
             {spread === 2 && (
               <>
                 <section className="journal-page journal-page-left">
@@ -705,7 +823,7 @@ export function ExplorationJournalModal() {
               </>
             )}
 
-            {/* SPREAD 3: DEDICATED BADGES TAB (Issue #9) */}
+            {/* SPREAD 3: DEDICATED BADGES TAB */}
             {spread === 3 && (
               <>
                 <section className="journal-page journal-page-left journal-badge-page">
@@ -766,6 +884,82 @@ export function ExplorationJournalModal() {
                 </section>
               </>
             )}
+
+            {/* SPREAD 4+: MULTI-PAGE PHOTO ALBUM (2 photos per page = 4 per spread) */}
+            {spread >= 4 && (
+              <>
+                <section className="journal-page journal-page-left">
+                  <div className="journal-page-header">
+                    <span className="journal-chapter">
+                      Chapter IV · Photo Album ({albumSpreadIndex + 1}/
+                      {albumSpreadCount})
+                    </span>
+                    <h2 className="journal-heading">嚕嚕米之家合照相簿</h2>
+                  </div>
+
+                  {savedPhotos.length === 0 ? (
+                    <div className="album-empty-state">
+                      <Camera size={34} />
+                      <strong>尚未收藏任何合照</strong>
+                      <p>
+                        上午 09:00～下午 17:00 每小時整點，角色們會走出「嚕嚕米之家」停留
+                        10 分鐘！可先到屋前木製公告欄查看今日班表，再按 <kbd>P</kbd>{' '}
+                        一起拍下橫式紀念照。
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="album-page-stack">
+                      {leftPhotos.map((photo) => (
+                        <LandscapePhotoFrame
+                          key={photo.id}
+                          photo={photo}
+                          flowerPreviews={flowerPreviews}
+                          onEdit={() => setEditingPhotoId(photo.id)}
+                          onDelete={() => deletePhoto(photo.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <span className="journal-page-num">
+                    {9 + albumSpreadIndex * 2}
+                  </span>
+                </section>
+
+                <section className="journal-page journal-page-right">
+                  <div className="journal-page-header">
+                    <span className="journal-chapter">Memories & Pressed Frames</span>
+                    <h2 className="journal-heading">
+                      壓花相框收藏頁
+                    </h2>
+                  </div>
+
+                  {rightPhotos.length > 0 ? (
+                    <div className="album-page-stack">
+                      {rightPhotos.map((photo) => (
+                        <LandscapePhotoFrame
+                          key={photo.id}
+                          photo={photo}
+                          flowerPreviews={flowerPreviews}
+                          onEdit={() => setEditingPhotoId(photo.id)}
+                          onDelete={() => deletePhoto(photo.id)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="album-empty-state subtle">
+                      <Flower2 size={28} />
+                      <strong>留白相簿頁</strong>
+                      <p>
+                        每頁可珍藏 2 張橫式合照；拍完照片後點擊「花邊」按鈕，就能用目前收集到的壓花標本裝飾相框！
+                      </p>
+                    </div>
+                  )}
+                  <span className="journal-page-num">
+                    {10 + albumSpreadIndex * 2}
+                  </span>
+                </section>
+              </>
+            )}
           </div>
 
           {/* Page Navigation Controls */}
@@ -781,13 +975,13 @@ export function ExplorationJournalModal() {
               <span>翻回上一頁</span>
             </button>
             <span className="journal-spread-indicator">
-              第 {spread + 1} / 4 跨頁（可使用鍵盤 ← → 翻頁）
+              第 {spread + 1} / {totalSpreads} 跨頁（可使用鍵盤 ← → 翻頁）
             </span>
             <button
               id="journal-next-page-btn"
               type="button"
               className="journal-turn-btn"
-              disabled={spread === 3}
+              disabled={spread === maxSpread}
               onClick={() => turnPage(spread + 1)}
             >
               <span>翻至下一頁</span>
@@ -796,6 +990,98 @@ export function ExplorationJournalModal() {
           </div>
         </div>
       </div>
+
+      {/* Pressed-Flower Photo Border Editor Overlay */}
+      {editingPhoto && (
+        <div
+          className="photo-editor-backdrop"
+          onClick={() => setEditingPhotoId(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="編輯照片壓花花邊"
+        >
+          <div
+            className="photo-editor-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div>
+                <h3 className="modal-title">編輯照片壓花花邊</h3>
+                <p className="modal-subtitle">
+                  選擇已收集的壓花標本，為與「{editingPhoto.characterNameZh}」的合照加上專屬花邊
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-close-btn"
+                onClick={() => setEditingPhotoId(null)}
+                aria-label="關閉編輯器"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <LandscapePhotoFrame
+              photo={editingPhoto}
+              flowerPreviews={flowerPreviews}
+              large
+            />
+
+            <div className="editor-flower-picker">
+              <button
+                type="button"
+                className={`editor-flower-chip ${
+                  editingPhoto.borderFlowerId === null ? 'is-active' : ''
+                }`}
+                onClick={() => updatePhotoBorder(editingPhoto.id, null)}
+              >
+                <span>無花邊</span>
+              </button>
+
+              {FLOWER_SPECIES.map((fl) => {
+                const isCollected = collectedFlowers.includes(fl.id);
+                const isSelected = editingPhoto.borderFlowerId === fl.id;
+                return (
+                  <button
+                    key={fl.id}
+                    type="button"
+                    disabled={!isCollected}
+                    className={`editor-flower-chip ${
+                      isSelected ? 'is-active' : ''
+                    } ${!isCollected ? 'is-locked' : ''}`}
+                    onClick={() => updatePhotoBorder(editingPhoto.id, fl.id)}
+                    title={
+                      isCollected
+                        ? `套用「${fl.nameZh}」花邊`
+                        : '尚未於園區採集此壓花'
+                    }
+                  >
+                    {flowerPreviews[fl.id] && (
+                      <img
+                        src={flowerPreviews[fl.id]}
+                        alt={fl.nameZh}
+                        width={26}
+                        height={26}
+                      />
+                    )}
+                    <span>{isCollected ? fl.nameZh : '未採集'}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="story-modal-actions">
+              <button
+                type="button"
+                className="primary-storybook-btn"
+                onClick={() => setEditingPhotoId(null)}
+              >
+                完成套用
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

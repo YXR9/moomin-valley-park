@@ -33,6 +33,9 @@ export async function GET() {
         collectedConstellations: Array.isArray(progress.collectedConstellations)
           ? progress.collectedConstellations
           : [],
+        savedPhotos: Array.isArray(progress.savedPhotos)
+          ? progress.savedPhotos
+          : [],
         updatedAt: progress.updatedAt.toISOString(),
       },
     });
@@ -107,6 +110,28 @@ export async function PUT(request: NextRequest) {
         )
       : [];
 
+    const savedPhotos = Array.isArray(body.savedPhotos)
+      ? body.savedPhotos
+          .filter(
+            (p: unknown): p is Record<string, unknown> =>
+              typeof p === 'object' &&
+              p !== null &&
+              typeof (p as Record<string, unknown>).id === 'string' &&
+              typeof (p as Record<string, unknown>).imageDataUrl === 'string' &&
+              ((p as Record<string, unknown>).imageDataUrl as string).length <= 350000
+          )
+          .slice(0, 16)
+          .map((p: Record<string, unknown>) => ({
+            id: String(p.id),
+            characterId: String(p.characterId || 'moomintroll'),
+            characterNameZh: String(p.characterNameZh || '嚕嚕米'),
+            takenAt: String(p.takenAt || new Date().toISOString()),
+            imageDataUrl: String(p.imageDataUrl),
+            borderFlowerId:
+              typeof p.borderFlowerId === 'string' ? p.borderFlowerId : null,
+          }))
+      : [];
+
     const saved = await prisma.explorationProgress.upsert({
       where: { userId: session.user.id },
       update: {
@@ -117,6 +142,7 @@ export async function PUT(request: NextRequest) {
         visitedLandmarks,
         collectedFlowers,
         collectedConstellations,
+        savedPhotos,
       },
       create: {
         userId: session.user.id,
@@ -127,6 +153,7 @@ export async function PUT(request: NextRequest) {
         visitedLandmarks,
         collectedFlowers,
         collectedConstellations,
+        savedPhotos,
       },
     });
 
@@ -139,6 +166,7 @@ export async function PUT(request: NextRequest) {
         visitedLandmarks: saved.visitedLandmarks,
         collectedFlowers: saved.collectedFlowers,
         collectedConstellations: saved.collectedConstellations,
+        savedPhotos: saved.savedPhotos,
         updatedAt: saved.updatedAt.toISOString(),
       },
     });

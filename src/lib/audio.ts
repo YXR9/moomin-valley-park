@@ -250,6 +250,42 @@ class ParkAudioEngine {
       osc.stop(start + 0.58);
     });
   }
+
+  /** Crisp vintage camera shutter click when taking a photo with a character */
+  public playShutter(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    const clickAt = (offset: number, freq: number, dur: number) => {
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp((-i / bufferSize) * 7);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = freq;
+      filter.Q.value = 1.6;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.45, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain!);
+      src.start(now + offset);
+      src.stop(now + offset + dur + 0.01);
+    };
+
+    clickAt(0, 2600, 0.045);
+    clickAt(0.065, 1800, 0.055);
+  }
 }
 
 export const parkAudio = new ParkAudioEngine();

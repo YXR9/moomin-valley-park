@@ -19,7 +19,17 @@ import {
   type ConstellationDef,
   type SeasonId,
 } from '@/lib/constellations';
+import type { GreetCharacterMeta } from '@/lib/greetSchedule';
 import { parkAudio } from '@/lib/audio';
+
+export interface ParkPhoto {
+  id: string;
+  characterId: string;
+  characterNameZh: string;
+  takenAt: string;
+  imageDataUrl: string;
+  borderFlowerId: FlowerSpeciesId | null;
+}
 
 export interface SavedProgressPayload {
   posX: number;
@@ -29,6 +39,7 @@ export interface SavedProgressPayload {
   visitedLandmarks: string[];
   collectedFlowers?: string[];
   collectedConstellations?: string[];
+  savedPhotos?: ParkPhoto[];
   updatedAt?: string;
 }
 
@@ -61,6 +72,13 @@ interface PlayerState {
   manualSeason: SeasonId;
   spottedConstellation: ConstellationDef | null;
   collectedConstellations: string[];
+
+  // Moominhouse Character Meet-and-Greet & Photo Album state (Issue #4)
+  nearbyGreetCharacter: GreetCharacterMeta | null;
+  isNearNoticeBoard: boolean;
+  isNoticeBoardOpen: boolean;
+  savedPhotos: ParkPhoto[];
+  cameraFlash: boolean;
 
   // UI state
   isMapExpanded: boolean;
@@ -102,6 +120,14 @@ interface PlayerState {
   setSpottedConstellation: (c: ConstellationDef | null) => void;
   collectConstellation: (c: ConstellationDef) => void;
   setCollectedConstellations: (ids: string[]) => void;
+  setNearbyGreetCharacter: (c: GreetCharacterMeta | null) => void;
+  setNearNoticeBoard: (near: boolean) => void;
+  setNoticeBoardOpen: (open: boolean) => void;
+  addPhoto: (photo: ParkPhoto) => void;
+  updatePhotoBorder: (photoId: string, borderFlowerId: FlowerSpeciesId | null) => void;
+  deletePhoto: (photoId: string) => void;
+  setSavedPhotos: (photos: ParkPhoto[]) => void;
+  setCameraFlash: (flash: boolean) => void;
   setMapExpanded: (expanded: boolean) => void;
   setCollectionOpen: (open: boolean) => void;
   setControlsHintVisible: (visible: boolean) => void;
@@ -141,6 +167,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   manualSeason: getBrowserSeason(),
   spottedConstellation: null,
   collectedConstellations: [],
+
+  nearbyGreetCharacter: null,
+  isNearNoticeBoard: false,
+  isNoticeBoardOpen: false,
+  savedPhotos: [],
+  cameraFlash: false,
 
   isMapExpanded: false,
   isCollectionOpen: false,
@@ -276,6 +308,38 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setCollectedConstellations: (ids) => set({ collectedConstellations: ids }),
 
+  setNearbyGreetCharacter: (c) => set({ nearbyGreetCharacter: c }),
+  setNearNoticeBoard: (near) => set({ isNearNoticeBoard: near }),
+  setNoticeBoardOpen: (open) => set({ isNoticeBoardOpen: open }),
+
+  addPhoto: (photo) => {
+    const next = [photo, ...get().savedPhotos].slice(0, 16);
+    set({
+      savedPhotos: next,
+      flowerToast: {
+        title: `已拍下與「${photo.characterNameZh}」的合照！`,
+        subtitle: '已收藏到探索手札的「合照相簿」分頁，可自由套用壓花花邊！',
+      },
+    });
+  },
+
+  updatePhotoBorder: (photoId, borderFlowerId) => {
+    set((state) => ({
+      savedPhotos: state.savedPhotos.map((p) =>
+        p.id === photoId ? { ...p, borderFlowerId } : p
+      ),
+    }));
+  },
+
+  deletePhoto: (photoId) => {
+    set((state) => ({
+      savedPhotos: state.savedPhotos.filter((p) => p.id !== photoId),
+    }));
+  },
+
+  setSavedPhotos: (photos) => set({ savedPhotos: photos }),
+  setCameraFlash: (flash) => set({ cameraFlash: flash }),
+
   setMapExpanded: (expanded) => set({ isMapExpanded: expanded }),
   setCollectionOpen: (open) => set({ isCollectionOpen: open }),
   setControlsHintVisible: (visible) => set({ isControlsHintVisible: visible }),
@@ -338,10 +402,20 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
                 typeof v === 'string' && validConstellationIds.has(v)
             )
           : [];
+        const photos = Array.isArray(parsed.savedPhotos)
+          ? parsed.savedPhotos.filter(
+              (p): p is ParkPhoto =>
+                typeof p === 'object' &&
+                p !== null &&
+                typeof p.id === 'string' &&
+                typeof p.imageDataUrl === 'string'
+            )
+          : [];
         set({
           visitedLandmarks: visited.length > 0 ? visited : ['park-entrance'],
           collectedFlowers: flowers,
           collectedConstellations: constellations,
+          savedPhotos: photos.slice(0, 16),
         });
         get().teleportTo(
           parsed.posX,

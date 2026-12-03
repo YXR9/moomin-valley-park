@@ -60,13 +60,25 @@ export function FirstPersonController() {
 
       keysRef.current[e.code] = true;
 
-      if (e.code === 'KeyG') {
+      if (e.code === 'KeyP') {
+        const state = usePlayerStore.getState();
+        if (
+          state.nearbyGreetCharacter &&
+          !state.activeLandmark &&
+          !state.isMapExpanded &&
+          !state.isCollectionOpen &&
+          !state.isNoticeBoardOpen
+        ) {
+          window.dispatchEvent(new CustomEvent('moomin:capture-photo'));
+        }
+      } else if (e.code === 'KeyG') {
         const state = usePlayerStore.getState();
         if (
           state.spottedConstellation &&
           !state.activeLandmark &&
           !state.isMapExpanded &&
-          !state.isCollectionOpen
+          !state.isCollectionOpen &&
+          !state.isNoticeBoardOpen
         ) {
           state.collectConstellation(state.spottedConstellation);
         }
@@ -76,14 +88,22 @@ export function FirstPersonController() {
           state.nearbyFlower &&
           !state.activeLandmark &&
           !state.isMapExpanded &&
-          !state.isCollectionOpen
+          !state.isCollectionOpen &&
+          !state.isNoticeBoardOpen
         ) {
           state.collectFlower(state.nearbyFlower);
         }
       } else if (e.code === 'KeyE') {
         const state = usePlayerStore.getState();
-        if (state.activeLandmark) {
+        if (state.isNoticeBoardOpen) {
+          state.setNoticeBoardOpen(false);
+        } else if (state.activeLandmark) {
           state.setActiveLandmark(null);
+        } else if (state.isNearNoticeBoard) {
+          if (document.pointerLockElement === domElement) {
+            document.exitPointerLock();
+          }
+          state.setNoticeBoardOpen(true);
         } else if (state.nearbyLandmark) {
           if (document.pointerLockElement === domElement) {
             document.exitPointerLock();
@@ -99,6 +119,7 @@ export function FirstPersonController() {
       } else if (e.code === 'Escape') {
         const state = usePlayerStore.getState();
         if (state.activeLandmark) state.setActiveLandmark(null);
+        if (state.isNoticeBoardOpen) state.setNoticeBoardOpen(false);
         if (state.isMapExpanded) state.setMapExpanded(false);
         if (state.isCollectionOpen) state.setCollectionOpen(false);
       }

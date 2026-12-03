@@ -3,6 +3,8 @@
 import { useEffect } from 'react';
 import {
   Award,
+  CalendarDays,
+  Camera,
   CheckCircle2,
   Compass,
   Flower2,
@@ -19,12 +21,24 @@ import {
 } from '@/lib/coordinates';
 import { GUEST_STORAGE_KEY, usePlayerStore } from '@/store/usePlayerStore';
 import { getSeasonLabelZh } from '@/lib/constellations';
+import {
+  evaluateActiveGreet,
+  getDailyGreetSchedule,
+  getTodayDateKey,
+} from '@/lib/greetSchedule';
+import { getBrowserHour } from '@/lib/timeOfDay';
 import { ExplorationJournalModal } from '@/components/hud/ExplorationJournalModal';
 
 export function StoryModals() {
   const nearbyLandmark = usePlayerStore((s) => s.nearbyLandmark);
   const nearbyFlower = usePlayerStore((s) => s.nearbyFlower);
   const spottedConstellation = usePlayerStore((s) => s.spottedConstellation);
+  const nearbyGreetCharacter = usePlayerStore((s) => s.nearbyGreetCharacter);
+  const isNearNoticeBoard = usePlayerStore((s) => s.isNearNoticeBoard);
+  const isNoticeBoardOpen = usePlayerStore((s) => s.isNoticeBoardOpen);
+  const cameraFlash = usePlayerStore((s) => s.cameraFlash);
+  const timeMode = usePlayerStore((s) => s.timeMode);
+  const manualHour = usePlayerStore((s) => s.manualHour);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
   const collectedConstellations = usePlayerStore((s) => s.collectedConstellations);
   const flowerToast = usePlayerStore((s) => s.flowerToast);
@@ -36,6 +50,7 @@ export function StoryModals() {
   const cloudConflict = usePlayerStore((s) => s.cloudConflict);
 
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
+  const setNoticeBoardOpen = usePlayerStore((s) => s.setNoticeBoardOpen);
   const setCollectionOpen = usePlayerStore((s) => s.setCollectionOpen);
   const setControlsHintVisible = usePlayerStore((s) => s.setControlsHintVisible);
   const setCloudConflict = usePlayerStore((s) => s.setCloudConflict);
@@ -44,7 +59,7 @@ export function StoryModals() {
   const clearFlowerToast = usePlayerStore((s) => s.clearFlowerToast);
   const teleportTo = usePlayerStore((s) => s.teleportTo);
 
-  // Auto-dismiss flower/constellation toast after 4.2s
+  // Auto-dismiss flower/constellation/photo toast after 4.2s
   useEffect(() => {
     if (!flowerToast) return;
     const timer = setTimeout(() => {
@@ -84,10 +99,20 @@ export function StoryModals() {
   };
 
   const noBlockingModal =
-    !activeLandmark && !isCollectionOpen && !cloudConflict;
+    !activeLandmark &&
+    !isCollectionOpen &&
+    !isNoticeBoardOpen &&
+    !cloudConflict;
+
+  const schedule = getDailyGreetSchedule();
+  const currentHour = timeMode === 'manual' ? manualHour : getBrowserHour();
+  const activeGreet = evaluateActiveGreet(currentHour, schedule);
 
   return (
     <>
+      {/* Camera Shutter White Flash Overlay */}
+      {cameraFlash && <div className="camera-flash-overlay" aria-hidden="true" />}
+
       {/* 1. Initial Storybook Loading Curtain */}
       {!isSceneReady && (
         <div className="loading-curtain">
@@ -105,10 +130,44 @@ export function StoryModals() {
         </div>
       )}
 
-      {/* 2. Floating Action Prompts (Landmark, Collectible Flower & Night Constellation) */}
+      {/* 2. Floating Action Prompts */}
       {noBlockingModal &&
-        (nearbyLandmark || nearbyFlower || spottedConstellation) && (
+        (nearbyLandmark ||
+          nearbyFlower ||
+          spottedConstellation ||
+          nearbyGreetCharacter ||
+          isNearNoticeBoard) && (
           <div className="nearby-prompts-stack">
+            {nearbyGreetCharacter && (
+              <button
+                id="take-greet-photo-btn"
+                type="button"
+                className="nearby-prompt-btn is-photo"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent('moomin:capture-photo'))
+                }
+              >
+                <Camera size={15} />
+                <span>
+                  與 <strong>{nearbyGreetCharacter.nameZh}</strong> 合照（橫式）· 按{' '}
+                  <kbd>P</kbd> 或點擊拍照
+                </span>
+              </button>
+            )}
+            {isNearNoticeBoard && (
+              <button
+                id="open-notice-board-btn"
+                type="button"
+                className="nearby-prompt-btn is-board"
+                onClick={() => setNoticeBoardOpen(true)}
+              >
+                <CalendarDays size={15} />
+                <span>
+                  查看 <strong>嚕嚕米之家每日角色見面會班表</strong> · 按{' '}
+                  <kbd>E</kbd> 或點擊查看
+                </span>
+              </button>
+            )}
             {spottedConstellation && (
               <button
                 id="collect-constellation-btn"
@@ -147,7 +206,7 @@ export function StoryModals() {
                 </span>
               </button>
             )}
-            {nearbyLandmark && (
+            {nearbyLandmark && !isNearNoticeBoard && (
               <button
                 id="inspect-nearby-landmark-btn"
                 type="button"
@@ -163,6 +222,69 @@ export function StoryModals() {
             )}
           </div>
         )}
+
+      {/* 2c. Wooden Notice Board Daily Meet-and-Greet Schedule Modal */}
+      {isNoticeBoardOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setNoticeBoardOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="嚕嚕米之家每日角色見面會班表"
+        >
+          <div
+            className="notice-board-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="notice-board-header">
+              <div>
+                <span className="notice-board-eyebrow">
+                  Moominhouse Meet & Greet · {getTodayDateKey()}
+                </span>
+                <h2 className="modal-title">嚕嚕米之家・今日角色見面會班表</h2>
+                <p className="modal-subtitle">
+                  09:00～17:00 每小時整點於屋前登場 10 分鐘（每日順序皆會變換，嚕嚕米共登場 3 場）
+                </p>
+              </div>
+              <button
+                id="close-notice-board-btn"
+                type="button"
+                className="icon-close-btn"
+                onClick={() => setNoticeBoardOpen(false)}
+                aria-label="關閉公告欄"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="notice-schedule-grid">
+              {schedule.map((slot) => {
+                const isLive = activeGreet?.slot.hour === slot.hour;
+                const isMoomin = slot.character.id === 'moomintroll';
+                return (
+                  <div
+                    key={slot.hour}
+                    className={`notice-slot-card ${isLive ? 'is-live' : ''} ${
+                      isMoomin ? 'is-moomin' : ''
+                    }`}
+                  >
+                    <span className="notice-slot-time">{slot.timeLabel}</span>
+                    <div className="notice-slot-char">
+                      <span
+                        className="collection-color-dot"
+                        style={{ background: slot.character.accentColor }}
+                      />
+                      <strong>{slot.character.nameZh}</strong>
+                      <span className="notice-slot-en">{slot.character.nameEn}</span>
+                    </div>
+                    {isLive && <span className="notice-live-pill">現在登場中！</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 2b. Flower Picked / Badge Earned Toast */}
       {flowerToast && (

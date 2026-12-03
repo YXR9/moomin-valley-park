@@ -32,6 +32,7 @@ export function ProgressSyncManager({
       visitedLandmarks: s.visitedLandmarks,
       collectedFlowers: s.collectedFlowers,
       collectedConstellations: s.collectedConstellations,
+      savedPhotos: s.savedPhotos,
       updatedAt: new Date().toISOString(),
     };
   }, []);
@@ -115,6 +116,16 @@ export function ProgressSyncManager({
         );
         store.setCollectedConstellations(mergedConstellations);
 
+        // Merge saved photos by unique id
+        const photoMap = new Map(store.savedPhotos.map((p) => [p.id, p]));
+        for (const cp of cloud.savedPhotos || []) {
+          if (cp && cp.id && !photoMap.has(cp.id)) {
+            photoMap.set(cp.id, cp);
+          }
+        }
+        const mergedPhotos = Array.from(photoMap.values()).slice(0, 16);
+        store.setSavedPhotos(mergedPhotos);
+
         const hasGuestMoved =
           typeof window !== 'undefined' &&
           Boolean(window.localStorage.getItem(GUEST_STORAGE_KEY));
@@ -129,6 +140,7 @@ export function ProgressSyncManager({
             visitedLandmarks: mergedVisited,
             collectedFlowers: mergedFlowers,
             collectedConstellations: mergedConstellations,
+            savedPhotos: mergedPhotos,
           });
         } else {
           store.teleportTo(cloud.posX, cloud.posY, cloud.posZ, cloud.yaw);
@@ -144,7 +156,7 @@ export function ProgressSyncManager({
     };
   }, [isAuthenticated, saveToCloud]);
 
-  // 3. Subscribe to player transform, landmarks, flowers, and constellations changes
+  // 3. Subscribe to player transform, landmarks, flowers, constellations, and photos changes
   useEffect(() => {
     const unsubscribe = usePlayerStore.subscribe((state, prevState) => {
       const moved =
@@ -157,8 +169,15 @@ export function ProgressSyncManager({
       const constellationsChanged =
         state.collectedConstellations.length !==
         prevState.collectedConstellations.length;
+      const photosChanged = state.savedPhotos !== prevState.savedPhotos;
 
-      if (!moved && !visitedChanged && !flowersChanged && !constellationsChanged)
+      if (
+        !moved &&
+        !visitedChanged &&
+        !flowersChanged &&
+        !constellationsChanged &&
+        !photosChanged
+      )
         return;
 
       const now = performance.now();
@@ -166,7 +185,8 @@ export function ProgressSyncManager({
         now - lastLocalWriteRef.current > 500 ||
         visitedChanged ||
         flowersChanged ||
-        constellationsChanged
+        constellationsChanged ||
+        photosChanged
       ) {
         lastLocalWriteRef.current = now;
         try {

@@ -2083,3 +2083,371 @@ kbd {
   border-color: #3a7bbf;
   color: #0e3a6e;
 }
+
+/* Camera Flash & Meet-and-Greet Prompts (Issue #4) */
+.camera-flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: #ffffff;
+  pointer-events: none;
+  animation: camera-flash 0.26s ease-out forwards;
+}
+
+@keyframes camera-flash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.greet-bubble {
+  background: rgba(255, 250, 232, 0.95);
+  border-color: rgba(201, 152, 65, 0.5);
+  color: #543b0e;
+}
+
+.nearby-prompt-btn.is-photo {
+  background: linear-gradient(135deg, #2d5a47 0%, #3b725a 100%);
+  border-color: rgba(250, 224, 98, 0.55);
+  color: #ffffff;
+}
+
+.nearby-prompt-btn.is-photo kbd {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+.nearby-prompt-btn.is-board {
+  background: rgba(250, 241, 222, 0.96);
+  border-color: rgba(135, 97, 64, 0.45);
+  color: #4f3621;
+}
+
+/* Wooden Notice Board Daily Schedule Modal */
+.notice-board-modal {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: #fbf4e2;
+  border: 6px solid #7d593a;
+  box-shadow:
+    0 24px 56px rgba(18, 28, 22, 0.45),
+    inset 0 0 0 2px rgba(217, 183, 114, 0.45);
+}
+
+.notice-board-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.notice-board-eyebrow {
+  display: inline-block;
+  font-family: var(--font-display), serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8c623d;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+}
+
+.notice-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.notice-slot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(125, 89, 58, 0.2);
+}
+
+.notice-slot-card.is-moomin {
+  background: #f4f8fc;
+  border-color: rgba(74, 99, 143, 0.35);
+}
+
+.notice-slot-card.is-live {
+  background: #fff9e6;
+  border: 2px solid #d99b38;
+  box-shadow: 0 4px 14px rgba(217, 155, 56, 0.22);
+}
+
+.notice-slot-time {
+  font-family: var(--font-display), serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.notice-slot-char {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-forest);
+}
+
+.notice-slot-en {
+  font-size: 10px;
+  color: var(--ink-muted);
+  width: 100%;
+}
+
+.notice-live-pill {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: #d99b38;
+  color: #ffffff;
+}
+
+/* Photo Album Pages inside Exploration Journal (2 landscape photos per page) */
+.album-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.album-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  height: 390px;
+  padding: 24px;
+  border-radius: 12px;
+  background: rgba(235, 223, 194, 0.38);
+  border: 1.5px dashed rgba(138, 114, 80, 0.38);
+  color: var(--ink-muted);
+}
+
+.album-empty-state strong {
+  font-size: 15px;
+  color: var(--ink-forest);
+}
+
+.album-empty-state p {
+  font-size: 12.5px;
+  line-height: 1.65;
+  max-width: 280px;
+}
+
+.album-photo-card {
+  padding: 8px 8px 7px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(110, 88, 56, 0.22);
+  box-shadow: 0 4px 12px rgba(40, 28, 12, 0.1);
+}
+
+.album-photo-card.has-flower-border {
+  border: 2px solid #c9a155;
+  background: #fffdf6;
+}
+
+.album-photo-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #dce8ef;
+}
+
+.album-photo-card:not(.is-large) .album-photo-stage {
+  max-height: 175px;
+}
+
+.album-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-flower-border-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 5px solid rgba(251, 245, 230, 0.85);
+  box-shadow: inset 0 0 0 1.5px rgba(201, 161, 85, 0.65);
+}
+
+.pf-sticker {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(24, 40, 32, 0.3));
+}
+
+.album-photo-card.is-large .pf-sticker {
+  width: 48px;
+  height: 48px;
+}
+
+.pf-tl {
+  top: 2px;
+  left: 2px;
+  transform: rotate(-18deg);
+}
+.pf-tr {
+  top: 2px;
+  right: 2px;
+  transform: rotate(18deg);
+}
+.pf-bl {
+  bottom: 2px;
+  left: 2px;
+  transform: rotate(-162deg);
+}
+.pf-br {
+  bottom: 2px;
+  right: 2px;
+  transform: rotate(162deg);
+}
+.pf-tm {
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pf-bm {
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+.album-photo-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.album-photo-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.album-photo-caption strong {
+  font-size: 12px;
+  color: var(--ink-forest);
+}
+
+.album-photo-caption span {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.album-photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.album-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-parchment-deep);
+  color: var(--ink-forest);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.album-action-btn:hover {
+  background: var(--accent-pine);
+  color: #ffffff;
+}
+
+.album-action-btn.is-danger:hover {
+  background: var(--accent-berry);
+  color: #ffffff;
+}
+
+/* Pressed-Flower Border Editor Modal */
+.photo-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 28, 22, 0.6);
+  backdrop-filter: blur(5px);
+}
+
+.photo-editor-modal {
+  width: min(560px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-parchment);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editor-flower-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-flower-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1px solid var(--border-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-forest);
+}
+
+.editor-flower-chip.is-active {
+  background: #eef7f1;
+  border-color: var(--accent-pine);
+  box-shadow: 0 0 0 1px var(--accent-pine);
+}
+
+.editor-flower-chip.is-locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .notice-schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

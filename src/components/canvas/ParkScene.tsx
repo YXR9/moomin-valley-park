@@ -8,6 +8,7 @@ import { FirstPersonController } from './FirstPersonController';
 import { ParkTerrainAndForest } from './ParkTerrainAndForest';
 import { ParkLandmarks } from './ParkLandmarks';
 import { NightConstellations } from './NightConstellations';
+import { MoominhouseGreet } from './MoominhouseGreet';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -222,7 +223,11 @@ export function ParkScene() {
         shadows
         dpr={[1, 1.75]}
         camera={{ fov: 62, near: 0.2, far: 380 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: true,
+        }}
       >
         <color attach="background" args={['#b8def5']} />
         <fog attach="fog" args={['#f3ebd8', 68, 225]} />
@@ -243,6 +248,7 @@ export function ParkScene() {
           />
           <ParkTerrainAndForest />
           <ParkLandmarks />
+          <MoominhouseGreet />
           <FirstPersonController />
         </Suspense>
       </Canvas>
