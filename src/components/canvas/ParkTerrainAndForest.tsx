@@ -10,8 +10,11 @@ import {
   isPointInLake,
   mapToWorld,
 } from '@/lib/coordinates';
+import {
+  getStorybookMeadowTexture,
+  getStorybookToonGradient,
+} from '@/lib/storybookTextures';
 
-// Deterministic pseudo-random generator so the forest layout is consistent across renders
 function mulberry32(seed: number) {
   let a = seed;
   return function () {
@@ -22,50 +25,48 @@ function mulberry32(seed: number) {
   };
 }
 
-/** Main walking trail waypoints in normalized map coordinates (u, v) */
+/** Walking trail waypoints calibrated to official HD map (image_3.png) */
 const TRAIL_SEGMENTS: Array<Array<[number, number]>> = [
-  // Welcome Cove -> Emma's Theatre -> Kokemus -> Moominhouse -> Little My -> Hobgoblin -> Lighthouse -> Snufkin's Tent
   [
-    [0.51, 0.85],
-    [0.51, 0.77],
-    [0.43, 0.75],
-    [0.31, 0.74],
-    [0.21, 0.73],
-    [0.18, 0.63],
-    [0.18, 0.54],
-    [0.26, 0.56],
-    [0.36, 0.54],
-    [0.43, 0.49],
-    [0.41, 0.40],
-    [0.46, 0.34],
-    [0.52, 0.33],
-    [0.49, 0.24],
-    [0.49, 0.20],
+    [0.485, 0.84],
+    [0.485, 0.725],
+    [0.41, 0.71],
+    [0.285, 0.705],
+    [0.19, 0.68],
+    [0.16, 0.61],
+    [0.175, 0.545],
+    [0.275, 0.585],
+    [0.35, 0.52],
+    [0.39, 0.455],
+    [0.38, 0.36],
+    [0.43, 0.335],
+    [0.465, 0.335],
+    [0.42, 0.22],
+    [0.415, 0.16],
   ],
   // Branch to Bathing Hut
   [
-    [0.43, 0.75],
-    [0.44, 0.64],
-    [0.45, 0.62],
+    [0.41, 0.71],
+    [0.36, 0.63],
+    [0.36, 0.605],
   ],
   // Branch to Lonely Mountain Observatory
   [
-    [0.41, 0.40],
-    [0.34, 0.35],
-    [0.27, 0.30],
+    [0.38, 0.36],
+    [0.32, 0.32],
+    [0.255, 0.295],
   ],
-  // Southern Promenade to Metsä Village
+  // Promenade to Metsä Village
   [
-    [0.51, 0.77],
-    [0.62, 0.72],
-    [0.72, 0.64],
-    [0.82, 0.56],
-    [0.85, 0.48],
-    [0.83, 0.36],
+    [0.485, 0.725],
+    [0.57, 0.60],
+    [0.68, 0.52],
+    [0.78, 0.48],
+    [0.855, 0.455],
   ],
 ];
 
-function isNearTrail(x: number, z: number, threshold = 4.5): boolean {
+function isNearTrail(x: number, z: number, threshold = 4.6): boolean {
   for (const seg of TRAIL_SEGMENTS) {
     for (let i = 0; i < seg.length - 1; i++) {
       const p1 = mapToWorld(seg[i][0], seg[i][1]);
@@ -87,68 +88,129 @@ function isNearTrail(x: number, z: number, threshold = 4.5): boolean {
 }
 
 export function ParkTerrainAndForest() {
-  const trunkRef = useRef<THREE.InstancedMesh>(null);
-  const foliage1Ref = useRef<THREE.InstancedMesh>(null);
-  const foliage2Ref = useRef<THREE.InstancedMesh>(null);
-  const flowerRef = useRef<THREE.InstancedMesh>(null);
+  // Instanced Refs for 2 Storybook Tree Styles + Tove Jansson Tulip Meadows
+  const pineTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const pineLayer1Ref = useRef<THREE.InstancedMesh>(null);
+  const pineLayer2Ref = useRef<THREE.InstancedMesh>(null);
+  const pineLayer3Ref = useRef<THREE.InstancedMesh>(null);
+
+  const birchTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const birchCrown1Ref = useRef<THREE.InstancedMesh>(null);
+  const birchCrown2Ref = useRef<THREE.InstancedMesh>(null);
+
+  const tulipLeafRef = useRef<THREE.InstancedMesh>(null);
+  const tulipBloomRef = useRef<THREE.InstancedMesh>(null);
+
   const lakeRef = useRef<THREE.Group>(null);
   const canoe1Ref = useRef<THREE.Group>(null);
   const canoe2Ref = useRef<THREE.Group>(null);
 
-  // Precompute Nordic pine trees & flowers
-  const { trees, flowers } = useMemo(() => {
-    const rand = mulberry32(20261203);
-    const treeList: Array<{ x: number; z: number; scale: number; rot: number; tint: string }> = [];
-    const flowerList: Array<{ x: number; z: number; scale: number; color: string }> = [];
+  const meadowTex = useMemo(() => getStorybookMeadowTexture(), []);
+  const toonGrad = useMemo(() => getStorybookToonGradient(), []);
 
-    const pineColors = ['#3c6b4d', '#487a56', '#2f5c41', '#54855c', '#3b6647'];
-    const flowerColors = ['#f5e898', '#f2b8b5', '#ffffff', '#b8d8f5', '#f7c986'];
+  // Precompute Painterly Nordic Pines, Pastel Storybook Trees (Ref 6), and Tulip Meadows (Ref 5)
+  const { pines, pastelTrees, tulips } = useMemo(() => {
+    const rand = mulberry32(20261204);
+    const pineList: Array<{ x: number; z: number; scale: number; rot: number; color: string }> = [];
+    const pastelList: Array<{
+      x: number;
+      z: number;
+      scale: number;
+      rot: number;
+      trunkColor: string;
+      crownColor: string;
+    }> = [];
+    const tulipList: Array<{ x: number; z: number; scale: number; rot: number; color: string }> = [];
+
+    // Soft Nordic storybook sage-teal & muted moss pine palette (Ref 5 & 6)
+    const pinePalette = ['#5e8772', '#6f997e', '#527868', '#7ba383', '#648d7a'];
+
+    // Tove Jansson pastel blush, lilac, warm ochre & autumn rust canopy palette (Ref 6!)
+    const pastelCrowns = [
+      '#f0c8cf', // pastel blush pink
+      '#e5d2e8', // soft lilac
+      '#e8a056', // warm storybook ochre
+      '#d46a4a', // warm autumn terracotta
+      '#f5dfb0', // butter-cream birch
+      '#9bc4a2', // soft sage crown
+    ];
+    const pastelTrunks = ['#8e9cb8', '#a38978', '#b8b2a8', '#7c8ca8'];
+
+    // Tove Jansson Tulip Meadow palette (directly from Reference Image 5!)
+    const tulipPalette = [
+      '#e85947', // coral-red tulip
+      '#f29a44', // marigold-orange tulip
+      '#f7df65', // buttercup-yellow tulip
+      '#9bcaf0', // powder sky-blue tulip
+      '#fffbf0', // cream-white tulip
+      '#ed7c68', // warm salmon tulip
+    ];
 
     let attempts = 0;
-    while (treeList.length < 340 && attempts < 3000) {
+    while (pineList.length + pastelList.length < 340 && attempts < 3600) {
       attempts++;
       const x =
-        WORLD_BOUNDS.minX + 4 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 8);
+        WORLD_BOUNDS.minX + 5 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 10);
       const z =
-        WORLD_BOUNDS.minZ + 4 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 8);
+        WORLD_BOUNDS.minZ + 5 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 10);
 
-      if (isPointInLake(x, z, 3.8)) continue;
+      if (isPointInLake(x, z, 4.0)) continue;
       if (isNearTrail(x, z, 5.2)) continue;
 
       let nearLandmark = false;
       for (const lm of LANDMARKS) {
-        if (Math.hypot(x - lm.x, z - lm.z) < lm.collisionRadius + 6.5) {
+        if (Math.hypot(x - lm.x, z - lm.z) < Math.max(lm.collisionRadius, 4) + 6.5) {
           nearLandmark = true;
           break;
         }
       }
       if (nearLandmark) continue;
 
-      treeList.push({
-        x,
-        z,
-        scale: 0.78 + rand() * 0.75,
-        rot: rand() * Math.PI * 2,
-        tint: pineColors[Math.floor(rand() * pineColors.length)],
-      });
+      if (rand() < 0.58) {
+        pineList.push({
+          x,
+          z,
+          scale: 0.78 + rand() * 0.72,
+          rot: rand() * Math.PI * 2,
+          color: pinePalette[Math.floor(rand() * pinePalette.length)],
+        });
+      } else {
+        pastelList.push({
+          x,
+          z,
+          scale: 0.8 + rand() * 0.75,
+          rot: rand() * Math.PI * 2,
+          trunkColor: pastelTrunks[Math.floor(rand() * pastelTrunks.length)],
+          crownColor: pastelCrowns[Math.floor(rand() * pastelCrowns.length)],
+        });
+      }
     }
 
-    for (let i = 0; i < 240; i++) {
+    // Lush tulip flower clusters scattered across open meadows (Ref 5!)
+    let tAttempts = 0;
+    while (tulipList.length < 440 && tAttempts < 3000) {
+      tAttempts++;
       const x =
         WORLD_BOUNDS.minX + 10 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 20);
       const z =
         WORLD_BOUNDS.minZ + 10 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 20);
-      if (isPointInLake(x, z, 2.5)) continue;
-      if (isNearTrail(x, z, 2.6)) continue;
-      flowerList.push({
-        x,
-        z,
-        scale: 0.6 + rand() * 0.6,
-        color: flowerColors[Math.floor(rand() * flowerColors.length)],
-      });
+      if (isPointInLake(x, z, 2.2)) continue;
+      if (isNearTrail(x, z, 2.4)) continue;
+
+      // Plant cozy clusters of 2-3 tulips together
+      const clusterSize = 1 + Math.floor(rand() * 3);
+      for (let c = 0; c < clusterSize && tulipList.length < 440; c++) {
+        tulipList.push({
+          x: x + (rand() - 0.5) * 2.2,
+          z: z + (rand() - 0.5) * 2.2,
+          scale: 0.75 + rand() * 0.65,
+          rot: rand() * Math.PI * 2,
+          color: tulipPalette[Math.floor(rand() * tulipPalette.length)],
+        });
+      }
     }
 
-    return { trees: treeList, flowers: flowerList };
+    return { pines: pineList, pastelTrees: pastelList, tulips: tulipList };
   }, []);
 
   // Populate InstancedMeshes once
@@ -156,64 +218,104 @@ export function ParkTerrainAndForest() {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    trees.forEach((t, i) => {
-      // Trunk
-      dummy.position.set(t.x, 1.3 * t.scale, t.z);
+    pines.forEach((t, i) => {
+      dummy.position.set(t.x, 1.35 * t.scale, t.z);
       dummy.rotation.set(0, t.rot, 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
-      trunkRef.current?.setMatrixAt(i, dummy.matrix);
+      pineTrunkRef.current?.setMatrixAt(i, dummy.matrix);
 
-      // Lower cone foliage
-      dummy.position.set(t.x, 3.6 * t.scale, t.z);
+      // 3 Soft layered storybook pine tiers
+      dummy.position.set(t.x, 3.1 * t.scale, t.z);
+      dummy.scale.set(t.scale * 1.05, t.scale * 0.9, t.scale * 1.05);
+      dummy.updateMatrix();
+      pineLayer1Ref.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.color);
+      pineLayer1Ref.current?.setColorAt(i, color);
+
+      dummy.position.set(t.x, 4.7 * t.scale, t.z);
+      dummy.scale.set(t.scale * 0.82, t.scale * 0.85, t.scale * 0.82);
+      dummy.updateMatrix();
+      pineLayer2Ref.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.color).offsetHSL(0.01, 0.02, 0.04);
+      pineLayer2Ref.current?.setColorAt(i, color);
+
+      dummy.position.set(t.x, 6.1 * t.scale, t.z);
+      dummy.scale.set(t.scale * 0.58, t.scale * 0.75, t.scale * 0.58);
+      dummy.updateMatrix();
+      pineLayer3Ref.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.color).offsetHSL(0.01, 0.03, 0.08);
+      pineLayer3Ref.current?.setColorAt(i, color);
+    });
+
+    [pineTrunkRef, pineLayer1Ref, pineLayer2Ref, pineLayer3Ref].forEach((r) => {
+      if (r.current) {
+        r.current.instanceMatrix.needsUpdate = true;
+        if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
+      }
+    });
+
+    pastelTrees.forEach((t, i) => {
+      dummy.position.set(t.x, 2.1 * t.scale, t.z);
+      dummy.rotation.set(0, t.rot, 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
-      foliage1Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.tint);
-      foliage1Ref.current?.setColorAt(i, color);
+      birchTrunkRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.trunkColor);
+      birchTrunkRef.current?.setColorAt(i, color);
 
-      // Upper cone foliage
-      dummy.position.set(t.x, 5.5 * t.scale, t.z);
-      dummy.scale.set(t.scale * 0.78, t.scale * 0.85, t.scale * 0.78);
+      // Billowy storybook rounded cloud-like canopy (Reference Image 6!)
+      dummy.position.set(t.x, 4.8 * t.scale, t.z);
+      dummy.scale.set(t.scale * 1.15, t.scale * 1.4, t.scale * 1.15);
       dummy.updateMatrix();
-      foliage2Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.tint).offsetHSL(0, 0.03, 0.05);
-      foliage2Ref.current?.setColorAt(i, color);
+      birchCrown1Ref.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.crownColor);
+      birchCrown1Ref.current?.setColorAt(i, color);
+
+      dummy.position.set(
+        t.x + Math.cos(t.rot) * 0.85 * t.scale,
+        4.2 * t.scale,
+        t.z + Math.sin(t.rot) * 0.85 * t.scale
+      );
+      dummy.scale.set(t.scale * 0.88, t.scale * 0.95, t.scale * 0.88);
+      dummy.updateMatrix();
+      birchCrown2Ref.current?.setMatrixAt(i, dummy.matrix);
+      color.set(t.crownColor).offsetHSL(0, 0.02, 0.04);
+      birchCrown2Ref.current?.setColorAt(i, color);
     });
 
-    if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
-    if (foliage1Ref.current) {
-      foliage1Ref.current.instanceMatrix.needsUpdate = true;
-      if (foliage1Ref.current.instanceColor) {
-        foliage1Ref.current.instanceColor.needsUpdate = true;
+    [birchTrunkRef, birchCrown1Ref, birchCrown2Ref].forEach((r) => {
+      if (r.current) {
+        r.current.instanceMatrix.needsUpdate = true;
+        if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
       }
-    }
-    if (foliage2Ref.current) {
-      foliage2Ref.current.instanceMatrix.needsUpdate = true;
-      if (foliage2Ref.current.instanceColor) {
-        foliage2Ref.current.instanceColor.needsUpdate = true;
-      }
-    }
+    });
 
-    flowers.forEach((f, i) => {
-      dummy.position.set(f.x, 0.14, f.z);
-      dummy.rotation.set(0, i * 0.7, 0);
+    // Tove Jansson upright tulip flowers & leafy stems
+    tulips.forEach((f, i) => {
+      dummy.position.set(f.x, 0.22 * f.scale, f.z);
+      dummy.rotation.set(0, f.rot, 0);
       dummy.scale.set(f.scale, f.scale, f.scale);
       dummy.updateMatrix();
-      flowerRef.current?.setMatrixAt(i, dummy.matrix);
+      tulipLeafRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(f.x, 0.56 * f.scale, f.z);
+      dummy.rotation.set(0, f.rot, 0);
+      dummy.scale.set(f.scale, f.scale * 1.2, f.scale);
+      dummy.updateMatrix();
+      tulipBloomRef.current?.setMatrixAt(i, dummy.matrix);
       color.set(f.color);
-      flowerRef.current?.setColorAt(i, color);
+      tulipBloomRef.current?.setColorAt(i, color);
     });
 
-    if (flowerRef.current) {
-      flowerRef.current.instanceMatrix.needsUpdate = true;
-      if (flowerRef.current.instanceColor) {
-        flowerRef.current.instanceColor.needsUpdate = true;
+    [tulipLeafRef, tulipBloomRef].forEach((r) => {
+      if (r.current) {
+        r.current.instanceMatrix.needsUpdate = true;
+        if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
       }
-    }
-  }, [trees, flowers]);
+    });
+  }, [pines, pastelTrees, tulips]);
 
-  // Precompute trail ribbon strips
   const trailStrips = useMemo(() => {
     const strips: Array<{
       key: string;
@@ -228,7 +330,7 @@ export function ParkTerrainAndForest() {
         const p2 = mapToWorld(seg[i + 1][0], seg[i + 1][1]);
         const dx = p2.x - p1.x;
         const dz = p2.z - p1.z;
-        const length = Math.hypot(dx, dz) + 1.8;
+        const length = Math.hypot(dx, dz) + 2.0;
         const angle = Math.atan2(dx, dz);
         strips.push({
           key: `trail-${sIdx}-${i}`,
@@ -242,10 +344,9 @@ export function ParkTerrainAndForest() {
     return strips;
   }, []);
 
-  // Zipline endpoints (Hobgoblin tower to Welcome Cove landing)
   const ziplineGeo = useMemo(() => {
-    const start = mapToWorld(0.43, 0.49);
-    const end = mapToWorld(0.56, 0.72);
+    const start = mapToWorld(0.39, 0.455);
+    const end = mapToWorld(0.51, 0.69);
     const p1 = new THREE.Vector3(start.x, 12.5, start.z);
     const p2 = new THREE.Vector3(end.x, 6.2, end.z);
     const mid = p1.clone().add(p2).multiplyScalar(0.5);
@@ -258,11 +359,10 @@ export function ParkTerrainAndForest() {
     return { mid, length, quat, end };
   }, []);
 
-  // Gentle lake shimmer & bobbing canoes
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (lakeRef.current) {
-      lakeRef.current.position.y = 0.06 + Math.sin(t * 0.9) * 0.03;
+      lakeRef.current.position.y = 0.05 + Math.sin(t * 0.9) * 0.025;
     }
     if (canoe1Ref.current) {
       canoe1Ref.current.position.y = 0.22 + Math.sin(t * 1.4) * 0.06;
@@ -274,32 +374,44 @@ export function ParkTerrainAndForest() {
     }
   });
 
-  const canoe1Pos = mapToWorld(0.66, 0.41);
-  const canoe2Pos = mapToWorld(0.73, 0.31);
+  const canoe1Pos = mapToWorld(0.53, 0.42);
+  const canoe2Pos = mapToWorld(0.67, 0.32);
+
+  // Iconic Tove Jansson jagged pastel-lavender & dusty-rose distant mountains (Ref 5 & 6)
+  const storybookMountains = [
+    { pos: [-115, 22, -108] as [number, number, number], r: 44, h: 48, color: '#c4c9d4' },
+    { pos: [-62, 27, -118] as [number, number, number], r: 50, h: 58, color: '#cfd3dc' },
+    { pos: [-8, 24, -122] as [number, number, number], r: 48, h: 52, color: '#c6cbd6' },
+    { pos: [52, 26, -115] as [number, number, number], r: 52, h: 56, color: '#edd0d3' },
+    { pos: [112, 21, -102] as [number, number, number], r: 46, h: 46, color: '#e6c8cc' },
+    { pos: [-142, 19, -35] as [number, number, number], r: 42, h: 42, color: '#ccd0d9' },
+    { pos: [145, 20, -20] as [number, number, number], r: 45, h: 44, color: '#ebd0d2' },
+  ];
 
   return (
     <group>
-      {/* Main storybook meadow ground */}
+      {/* Watercolor Gouache Storybook Meadow Ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[360, 280]} />
-        <meshStandardMaterial color="#8fb573" roughness={0.95} />
+        <planeGeometry args={[380, 300]} />
+        <meshStandardMaterial map={meadowTex} roughness={0.97} />
       </mesh>
 
-      {/* Soft rolling distant Nordic hills around the perimeter */}
-      {[
-        { pos: [-115, 7, -65] as [number, number, number], scale: [46, 16, 36] as [number, number, number], color: '#79a363' },
-        { pos: [-55, 8, -88] as [number, number, number], scale: [55, 18, 30] as [number, number, number], color: '#6f995c' },
-        { pos: [35, 7, -92] as [number, number, number], scale: [60, 15, 28] as [number, number, number], color: '#78a164' },
-        { pos: [125, 6, -45] as [number, number, number], scale: [40, 14, 48] as [number, number, number], color: '#7da668' },
-        { pos: [-125, 5, 25] as [number, number, number], scale: [38, 12, 55] as [number, number, number], color: '#84ad6c' },
-      ].map((hill, idx) => (
-        <mesh key={idx} position={hill.pos} scale={hill.scale} receiveShadow>
-          <sphereGeometry args={[1, 20, 14]} />
-          <meshStandardMaterial color={hill.color} roughness={0.96} />
-        </mesh>
+      {/* Painterly Jagged Storybook Horizon Mountains (Ref 5 & 6) */}
+      {storybookMountains.map((m, idx) => (
+        <group key={idx} position={m.pos}>
+          <mesh>
+            <coneGeometry args={[m.r, m.h, 5]} />
+            <meshToonMaterial color={m.color} gradientMap={toonGrad} />
+          </mesh>
+          {/* Soft white snow-sketch peak cap */}
+          <mesh position={[0, m.h * 0.34, 0]}>
+            <coneGeometry args={[m.r * 0.34, m.h * 0.32, 5]} />
+            <meshToonMaterial color="#faf8f2" gradientMap={toonGrad} />
+          </mesh>
+        </group>
       ))}
 
-      {/* Winding storybook cobblestone/sand walking paths */}
+      {/* Warm Cream-Sand Storybook Walking Paths */}
       <group position={[0, 0.03, 0]}>
         {trailStrips.map((strip) => (
           <mesh
@@ -308,17 +420,16 @@ export function ParkTerrainAndForest() {
             rotation={[-Math.PI / 2, 0, -strip.angle]}
             receiveShadow
           >
-            <planeGeometry args={[3.4, strip.length]} />
-            <meshStandardMaterial color="#dfd4b8" roughness={0.94} />
+            <planeGeometry args={[3.5, strip.length]} />
+            <meshStandardMaterial color="#f5ebd6" roughness={0.96} />
           </mesh>
         ))}
       </group>
 
-      {/* Miyazawa Lake (composite storybook water body) */}
-      <group ref={lakeRef} position={[0, 0.06, 0]}>
+      {/* Lake Miyazawa (pastel Nordic teal-blue water) */}
+      <group ref={lakeRef} position={[0, 0.05, 0]}>
         {LAKE_ELLIPSES.map((e, idx) => (
           <group key={idx} position={[e.x, 0, e.z]}>
-            {/* Sandy shoreline rim */}
             <mesh
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, -0.02, 0]}
@@ -326,9 +437,8 @@ export function ParkTerrainAndForest() {
               receiveShadow
             >
               <circleGeometry args={[1, 36]} />
-              <meshStandardMaterial color="#d8cea9" roughness={0.95} />
+              <meshStandardMaterial color="#e8dcbe" roughness={0.96} />
             </mesh>
-            {/* Shimmering Nordic lake surface */}
             <mesh
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, 0.02, 0]}
@@ -337,9 +447,9 @@ export function ParkTerrainAndForest() {
             >
               <circleGeometry args={[1, 36]} />
               <meshStandardMaterial
-                color="#67a8c2"
-                roughness={0.22}
-                metalness={0.12}
+                color="#79b3be"
+                roughness={0.28}
+                metalness={0.08}
                 transparent
                 opacity={0.92}
               />
@@ -348,79 +458,119 @@ export function ParkTerrainAndForest() {
         ))}
       </group>
 
-      {/* Cute floating wooden canoes on the lake */}
+      {/* Floating Wooden Canoes */}
       <group ref={canoe1Ref} position={[canoe1Pos.x, 0.22, canoe1Pos.z]} rotation={[0, 0.6, 0]}>
         <mesh castShadow>
           <boxGeometry args={[1.1, 0.4, 3.6]} />
-          <meshStandardMaterial color="#b96d40" roughness={0.8} />
+          <meshToonMaterial color="#c4784a" gradientMap={toonGrad} />
         </mesh>
-        <mesh position={[0, 0.25, 0]} castShadow>
+        <mesh position={[0, 0.25, 0]}>
           <boxGeometry args={[0.9, 0.15, 0.4]} />
-          <meshStandardMaterial color="#e8d6b3" roughness={0.8} />
+          <meshToonMaterial color="#f2e1bf" gradientMap={toonGrad} />
         </mesh>
       </group>
 
       <group ref={canoe2Ref} position={[canoe2Pos.x, 0.22, canoe2Pos.z]} rotation={[0, -0.8, 0]}>
         <mesh castShadow>
           <boxGeometry args={[1.2, 0.45, 3.4]} />
-          <meshStandardMaterial color="#d96b59" roughness={0.8} />
+          <meshToonMaterial color="#de715d" gradientMap={toonGrad} />
         </mesh>
-        {/* Little storybook red parasol on the boat */}
-        <mesh position={[0, 1.1, 0.2]} castShadow>
+        <mesh position={[0, 1.1, 0.2]}>
           <cylinderGeometry args={[0.04, 0.04, 1.8, 8]} />
-          <meshStandardMaterial color="#f5f0e1" />
+          <meshToonMaterial color="#faf5e8" gradientMap={toonGrad} />
         </mesh>
         <mesh position={[0, 2.0, 0.2]} castShadow>
           <coneGeometry args={[1.2, 0.45, 10]} />
-          <meshStandardMaterial color="#c94b3c" roughness={0.7} />
+          <meshToonMaterial color="#d45546" gradientMap={toonGrad} />
         </mesh>
       </group>
 
-      {/* Hobgoblin's Zipline cable stretching across the lake */}
+      {/* Hobgoblin's Zipline Cable */}
       <mesh position={ziplineGeo.mid} quaternion={ziplineGeo.quat}>
         <cylinderGeometry args={[0.06, 0.06, ziplineGeo.length, 6]} />
-        <meshStandardMaterial color="#424a48" metalness={0.6} roughness={0.4} />
+        <meshStandardMaterial color="#4c5452" metalness={0.5} roughness={0.5} />
       </mesh>
-      {/* Zipline landing post near Welcome Cove */}
       <mesh position={[ziplineGeo.end.x, 3.1, ziplineGeo.end.z]} castShadow>
         <cylinderGeometry args={[0.35, 0.45, 6.2, 8]} />
-        <meshStandardMaterial color="#7d5c3e" roughness={0.85} />
+        <meshToonMaterial color="#876649" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Instanced Nordic Pine Forest */}
+      {/* Instanced Layered Nordic Pines (Storybook Toon Shading) */}
       <instancedMesh
-        ref={trunkRef}
-        args={[undefined, undefined, trees.length]}
+        ref={pineTrunkRef}
+        args={[undefined, undefined, pines.length]}
         castShadow
         receiveShadow
       >
-        <cylinderGeometry args={[0.22, 0.36, 2.6, 7]} />
-        <meshStandardMaterial color="#6e4e35" roughness={0.92} />
+        <cylinderGeometry args={[0.2, 0.34, 2.7, 7]} />
+        <meshToonMaterial color="#7d624d" gradientMap={toonGrad} />
       </instancedMesh>
-
       <instancedMesh
-        ref={foliage1Ref}
-        args={[undefined, undefined, trees.length]}
+        ref={pineLayer1Ref}
+        args={[undefined, undefined, pines.length]}
         castShadow
         receiveShadow
       >
-        <coneGeometry args={[1.85, 3.8, 7]} />
-        <meshStandardMaterial roughness={0.88} />
+        <coneGeometry args={[1.9, 2.8, 7]} />
+        <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
-
       <instancedMesh
-        ref={foliage2Ref}
-        args={[undefined, undefined, trees.length]}
+        ref={pineLayer2Ref}
+        args={[undefined, undefined, pines.length]}
         castShadow
       >
-        <coneGeometry args={[1.45, 3.2, 7]} />
-        <meshStandardMaterial roughness={0.86} />
+        <coneGeometry args={[1.55, 2.5, 7]} />
+        <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={pineLayer3Ref}
+        args={[undefined, undefined, pines.length]}
+        castShadow
+      >
+        <coneGeometry args={[1.15, 2.2, 7]} />
+        <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Instanced Meadow Wildflowers */}
-      <instancedMesh ref={flowerRef} args={[undefined, undefined, flowers.length]}>
-        <dodecahedronGeometry args={[0.24, 0]} />
-        <meshStandardMaterial roughness={0.8} />
+      {/* Instanced Pastel & Autumn Storybook Canopy Trees (Ref 6!) */}
+      <instancedMesh
+        ref={birchTrunkRef}
+        args={[undefined, undefined, pastelTrees.length]}
+        castShadow
+      >
+        <cylinderGeometry args={[0.16, 0.28, 4.2, 7]} />
+        <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={birchCrown1Ref}
+        args={[undefined, undefined, pastelTrees.length]}
+        castShadow
+      >
+        <dodecahedronGeometry args={[1.65, 1]} />
+        <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={birchCrown2Ref}
+        args={[undefined, undefined, pastelTrees.length]}
+        castShadow
+      >
+        <dodecahedronGeometry args={[1.25, 1]} />
+        <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+
+      {/* Instanced Tove Jansson Tulip & Wildflower Meadows (Ref 5!) */}
+      <instancedMesh
+        ref={tulipLeafRef}
+        args={[undefined, undefined, tulips.length]}
+      >
+        <coneGeometry args={[0.3, 0.55, 4]} />
+        <meshToonMaterial color="#7bb356" gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={tulipBloomRef}
+        args={[undefined, undefined, tulips.length]}
+      >
+        <cylinderGeometry args={[0.26, 0.1, 0.36, 6]} />
+        <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
     </group>
   );

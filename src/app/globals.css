@@ -408,7 +408,7 @@ kbd {
 .minimap-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 640 / 452;
+  aspect-ratio: 1024 / 693;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(45, 90, 71, 0.18);
@@ -671,7 +671,7 @@ kbd {
 .expanded-map-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 640 / 452;
+  aspect-ratio: 1024 / 693;
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--border-soft);

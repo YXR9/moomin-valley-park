@@ -69,7 +69,7 @@ export function StoryModals() {
         <div className="loading-curtain">
           <div className="loading-card">
             <img
-              src="/images/moomin-marker.svg"
+              src="/images/moomin-marker.png"
               alt="嚕嚕米"
               width={64}
               height={64}
@@ -284,10 +284,10 @@ export function StoryModals() {
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="conflict-modal">
             <img
-              src="/images/moomin-marker.svg"
+              src="/images/moomin-marker.png"
               alt="嚕嚕米"
-              width={52}
-              height={52}
+              width={56}
+              height={56}
             />
             <h2 className="modal-title">發現先前的雲端探索紀錄</h2>
             <p className="story-paragraph">

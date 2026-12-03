@@ -26,7 +26,7 @@ function MoominMarker({
   // In Three.js yaw=0 faces North (-Z => Up on map, 0deg CSS rotation)
   // Positive yaw turns left (West), so CSS clockwise rotation is -yaw
   const deg = (-yaw * 180) / Math.PI;
-  const size = large ? 44 : 34;
+  const size = large ? 54 : 42;
 
   return (
     <div
@@ -41,13 +41,13 @@ function MoominMarker({
         className="moomin-fov-cone"
         style={{
           transform: `translate(-50%, -50%) rotate(${deg}deg)`,
-          width: large ? '96px' : '72px',
-          height: large ? '96px' : '72px',
+          width: large ? '104px' : '78px',
+          height: large ? '104px' : '78px',
         }}
       />
-      {/* Moomin character avatar marker */}
+      {/* Cutout Moomin character marker */}
       <img
-        src="/images/moomin-marker.svg"
+        src="/images/moomin-marker.png"
         alt="目前位置：嚕嚕米"
         width={size}
         height={size}
@@ -217,10 +217,10 @@ export function MiniMap() {
               <div className="legend-items">
                 <span className="legend-item">
                   <img
-                    src="/images/moomin-marker.svg"
+                    src="/images/moomin-marker.png"
                     alt="嚕嚕米"
-                    width={22}
-                    height={22}
+                    width={24}
+                    height={24}
                   />
                   目前所在位置（{nearest.nameZh}附近）
                 </span>
