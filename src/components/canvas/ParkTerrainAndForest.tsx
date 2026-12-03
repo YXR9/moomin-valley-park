@@ -201,12 +201,16 @@ export function ParkTerrainAndForest() {
       if (isPointInLake(x, z, 2.2)) continue;
       if (isNearTrail(x, z, 2.4)) continue;
 
-      // Plant cozy clusters of 2-3 tulips together
+      // Plant cozy clusters of 2-3 tulips together, strictly outside trails
       const clusterSize = 1 + Math.floor(rand() * 3);
       for (let c = 0; c < clusterSize && tulipList.length < 440; c++) {
+        const tx = x + (rand() - 0.5) * 2.2;
+        const tz = z + (rand() - 0.5) * 2.2;
+        if (isPointInLake(tx, tz, 2.2)) continue;
+        if (isNearTrail(tx, tz, 2.85)) continue;
         tulipList.push({
-          x: x + (rand() - 0.5) * 2.2,
-          z: z + (rand() - 0.5) * 2.2,
+          x: tx,
+          z: tz,
           scale: 0.75 + rand() * 0.65,
           rot: rand() * Math.PI * 2,
           color: tulipPalette[Math.floor(rand() * tulipPalette.length)],

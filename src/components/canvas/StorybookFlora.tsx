@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import {
   LAKE_ELLIPSES,
   LANDMARKS,
+  WALKABLE_PIERS,
   WORLD_BOUNDS,
   isPointInLake,
-  mapToWorld,
 } from '@/lib/coordinates';
 import {
   getBlossomCanopyTexture,
@@ -150,8 +150,18 @@ export function StorybookFlora({
   const blossomWhiteRef = useRef<THREE.InstancedMesh>(null);
   const blossomChestnutRef = useRef<THREE.InstancedMesh>(null);
 
-  // Helper to check trail proximity
-  const isOnTrail = (x: number, z: number, margin = 2.2) => {
+  // Helper to check trail & wooden pier proximity
+  const isOnTrail = (x: number, z: number, margin = 2.85) => {
+    for (const pier of WALKABLE_PIERS) {
+      if (
+        x >= pier.minX - margin &&
+        x <= pier.maxX + margin &&
+        z >= pier.minZ - margin &&
+        z <= pier.maxZ + margin
+      ) {
+        return true;
+      }
+    }
     for (const s of trailStrips) {
       const dx = x - s.midX;
       const dz = z - s.midZ;
@@ -159,7 +169,7 @@ export function StorybookFlora({
       const sin = Math.sin(s.angle);
       const localX = dx * cos - dz * sin;
       const localZ = dx * sin + dz * cos;
-      if (Math.abs(localX) < margin && Math.abs(localZ) < s.length * 0.5) {
+      if (Math.abs(localX) < margin && Math.abs(localZ) < s.length * 0.5 + 1.2) {
         return true;
       }
     }
@@ -184,7 +194,12 @@ export function StorybookFlora({
   } = useMemo(() => {
     const rand = mulberry32(20261205);
 
-    const safeGround = (x: number, z: number, lakeMargin = 2.0) => {
+    const safeGround = (
+      x: number,
+      z: number,
+      lakeMargin = 2.0,
+      trailMargin = 2.95
+    ) => {
       if (
         x < WORLD_BOUNDS.minX + 8 ||
         x > WORLD_BOUNDS.maxX - 8 ||
@@ -194,9 +209,9 @@ export function StorybookFlora({
         return false;
       }
       if (isPointInLake(x, z, lakeMargin)) return false;
-      if (isOnTrail(x, z, 2.3)) return false;
+      if (isOnTrail(x, z, trailMargin)) return false;
       for (const lm of LANDMARKS) {
-        if (Math.hypot(x - lm.x, z - lm.z) < lm.collisionRadius + 1.8) {
+        if (Math.hypot(x - lm.x, z - lm.z) < lm.collisionRadius + 2.0) {
           return false;
         }
       }
@@ -210,24 +225,25 @@ export function StorybookFlora({
       radius: number,
       scaleMin: number,
       scaleMax: number,
-      lakeMargin = 2.0
+      lakeMargin = 2.0,
+      trailMargin = 2.95
     ) => {
       let tries = 0;
       let clusters = 0;
-      while (clusters < centerCount && tries < centerCount * 20) {
+      while (clusters < centerCount && tries < centerCount * 24) {
         tries++;
         const cx =
           WORLD_BOUNDS.minX + 12 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 24);
         const cz =
           WORLD_BOUNDS.minZ + 12 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 24);
-        if (!safeGround(cx, cz, lakeMargin)) continue;
+        if (!safeGround(cx, cz, lakeMargin, trailMargin)) continue;
         clusters++;
         for (let i = 0; i < perCluster; i++) {
           const ang = rand() * Math.PI * 2;
           const dist = Math.pow(rand(), 0.7) * radius;
           const x = cx + Math.cos(ang) * dist;
           const z = cz + Math.sin(ang) * dist;
-          if (!safeGround(x, z, lakeMargin * 0.7)) continue;
+          if (!safeGround(x, z, lakeMargin * 0.7, trailMargin)) continue;
           target.push({
             x,
             z,
@@ -246,36 +262,40 @@ export function StorybookFlora({
     const bBells: FloraSpot[] = [];
     const fernList: FloraSpot[] = [];
 
-    // Ref 9 & 11 Clustered Meadow Patches
-    spawnCluster(wDaisies, 18, 9, 4.5, 0.75, 1.15); // White daisy rings
-    spawnCluster(yDaisies, 14, 7, 3.8, 0.85, 1.25); // Yellow daisy patches
-    spawnCluster(sLilies, 16, 6, 3.2, 0.9, 1.35);   // Red star lily clusters
-    spawnCluster(cTulips, 12, 6, 3.0, 0.8, 1.15);   // Black/cream crown tulips
-    spawnCluster(bBells, 16, 7, 3.6, 0.85, 1.25);   // Blue & white bells
-    spawnCluster(hUmbels, 12, 5, 3.5, 1.0, 1.45);   // Hosta + white umbel
-    spawnCluster(fernList, 28, 6, 4.2, 0.9, 1.5, 1.0); // Ferns & grass tufts
+    // Ref 9 & 11 Clustered Meadow Patches (all strictly outside trails)
+    spawnCluster(wDaisies, 18, 9, 4.5, 0.75, 1.15, 2.0, 2.95);
+    spawnCluster(yDaisies, 14, 7, 3.8, 0.85, 1.25, 2.0, 2.95);
+    spawnCluster(sLilies, 16, 6, 3.2, 0.9, 1.35, 2.0, 2.95);
+    spawnCluster(cTulips, 12, 6, 3.0, 0.8, 1.15, 2.0, 2.95);
+    spawnCluster(bBells, 16, 7, 3.6, 0.85, 1.25, 2.0, 2.95);
+    spawnCluster(hUmbels, 12, 5, 3.5, 1.0, 1.45, 2.0, 3.1);
+    spawnCluster(fernList, 28, 6, 4.2, 0.9, 1.5, 1.0, 2.95);
 
-    // Also line walking trail edges with Star Lilies & Ferns (Ref 6 & 11)
+    // Line walking trail edges with Star Lilies & Ferns strictly outside trail surface
     trailStrips.forEach((strip, idx) => {
       if (idx % 2 !== 0) return;
       for (const side of [-1, 1]) {
-        const ox = Math.cos(strip.angle) * side * 2.5;
-        const oz = -Math.sin(strip.angle) * side * 2.5;
-        const fx = strip.midX + ox + (rand() - 0.5) * 1.6;
-        const fz = strip.midZ + oz + (rand() - 0.5) * 1.6;
-        if (!isPointInLake(fx, fz, 1.4)) {
+        const ox = Math.cos(strip.angle) * side * 3.15;
+        const oz = -Math.sin(strip.angle) * side * 3.15;
+        const fx = strip.midX + ox + (rand() - 0.5) * 0.9;
+        const fz = strip.midZ + oz + (rand() - 0.5) * 0.9;
+        if (!isPointInLake(fx, fz, 1.4) && !isOnTrail(fx, fz, 2.75)) {
           sLilies.push({ x: fx, z: fz, scale: 0.95 + rand() * 0.35, rot: rand() * Math.PI });
-          fernList.push({
-            x: fx + (rand() - 0.5) * 1.5,
-            z: fz + (rand() - 0.5) * 1.5,
-            scale: 1.0 + rand() * 0.4,
-            rot: rand() * Math.PI,
-          });
+          const gx = fx + (rand() - 0.5) * 1.1;
+          const gz = fz + (rand() - 0.5) * 1.1;
+          if (!isPointInLake(gx, gz, 1.4) && !isOnTrail(gx, gz, 2.75)) {
+            fernList.push({
+              x: gx,
+              z: gz,
+              scale: 1.0 + rand() * 0.4,
+              rot: rand() * Math.PI,
+            });
+          }
         }
       }
     });
 
-    // Smooth dark lakeside stones & stepping stones (Ref 9!)
+    // Smooth dark lakeside stones & stepping stones (Ref 9!) — never on trails or piers
     const stoneList: Array<{
       x: number;
       y: number;
@@ -293,9 +313,10 @@ export function StorybookFlora({
       const count = 18;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + rand() * 0.2;
-        const rScale = 0.86 + rand() * 0.24; // right at & slightly inside shoreline
+        const rScale = 0.86 + rand() * 0.24;
         const x = e.x + Math.cos(a) * e.rx * rScale;
         const z = e.z + Math.sin(a) * e.rz * rScale;
+        if (isOnTrail(x, z, 3.8)) continue;
         stoneList.push({
           x,
           y: 0.16,
@@ -314,7 +335,7 @@ export function StorybookFlora({
         WORLD_BOUNDS.minX + 12 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 24);
       const z =
         WORLD_BOUNDS.minZ + 12 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 24);
-      if (!safeGround(x, z, 2.2)) continue;
+      if (!safeGround(x, z, 2.2, 3.8)) continue;
       stoneList.push({
         x,
         y: 0.24,
@@ -327,9 +348,9 @@ export function StorybookFlora({
       });
     }
 
-    // Ref 10: Red Berry Bushes (Moominmamma & Little My picking berries!)
+    // Ref 10: Red Berry Bushes (keep well clear of trails)
     const berryList: FloraSpot[] = [];
-    spawnCluster(berryList, 14, 3, 2.8, 0.85, 1.25, 2.4);
+    spawnCluster(berryList, 14, 3, 2.8, 0.85, 1.25, 2.4, 3.6);
 
     // Ref 9, 10, 11: Special Flowering Trees
     const pinkList: FloraSpot[] = [];
