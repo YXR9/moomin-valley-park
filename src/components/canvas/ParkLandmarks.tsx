@@ -6,6 +6,7 @@ import { Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { LANDMARKS, type Landmark } from '@/lib/coordinates';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import {
   getBookGateHeaderTexture,
   getBookGatePanelTexture,
@@ -703,9 +704,21 @@ function Observatory({ landmark }: { landmark: Landmark }) {
 function Lighthouse({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const beamRef = useRef<THREE.Group>(null);
+  const beamMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const lanternMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
   useFrame((_, delta) => {
     if (beamRef.current) {
       beamRef.current.rotation.y += delta * 0.9;
+    }
+    const state = usePlayerStore.getState();
+    const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
+    const tod = evaluateTimeOfDay(hour);
+    if (beamMatRef.current) {
+      beamMatRef.current.opacity = 0.12 + tod.nightFactor * 0.34;
+    }
+    if (lanternMatRef.current) {
+      lanternMatRef.current.emissiveIntensity = 0.55 + tod.windowEmissive * 0.9;
     }
   });
 
@@ -726,6 +739,7 @@ function Lighthouse({ landmark }: { landmark: Landmark }) {
       <mesh position={[0, 12.6, 0]}>
         <cylinderGeometry args={[1.65, 1.65, 1.8, 14]} />
         <meshStandardMaterial
+          ref={lanternMatRef}
           color="#fff0b3"
           emissive="#f5c647"
           emissiveIntensity={0.85}
@@ -735,6 +749,7 @@ function Lighthouse({ landmark }: { landmark: Landmark }) {
         <mesh position={[5.5, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <coneGeometry args={[1.8, 10, 12, 1, true]} />
           <meshBasicMaterial
+            ref={beamMatRef}
             color="#ffe99c"
             transparent
             opacity={0.18}

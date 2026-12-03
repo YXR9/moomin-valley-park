@@ -45,6 +45,12 @@ interface PlayerState {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   lastSavedAt: string | null;
 
+  // Time-of-Day state (auto browser time vs manual testing)
+  timeMode: 'auto' | 'manual';
+  manualHour: number;
+  isTimePanelOpen: boolean;
+  isTimelapsePlaying: boolean;
+
   // Cloud conflict resolution modal
   cloudConflict: SavedProgressPayload | null;
 
@@ -67,6 +73,10 @@ interface PlayerState {
   setSceneReady: (ready: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSaveStatus: (status: 'idle' | 'saving' | 'saved' | 'error', timestamp?: string) => void;
+  setTimeMode: (mode: 'auto' | 'manual') => void;
+  setManualHour: (hour: number) => void;
+  setTimePanelOpen: (open: boolean) => void;
+  setTimelapsePlaying: (playing: boolean) => void;
   setCloudConflict: (conflict: SavedProgressPayload | null) => void;
   setMobileMove: (x: number, y: number) => void;
   addMobileLookDelta: (dx: number, dy: number) => void;
@@ -95,6 +105,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   soundEnabled: false,
   saveStatus: 'idle',
   lastSavedAt: null,
+
+  timeMode: 'auto',
+  manualHour: 14.5,
+  isTimePanelOpen: false,
+  isTimelapsePlaying: false,
 
   cloudConflict: null,
 
@@ -140,6 +155,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       saveStatus: status,
       lastSavedAt: timestamp ?? state.lastSavedAt,
     })),
+
+  setTimeMode: (mode) => set({ timeMode: mode }),
+  setManualHour: (hour) => set({ manualHour: ((hour % 24) + 24) % 24 }),
+  setTimePanelOpen: (open) => set({ isTimePanelOpen: open }),
+  setTimelapsePlaying: (playing) => set({ isTimelapsePlaying: playing }),
 
   setCloudConflict: (conflict) => set({ cloudConflict: conflict }),
 

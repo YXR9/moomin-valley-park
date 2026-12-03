@@ -14,6 +14,8 @@ import {
   getStorybookMeadowTexture,
   getStorybookToonGradient,
 } from '@/lib/storybookTextures';
+import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
+import { usePlayerStore } from '@/store/usePlayerStore';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -102,6 +104,7 @@ export function ParkTerrainAndForest() {
   const tulipBloomRef = useRef<THREE.InstancedMesh>(null);
 
   const lakeRef = useRef<THREE.Group>(null);
+  const lakeWaterMatRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
   const canoe1Ref = useRef<THREE.Group>(null);
   const canoe2Ref = useRef<THREE.Group>(null);
 
@@ -364,6 +367,12 @@ export function ParkTerrainAndForest() {
     if (lakeRef.current) {
       lakeRef.current.position.y = 0.05 + Math.sin(t * 0.9) * 0.025;
     }
+    const state = usePlayerStore.getState();
+    const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
+    const tod = evaluateTimeOfDay(hour);
+    for (const mat of lakeWaterMatRefs.current) {
+      if (mat) mat.color.copy(tod.waterColor);
+    }
     if (canoe1Ref.current) {
       canoe1Ref.current.position.y = 0.22 + Math.sin(t * 1.4) * 0.06;
       canoe1Ref.current.rotation.z = Math.sin(t * 1.1) * 0.04;
@@ -447,6 +456,9 @@ export function ParkTerrainAndForest() {
             >
               <circleGeometry args={[1, 36]} />
               <meshStandardMaterial
+                ref={(el) => {
+                  lakeWaterMatRefs.current[idx] = el;
+                }}
                 color="#79b3be"
                 roughness={0.28}
                 metalness={0.08}

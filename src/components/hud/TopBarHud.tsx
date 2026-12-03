@@ -16,6 +16,7 @@ import {
 import { LANDMARKS, findNearestLandmark } from '@/lib/coordinates';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { parkAudio } from '@/lib/audio';
+import { TimeOfDayControl } from '@/components/hud/TimeOfDayControl';
 
 interface TopBarHudProps {
   user: {
@@ -78,6 +79,8 @@ export function TopBarHud({ user, googleAuthConfigured }: TopBarHudProps) {
             探索手札 {visitedLandmarks.length}/{LANDMARKS.length}
           </span>
         </button>
+
+        <TimeOfDayControl />
 
         <button
           id="toggle-sound-btn"
