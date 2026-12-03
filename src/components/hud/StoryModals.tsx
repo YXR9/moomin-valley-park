@@ -139,20 +139,51 @@ export function StoryModals() {
           isNearNoticeBoard) && (
           <div className="nearby-prompts-stack">
             {nearbyGreetCharacter && (
-              <button
-                id="take-greet-photo-btn"
-                type="button"
-                className="nearby-prompt-btn is-photo"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent('moomin:capture-photo'))
-                }
-              >
-                <Camera size={15} />
-                <span>
-                  與 <strong>{nearbyGreetCharacter.nameZh}</strong> 合照（橫式）· 按{' '}
-                  <kbd>P</kbd> 或點擊拍照
-                </span>
-              </button>
+              <>
+                <div
+                  key={nearbyGreetCharacter.id}
+                  className="greet-dialogue-bubble"
+                  style={
+                    {
+                      '--greet-accent': nearbyGreetCharacter.accentColor,
+                    } as React.CSSProperties
+                  }
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="greet-dialogue-avatar">
+                    <img
+                      src={`/images/characters/${nearbyGreetCharacter.id}.png`}
+                      alt={nearbyGreetCharacter.nameZh}
+                    />
+                  </div>
+                  <div className="greet-dialogue-body">
+                    <div className="greet-dialogue-speaker">
+                      <strong>{nearbyGreetCharacter.nameZh}</strong>
+                      <span>{nearbyGreetCharacter.nameEn}</span>
+                    </div>
+                    <p className="greet-dialogue-text">
+                      {nearbyGreetCharacter.greetingLine.startsWith('（')
+                        ? nearbyGreetCharacter.greetingLine
+                        : `「${nearbyGreetCharacter.greetingLine}」`}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  id="take-greet-photo-btn"
+                  type="button"
+                  className="nearby-prompt-btn is-photo"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent('moomin:capture-photo'))
+                  }
+                >
+                  <Camera size={15} />
+                  <span>
+                    與 <strong>{nearbyGreetCharacter.nameZh}</strong> 合照（橫式）· 按{' '}
+                    <kbd>P</kbd> 或點擊拍照
+                  </span>
+                </button>
+              </>
             )}
             {isNearNoticeBoard && (
               <button
