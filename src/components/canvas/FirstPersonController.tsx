@@ -12,6 +12,7 @@ import {
 } from '@/lib/coordinates';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { parkAudio } from '@/lib/audio';
+import { findNearestFlower } from '@/lib/flowers';
 
 const WALK_SPEED = 11.5;
 const RUN_MULTIPLIER = 1.65;
@@ -32,6 +33,7 @@ export function FirstPersonController() {
   const lastMouseRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastSyncRef = useRef<number>(0);
   const lastNearbyIdRef = useRef<string | null>(null);
+  const lastNearbyFlowerIdRef = useRef<string | null>(null);
 
   const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
 
@@ -58,7 +60,17 @@ export function FirstPersonController() {
 
       keysRef.current[e.code] = true;
 
-      if (e.code === 'KeyE') {
+      if (e.code === 'KeyF') {
+        const state = usePlayerStore.getState();
+        if (
+          state.nearbyFlower &&
+          !state.activeLandmark &&
+          !state.isMapExpanded &&
+          !state.isCollectionOpen
+        ) {
+          state.collectFlower(state.nearbyFlower);
+        }
+      } else if (e.code === 'KeyE') {
         const state = usePlayerStore.getState();
         if (state.activeLandmark) {
           state.setActiveLandmark(null);
@@ -306,6 +318,18 @@ export function FirstPersonController() {
         if (foundNearby) {
           state.markLandmarkVisited(foundNearby.id);
         }
+      }
+
+      // Check collectible flower proximity
+      const flowerMatch = findNearestFlower(
+        posRef.current.x,
+        posRef.current.z,
+        4.6
+      );
+      const foundFlowerId = flowerMatch?.species.id ?? null;
+      if (foundFlowerId !== lastNearbyFlowerIdRef.current) {
+        lastNearbyFlowerIdRef.current = foundFlowerId;
+        state.setNearbyFlower(flowerMatch?.species ?? null);
       }
     }
   });

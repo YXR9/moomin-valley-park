@@ -27,6 +27,9 @@ export async function GET() {
         visitedLandmarks: Array.isArray(progress.visitedLandmarks)
           ? progress.visitedLandmarks
           : [],
+        collectedFlowers: Array.isArray(progress.collectedFlowers)
+          ? progress.collectedFlowers
+          : [],
         updatedAt: progress.updatedAt.toISOString(),
       },
     });
@@ -77,6 +80,17 @@ export async function PUT(request: NextRequest) {
         )
       : [];
 
+    const collectedFlowers: string[] = Array.isArray(body.collectedFlowers)
+      ? Array.from(
+          new Set<string>(
+            body.collectedFlowers.filter(
+              (item: unknown): item is string =>
+                typeof item === 'string' && item.length <= 64
+            )
+          )
+        )
+      : [];
+
     const saved = await prisma.explorationProgress.upsert({
       where: { userId: session.user.id },
       update: {
@@ -85,6 +99,7 @@ export async function PUT(request: NextRequest) {
         posZ: clampedZ,
         yaw,
         visitedLandmarks,
+        collectedFlowers,
       },
       create: {
         userId: session.user.id,
@@ -93,6 +108,7 @@ export async function PUT(request: NextRequest) {
         posZ: clampedZ,
         yaw,
         visitedLandmarks,
+        collectedFlowers,
       },
     });
 
@@ -103,6 +119,7 @@ export async function PUT(request: NextRequest) {
         posZ: saved.posZ,
         yaw: saved.yaw,
         visitedLandmarks: saved.visitedLandmarks,
+        collectedFlowers: saved.collectedFlowers,
         updatedAt: saved.updatedAt.toISOString(),
       },
     });

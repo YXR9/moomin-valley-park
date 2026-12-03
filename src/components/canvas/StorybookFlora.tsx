@@ -20,6 +20,7 @@ import {
   getYellowDaisyTexture,
 } from '@/lib/plantTextures';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
+import { setRegisteredFlowers, type WorldFlowerSpot } from '@/lib/flowers';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -393,6 +394,20 @@ export function StorybookFlora({
       chestnutTrees: chestnutList,
     };
   }, [trailStrips]);
+
+  // Register all collectible flower coordinates for proximity picking (Issue #6)
+  useEffect(() => {
+    const allSpots: WorldFlowerSpot[] = [
+      ...yellowDaisies.map((f) => ({ speciesId: 'yellow-daisy' as const, x: f.x, z: f.z })),
+      ...hostaUmbels.map((f) => ({ speciesId: 'hosta-umbel' as const, x: f.x, z: f.z })),
+      ...whiteDaisies.map((f) => ({ speciesId: 'white-daisy' as const, x: f.x, z: f.z })),
+      ...starLilies.map((f) => ({ speciesId: 'star-lily' as const, x: f.x, z: f.z })),
+      ...crownTulips.map((f) => ({ speciesId: 'crown-tulip' as const, x: f.x, z: f.z })),
+      ...blueBells.map((f) => ({ speciesId: 'blue-bell' as const, x: f.x, z: f.z })),
+      ...ferns.map((f) => ({ speciesId: 'forest-fern' as const, x: f.x, z: f.z })),
+    ];
+    setRegisteredFlowers(allSpots);
+  }, [yellowDaisies, hostaUmbels, whiteDaisies, starLilies, crownTulips, blueBells, ferns]);
 
   // Populate Stone, Berry Bush, and Flowering Tree InstancedMeshes
   useEffect(() => {

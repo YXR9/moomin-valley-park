@@ -7,6 +7,12 @@ import {
   LANDMARKS,
   type Landmark,
 } from '@/lib/coordinates';
+import {
+  FLOWER_SPECIES,
+  type FlowerSpecies,
+  type FlowerSpeciesId,
+} from '@/lib/flowers';
+import { parkAudio } from '@/lib/audio';
 
 export interface SavedProgressPayload {
   posX: number;
@@ -14,6 +20,7 @@ export interface SavedProgressPayload {
   posZ: number;
   yaw: number;
   visitedLandmarks: string[];
+  collectedFlowers?: string[];
   updatedAt?: string;
 }
 
@@ -35,6 +42,11 @@ interface PlayerState {
   nearbyLandmark: Landmark | null;
   activeLandmark: Landmark | null;
   visitedLandmarks: string[];
+
+  // Pressed-flower collection state (Issue #6)
+  nearbyFlower: FlowerSpecies | null;
+  collectedFlowers: FlowerSpeciesId[];
+  flowerToast: { title: string; subtitle: string; isBadge?: boolean } | null;
 
   // UI state
   isMapExpanded: boolean;
@@ -67,6 +79,10 @@ interface PlayerState {
   setActiveLandmark: (landmark: Landmark | null) => void;
   markLandmarkVisited: (landmarkId: string) => void;
   setVisitedLandmarks: (ids: string[]) => void;
+  setNearbyFlower: (flower: FlowerSpecies | null) => void;
+  collectFlower: (flower: FlowerSpecies) => void;
+  setCollectedFlowers: (ids: FlowerSpeciesId[]) => void;
+  clearFlowerToast: () => void;
   setMapExpanded: (expanded: boolean) => void;
   setCollectionOpen: (open: boolean) => void;
   setControlsHintVisible: (visible: boolean) => void;
@@ -97,6 +113,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   nearbyLandmark: LANDMARKS[0],
   activeLandmark: null,
   visitedLandmarks: ['park-entrance'],
+
+  nearbyFlower: null,
+  collectedFlowers: [],
+  flowerToast: null,
 
   isMapExpanded: false,
   isCollectionOpen: false,
@@ -145,6 +165,49 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setVisitedLandmarks: (ids) => set({ visitedLandmarks: ids }),
 
+  setNearbyFlower: (flower) => set({ nearbyFlower: flower }),
+
+  collectFlower: (flower) => {
+    const current = get().collectedFlowers;
+    if (current.includes(flower.id)) {
+      parkAudio.playPickFlower();
+      set({
+        flowerToast: {
+          title: `已收藏過「${flower.nameZh}」`,
+          subtitle: '可以在探索手札的壓花頁欣賞它喔！',
+        },
+      });
+      return;
+    }
+
+    const next = [...current, flower.id];
+    const earnedBadge = next.length >= FLOWER_SPECIES.length;
+
+    if (earnedBadge) {
+      parkAudio.playBadgeFanfare();
+    } else {
+      parkAudio.playPickFlower();
+    }
+
+    set({
+      collectedFlowers: next,
+      flowerToast: earnedBadge
+        ? {
+            title: '恭喜獲得「嚕嚕米谷壓花勳章」！',
+            subtitle: `已收集全部 ${FLOWER_SPECIES.length} 種壓花，快打開探索手札最後一頁查看！`,
+            isBadge: true,
+          }
+        : {
+            title: `採集壓花：${flower.nameZh}`,
+            subtitle: `已夾入探索手札（${next.length} / ${FLOWER_SPECIES.length} 種）`,
+          },
+    });
+  },
+
+  setCollectedFlowers: (ids) => set({ collectedFlowers: ids }),
+
+  clearFlowerToast: () => set({ flowerToast: null }),
+
   setMapExpanded: (expanded) => set({ isMapExpanded: expanded }),
   setCollectionOpen: (open) => set({ isCollectionOpen: open }),
   setControlsHintVisible: (visible) => set({ isControlsHintVisible: visible }),
@@ -191,8 +254,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         const visited = Array.isArray(parsed.visitedLandmarks)
           ? parsed.visitedLandmarks.filter((v): v is string => typeof v === 'string')
           : ['park-entrance'];
+        const validFlowerIds = new Set<string>(FLOWER_SPECIES.map((f) => f.id));
+        const flowers = Array.isArray(parsed.collectedFlowers)
+          ? parsed.collectedFlowers.filter(
+              (v): v is FlowerSpeciesId =>
+                typeof v === 'string' && validFlowerIds.has(v)
+            )
+          : [];
         set({
           visitedLandmarks: visited.length > 0 ? visited : ['park-entrance'],
+          collectedFlowers: flowers,
         });
         get().teleportTo(
           parsed.posX,

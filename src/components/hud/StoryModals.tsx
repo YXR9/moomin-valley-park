@@ -1,8 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
 import {
+  Award,
   CheckCircle2,
   Compass,
+  Flower2,
   Footprints,
   MapPin,
   MousePointerClick,
@@ -11,14 +14,17 @@ import {
 } from 'lucide-react';
 import {
   EYE_HEIGHT,
-  LANDMARKS,
   findNearestLandmark,
   type Landmark,
 } from '@/lib/coordinates';
 import { GUEST_STORAGE_KEY, usePlayerStore } from '@/store/usePlayerStore';
+import { ExplorationJournalModal } from '@/components/hud/ExplorationJournalModal';
 
 export function StoryModals() {
   const nearbyLandmark = usePlayerStore((s) => s.nearbyLandmark);
+  const nearbyFlower = usePlayerStore((s) => s.nearbyFlower);
+  const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
+  const flowerToast = usePlayerStore((s) => s.flowerToast);
   const activeLandmark = usePlayerStore((s) => s.activeLandmark);
   const visitedLandmarks = usePlayerStore((s) => s.visitedLandmarks);
   const isCollectionOpen = usePlayerStore((s) => s.isCollectionOpen);
@@ -30,7 +36,18 @@ export function StoryModals() {
   const setCollectionOpen = usePlayerStore((s) => s.setCollectionOpen);
   const setControlsHintVisible = usePlayerStore((s) => s.setControlsHintVisible);
   const setCloudConflict = usePlayerStore((s) => s.setCloudConflict);
+  const collectFlower = usePlayerStore((s) => s.collectFlower);
+  const clearFlowerToast = usePlayerStore((s) => s.clearFlowerToast);
   const teleportTo = usePlayerStore((s) => s.teleportTo);
+
+  // Auto-dismiss flower toast after 4.2s
+  useEffect(() => {
+    if (!flowerToast) return;
+    const timer = setTimeout(() => {
+      clearFlowerToast();
+    }, 4200);
+    return () => clearTimeout(timer);
+  }, [flowerToast, clearFlowerToast]);
 
   const handleTeleportToLandmark = (lm: Landmark) => {
     const targetX = lm.x + lm.spawnOffset[0];
@@ -62,6 +79,9 @@ export function StoryModals() {
     window.dispatchEvent(new CustomEvent('moomin:manual-save'));
   };
 
+  const noBlockingModal =
+    !activeLandmark && !isCollectionOpen && !cloudConflict;
+
   return (
     <>
       {/* 1. Initial Storybook Loading Curtain */}
@@ -81,21 +101,59 @@ export function StoryModals() {
         </div>
       )}
 
-      {/* 2. Nearby Landmark Interactive Prompt */}
-      {nearbyLandmark && !activeLandmark && !isCollectionOpen && !cloudConflict && (
-        <div className="nearby-prompt">
-          <button
-            id="inspect-nearby-landmark-btn"
-            type="button"
-            className="nearby-prompt-btn"
-            onClick={() => setActiveLandmark(nearbyLandmark)}
-          >
-            <Sparkles size={15} />
-            <span>
-              抵達 <strong>{nearbyLandmark.nameZh}</strong> · 按 <kbd>E</kbd> 或點擊查看故事
-            </span>
-          </button>
+      {/* 2. Floating Action Prompts (Landmark & Collectible Flower) */}
+      {noBlockingModal && (nearbyLandmark || nearbyFlower) && (
+        <div className="nearby-prompts-stack">
+          {nearbyFlower && (
+            <button
+              id="pick-nearby-flower-btn"
+              type="button"
+              className={`nearby-prompt-btn is-flower ${
+                collectedFlowers.includes(nearbyFlower.id) ? 'is-owned' : ''
+              }`}
+              onClick={() => collectFlower(nearbyFlower)}
+            >
+              <Flower2 size={15} />
+              <span>
+                {collectedFlowers.includes(nearbyFlower.id)
+                  ? `已收藏「${nearbyFlower.nameZh}」· 按 `
+                  : `發現「${nearbyFlower.nameZh}」· 按 `}
+                <kbd>F</kbd> 或點擊採摘壓花
+              </span>
+            </button>
+          )}
+          {nearbyLandmark && (
+            <button
+              id="inspect-nearby-landmark-btn"
+              type="button"
+              className="nearby-prompt-btn"
+              onClick={() => setActiveLandmark(nearbyLandmark)}
+            >
+              <Sparkles size={15} />
+              <span>
+                抵達 <strong>{nearbyLandmark.nameZh}</strong> · 按 <kbd>E</kbd> 或點擊查看故事
+              </span>
+            </button>
+          )}
         </div>
+      )}
+
+      {/* 2b. Flower Picked / Badge Earned Toast */}
+      {flowerToast && (
+        <button
+          type="button"
+          className={`flower-toast ${flowerToast.isBadge ? 'is-badge' : ''}`}
+          onClick={() => {
+            clearFlowerToast();
+            setCollectionOpen(true);
+          }}
+        >
+          {flowerToast.isBadge ? <Award size={20} /> : <Flower2 size={18} />}
+          <div className="flower-toast-text">
+            <strong>{flowerToast.title}</strong>
+            <span>{flowerToast.subtitle}</span>
+          </div>
+        </button>
       )}
 
       {/* 3. First-time Onboarding Controls Card */}
@@ -121,11 +179,14 @@ export function StoryModals() {
               <kbd>Shift</kbd> 快步）
             </li>
             <li>
-              <MousePointerClick size={13} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
+              <MousePointerClick
+                size={13}
+                style={{ display: 'inline', verticalAlign: '-2px' }}
+              />{' '}
               <strong>按住滑鼠拖曳</strong>旋轉視角（雙擊畫面可鎖定滑鼠，<kbd>ESC</kbd> 解除）
             </li>
             <li>
-              右下角小地圖上的<strong>嚕嚕米</strong>會即時顯示您的位置與面向
+              靠近草地花朵按 <kbd>F</kbd> 可<strong>採摘壓花</strong>夾入探索手札，集滿可獲得嚕嚕米花環勳章！
             </li>
           </ul>
           <button
@@ -147,10 +208,7 @@ export function StoryModals() {
           role="dialog"
           aria-modal="true"
         >
-          <article
-            className="story-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <article className="story-modal" onClick={(e) => e.stopPropagation()}>
             <div
               className="story-modal-banner"
               style={{ background: activeLandmark.accentColor }}
@@ -208,76 +266,8 @@ export function StoryModals() {
         </div>
       )}
 
-      {/* 5. Exploration Collection Book Modal */}
-      {isCollectionOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setCollectionOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="collection-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div>
-                <h2 className="modal-title">嚕嚕米谷探索手札</h2>
-                <p className="modal-subtitle">
-                  已蒐集 {visitedLandmarks.length} / {LANDMARKS.length} 個園區地標印章
-                </p>
-              </div>
-              <button
-                type="button"
-                className="icon-close-btn"
-                onClick={() => setCollectionOpen(false)}
-                aria-label="關閉探索手札"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="collection-progress-track">
-              <div
-                className="collection-progress-fill"
-                style={{
-                  width: `${Math.round((visitedLandmarks.length / LANDMARKS.length) * 100)}%`,
-                }}
-              />
-            </div>
-
-            <div className="collection-grid">
-              {LANDMARKS.map((lm) => {
-                const visited = visitedLandmarks.includes(lm.id);
-                return (
-                  <button
-                    key={lm.id}
-                    type="button"
-                    className={`collection-item ${visited ? 'is-visited' : ''}`}
-                    onClick={() => {
-                      setCollectionOpen(false);
-                      setActiveLandmark(lm);
-                    }}
-                  >
-                    <div className="collection-item-top">
-                      <span
-                        className="collection-color-dot"
-                        style={{ background: lm.accentColor }}
-                      />
-                      <span className="collection-area">{lm.area}</span>
-                      {visited && (
-                        <CheckCircle2 size={15} className="collection-check" />
-                      )}
-                    </div>
-                    <strong className="collection-name">{lm.nameZh}</strong>
-                    <span className="collection-en">{lm.nameEn}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 5. Hardcover Book Exploration Journal Modal (Landmarks + Pressed Flowers + Badge) */}
+      <ExplorationJournalModal />
 
       {/* 6. Cloud Progress Conflict Modal (after Google login) */}
       {cloudConflict && (
@@ -293,7 +283,10 @@ export function StoryModals() {
             <p className="story-paragraph">
               您的 Google 帳號上次停留在{' '}
               <strong>
-                {findNearestLandmark(cloudConflict.posX, cloudConflict.posZ).landmark.nameZh}
+                {
+                  findNearestLandmark(cloudConflict.posX, cloudConflict.posZ)
+                    .landmark.nameZh
+                }
                 附近
               </strong>
               。您希望回到上次儲存的位置繼續探索，還是以目前所在位置覆蓋雲端紀錄？

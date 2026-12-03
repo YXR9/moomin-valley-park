@@ -1,15 +1,40 @@
 /**
- * Pure Web Audio API procedural soundscape for Moominvalley Park.
- * Synthesizes gentle forest breeze, occasional soft bird chirps,
- * and subtle organic footsteps without external MP3 dependencies.
+ * Pure Web Audio API procedural soundscape & UI Foley for Moominvalley Park.
+ * Includes ambient forest breeze, bird chirps, footsteps, realistic paper page-turn,
+ * flower picking chime, and pressed-flower badge fanfare.
  */
 class ParkAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
   private windNode: AudioNode | null = null;
   private birdTimer: ReturnType<typeof setTimeout> | null = null;
   private enabled = false;
   private lastStepTime = 0;
+
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.0001;
+      this.masterGain.connect(this.ctx.destination);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = 0.5;
+      this.sfxGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    return this.ctx;
+  }
 
   public isEnabled(): boolean {
     return this.enabled;
@@ -25,32 +50,13 @@ class ParkAudioEngine {
   }
 
   public enable(): void {
-    if (typeof window === 'undefined') return;
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.001;
-      this.masterGain.connect(this.ctx.destination);
-      this.startAmbientWind();
-    }
-
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    this.startAmbientWind();
 
     this.enabled = true;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.linearRampToValueAtTime(
-        0.35,
-        this.ctx.currentTime + 0.6
-      );
-    }
+    this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+    this.masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.6);
     this.scheduleNextBird();
   }
 
@@ -77,7 +83,6 @@ class ParkAudioEngine {
     let lastOut = 0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
-      // Soft pink-ish filtered noise for gentle Nordic forest breeze
       data[i] = (lastOut + 0.02 * white) / 1.02;
       lastOut = data[i];
       data[i] *= 1.8;
@@ -158,6 +163,92 @@ class ParkAudioEngine {
     gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.1);
+  }
+
+  /** Crisp organic paper page-turn swoosh for the storybook journal */
+  public playPageTurn(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const duration = 0.34;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      const t = i / bufferSize;
+      // Paper rustle envelope: quick lift, crisp mid-flick, soft settle
+      const env =
+        Math.sin(t * Math.PI) * (0.65 + 0.35 * Math.sin(t * Math.PI * 5));
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1100, now);
+    filter.frequency.exponentialRampToValueAtTime(2900, now + 0.16);
+    filter.frequency.exponentialRampToValueAtTime(900, now + duration);
+    filter.Q.value = 1.1;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
+  /** Gentle pluck & warm wooden chime when picking a pressed flower */
+  public playPickFlower(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + idx * 0.065;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
+  }
+
+  /** Celebratory Nordic music-box arpeggio when earning the Pressed Flower Badge */
+  public playBadgeFanfare(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5]; // C5 E5 G5 C6 E6
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + idx * 0.095;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.22, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(start);
+      osc.stop(start + 0.58);
+    });
   }
 }
 

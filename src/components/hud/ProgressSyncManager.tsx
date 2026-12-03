@@ -7,6 +7,7 @@ import {
   type SavedProgressPayload,
 } from '@/store/usePlayerStore';
 import { EYE_HEIGHT } from '@/lib/coordinates';
+import { FLOWER_SPECIES, type FlowerSpeciesId } from '@/lib/flowers';
 
 interface ProgressSyncManagerProps {
   isAuthenticated: boolean;
@@ -28,6 +29,7 @@ export function ProgressSyncManager({
       posZ: Number(s.z.toFixed(2)),
       yaw: Number(s.yaw.toFixed(3)),
       visitedLandmarks: s.visitedLandmarks,
+      collectedFlowers: s.collectedFlowers,
       updatedAt: new Date().toISOString(),
     };
   }, []);
@@ -78,18 +80,26 @@ export function ProgressSyncManager({
         const cloud = data.progress;
 
         if (!cloud) {
-          // First time signing in: upload current guest position & visited landmarks
           await saveToCloud();
           return;
         }
 
-        // Merge visited landmarks (union)
         const mergedVisited = Array.from(
           new Set([...store.visitedLandmarks, ...(cloud.visitedLandmarks || [])])
         );
         store.setVisitedLandmarks(mergedVisited);
 
-        // Check if guest has walked significantly away from cloud position
+        const validFlowerIds = new Set<string>(FLOWER_SPECIES.map((f) => f.id));
+        const mergedFlowers = Array.from(
+          new Set([
+            ...store.collectedFlowers,
+            ...((cloud.collectedFlowers || []).filter(
+              (f): f is FlowerSpeciesId => validFlowerIds.has(f)
+            )),
+          ])
+        );
+        store.setCollectedFlowers(mergedFlowers);
+
         const hasGuestMoved =
           typeof window !== 'undefined' &&
           Boolean(window.localStorage.getItem(GUEST_STORAGE_KEY));
@@ -99,13 +109,12 @@ export function ProgressSyncManager({
         );
 
         if (hasGuestMoved && distFromCloud > 6) {
-          // Ask the user whether to resume cloud position or overwrite with current guest spot
           store.setCloudConflict({
             ...cloud,
             visitedLandmarks: mergedVisited,
+            collectedFlowers: mergedFlowers,
           });
         } else {
-          // Automatically resume from cloud position
           store.teleportTo(cloud.posX, cloud.posY, cloud.posZ, cloud.yaw);
           store.setSaveStatus('saved', cloud.updatedAt);
         }
@@ -119,7 +128,7 @@ export function ProgressSyncManager({
     };
   }, [isAuthenticated, saveToCloud]);
 
-  // 3. Subscribe to player transform & visited changes for localStorage + debounced cloud auto-save
+  // 3. Subscribe to player transform, visited landmarks, and collected flowers changes
   useEffect(() => {
     const unsubscribe = usePlayerStore.subscribe((state, prevState) => {
       const moved =
@@ -127,11 +136,13 @@ export function ProgressSyncManager({
         Math.abs(state.yaw - prevState.yaw) > 0.12;
       const visitedChanged =
         state.visitedLandmarks.length !== prevState.visitedLandmarks.length;
+      const flowersChanged =
+        state.collectedFlowers.length !== prevState.collectedFlowers.length;
 
-      if (!moved && !visitedChanged) return;
+      if (!moved && !visitedChanged && !flowersChanged) return;
 
       const now = performance.now();
-      if (now - lastLocalWriteRef.current > 500 || visitedChanged) {
+      if (now - lastLocalWriteRef.current > 500 || visitedChanged || flowersChanged) {
         lastLocalWriteRef.current = now;
         try {
           window.localStorage.setItem(
