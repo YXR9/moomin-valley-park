@@ -66,6 +66,22 @@ function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function getGreetCharacterDims(characterId: GreetCharacterId): {
+  w: number;
+  h: number;
+} {
+  switch (characterId) {
+    case 'little-my':
+      return { w: 1.35, h: 1.77 };
+    case 'moominpappa':
+      return { w: 2.05, h: 2.68 };
+    case 'hattifatteners':
+      return { w: 1.85, h: 2.42 };
+    default:
+      return { w: 1.9, h: 2.49 };
+  }
+}
+
 /** 2D Official Storybook Character Cutout (always kept front-facing toward the user) */
 function GreetCharacterMesh({
   characterId,
@@ -76,18 +92,7 @@ function GreetCharacterMesh({
   const texture = useTexture(`/images/characters/${characterId}.png?v=2`);
   texture.colorSpace = THREE.SRGBColorSpace;
 
-  const dims = useMemo(() => {
-    switch (characterId) {
-      case 'little-my':
-        return { w: 1.35, h: 1.77 };
-      case 'moominpappa':
-        return { w: 2.05, h: 2.68 };
-      case 'hattifatteners':
-        return { w: 1.85, h: 2.42 };
-      default:
-        return { w: 1.9, h: 2.49 };
-    }
-  }, [characterId]);
+  const dims = useMemo(() => getGreetCharacterDims(characterId), [characterId]);
 
   return (
     <group>
@@ -341,46 +346,46 @@ export function MoominhouseGreet() {
           <Suspense fallback={null}>
             <GreetCharacterMesh characterId={activeCharId} toonGrad={toonGrad} />
           </Suspense>
-          {nearbyGreetCharacter && nearbyGreetCharacter.id === activeCharId && (
-            <Html
-              center
-              distanceFactor={14}
-              position={[
-                activeCharId === 'little-my' ? 1.18 : 1.48,
-                activeCharId === 'little-my'
-                  ? 2.18
-                  : activeCharId === 'moominpappa'
-                  ? 3.08
-                  : activeCharId === 'hattifatteners'
-                  ? 2.82
-                  : 2.88,
-                0,
-              ]}
-            >
-              <div className="comic-speech-bubble" role="status" aria-live="polite">
-                <span className="comic-speech-bubble-text">
-                  {nearbyGreetCharacter.greetingLine}
-                </span>
-                <svg
-                  className="comic-speech-bubble-tail"
-                  viewBox="0 0 34 24"
-                  aria-hidden="true"
+          {nearbyGreetCharacter &&
+            nearbyGreetCharacter.id === activeCharId &&
+            (() => {
+              const charDims = getGreetCharacterDims(activeCharId);
+              return (
+                <Html
+                  distanceFactor={10}
+                  position={[charDims.w * 0.28, charDims.h + 0.26, 0]}
                 >
-                  {/* White mask covering the bubble's bottom border seam */}
-                  <path d="M9 -2 L27 -2 L24 5 L10 5 Z" fill="#ffffff" />
-                  {/* Curved comic pointer tail pointing down-left toward the character */}
-                  <path
-                    d="M11 1 C9 9 5 15 1 20 C9 16 17 11 25 2"
-                    fill="#ffffff"
-                    stroke="#135b5b"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-            </Html>
-          )}
+                  <div className="comic-speech-bubble-anchor">
+                    <div
+                      className="comic-speech-bubble"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <span className="comic-speech-bubble-text">
+                        {nearbyGreetCharacter.greetingLine}
+                      </span>
+                      <svg
+                        className="comic-speech-bubble-tail"
+                        viewBox="0 0 34 24"
+                        aria-hidden="true"
+                      >
+                        {/* White mask covering the bubble's bottom border seam */}
+                        <path d="M9 -2 L27 -2 L24 5 L10 5 Z" fill="#ffffff" />
+                        {/* Curved comic pointer tail pointing down-left toward the character */}
+                        <path
+                          d="M11 1 C9 9 5 15 1 20 C9 16 17 11 25 2"
+                          fill="#ffffff"
+                          stroke="#135b5b"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </Html>
+              );
+            })()}
         </group>
       )}
     </group>

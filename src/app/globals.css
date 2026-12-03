@@ -2109,13 +2109,19 @@ kbd {
   color: #543b0e;
 }
 
+.comic-speech-bubble-anchor {
+  transform: translate(-18%, calc(-100% - 18px));
+  pointer-events: none;
+  user-select: none;
+}
+
 .comic-speech-bubble {
   position: relative;
   width: max-content;
-  max-width: 240px;
-  padding: 14px 20px 15px;
+  max-width: 235px;
+  padding: 12px 18px 13px;
   background: #ffffff;
-  border: 2.8px solid #135b5b;
+  border: 2.6px solid #135b5b;
   border-radius: 50% 48% 52% 46% / 44% 48% 46% 50%;
   box-shadow: 0 6px 18px rgba(19, 91, 91, 0.16);
   color: #135b5b;
@@ -2127,21 +2133,22 @@ kbd {
 
 .comic-speech-bubble-text {
   display: block;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.45;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: #135b5b;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .comic-speech-bubble-tail {
   position: absolute;
   left: 16%;
   bottom: -16px;
-  width: 30px;
-  height: 20px;
+  width: 28px;
+  height: 18px;
   overflow: visible;
   pointer-events: none;
 }
