@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { LANDMARKS } from '@/lib/coordinates';
 import {
@@ -12,7 +12,6 @@ import {
 } from '@/lib/greetSchedule';
 import { getBrowserHour } from '@/lib/timeOfDay';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
-import { getCharacterStandeeTexture } from '@/lib/characterArt';
 import { parkAudio } from '@/lib/audio';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -67,50 +66,44 @@ function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Authentic Tove Jansson Storybook Pop-up Standee for the 6 Meet-and-Greet Characters */
+/** 2D Official Storybook Character Cutout (always kept front-facing toward the user) */
 function GreetCharacterMesh({
   characterId,
 }: {
   characterId: GreetCharacterId;
   toonGrad: THREE.DataTexture;
 }) {
-  const texture = useMemo(
-    () => getCharacterStandeeTexture(characterId),
-    [characterId]
-  );
+  const texture = useTexture(`/images/characters/${characterId}.png`);
+  texture.colorSpace = THREE.SRGBColorSpace;
 
-  // Authentic relative proportions (Little My petite, Moominpappa tallest with top hat)
   const dims = useMemo(() => {
     switch (characterId) {
       case 'little-my':
-        return { w: 1.25, h: 1.55 };
+        return { w: 1.55, h: 1.85 };
       case 'moominpappa':
-        return { w: 2.05, h: 2.55 };
+        return { w: 2.15, h: 2.58 };
       case 'hattifatteners':
-        return { w: 2.15, h: 2.2 };
+        return { w: 2.25, h: 2.7 };
       default:
-        return { w: 1.9, h: 2.35 };
+        return { w: 2.05, h: 2.46 };
     }
   }, [characterId]);
 
   return (
     <group>
-      {/* Soft storybook ground shadow */}
+      {/* Soft ground shadow underneath the 2D character */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-        <circleGeometry args={[dims.w * 0.42, 20]} />
+        <circleGeometry args={[dims.w * 0.38, 20]} />
         <meshBasicMaterial color="#1f362c" transparent opacity={0.22} />
       </mesh>
-      {/* Crisp double-sided storybook illustration standee */}
+      {/* Front-facing 2D character cutout */}
       <mesh position={[0, dims.h / 2, 0]}>
         <planeGeometry args={[dims.w, dims.h]} />
-        <meshStandardMaterial
+        <meshBasicMaterial
           map={texture}
-          alphaTest={0.35}
+          alphaTest={0.28}
           transparent
           side={THREE.DoubleSide}
-          roughness={0.85}
-          emissive="#ffffff"
-          emissiveIntensity={characterId === 'hattifatteners' ? 0.25 : 0.06}
         />
       </mesh>
     </group>
@@ -221,18 +214,12 @@ export function MoominhouseGreet() {
 
       charGroupRef.current.position.set(moominhouse.x, bobY, curZ);
 
-      if (greet.phase === 'walking-in') {
-        charGroupRef.current.rotation.y = Math.PI; // Facing back toward front door
-      } else if (greet.phase === 'walking-out') {
-        charGroupRef.current.rotation.y = 0; // Walking forward out of house
-      } else {
-        // Gently face toward the player for photos
-        const angleToPlayer = Math.atan2(
-          state.x - moominhouse.x,
-          state.z - curZ
-        );
-        charGroupRef.current.rotation.y = angleToPlayer;
-      }
+      // Always keep the 2D character facing directly toward the user's camera
+      const angleToCamera = Math.atan2(
+        camera.position.x - moominhouse.x,
+        camera.position.z - curZ
+      );
+      charGroupRef.current.rotation.y = angleToCamera;
     }
 
     // Throttled proximity checks (~10Hz)
@@ -305,7 +292,9 @@ export function MoominhouseGreet() {
           ref={charGroupRef}
           position={[moominhouse.x, 0, moominhouse.z + 7.8]}
         >
-          <GreetCharacterMesh characterId={activeCharId} toonGrad={toonGrad} />
+          <Suspense fallback={null}>
+            <GreetCharacterMesh characterId={activeCharId} toonGrad={toonGrad} />
+          </Suspense>
           <Html center distanceFactor={16} position={[0, 2.85, 0]}>
             <div className="world-label-pill greet-bubble">
               <span>✨ 正在見面會合照中</span>
