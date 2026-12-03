@@ -1457,8 +1457,8 @@ kbd {
 
 /* Hardcover Storybook Exploration Journal (Issue #6) */
 .journal-book-outer {
-  width: min(920px, 96vw);
-  max-height: 92vh;
+  width: min(960px, 95vw);
+  max-height: 94vh;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1530,7 +1530,7 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
-  height: min(560px, 68vh);
+  height: min(630px, 76vh);
   border-radius: 10px;
   overflow: hidden;
   background: #fbf5e6;
@@ -1544,7 +1544,7 @@ kbd {
 .journal-page {
   position: relative;
   height: 100%;
-  padding: 22px 24px 36px;
+  padding: 20px 24px 32px;
   overflow-y: auto;
   background:
     radial-gradient(circle at top left, rgba(235, 220, 185, 0.28), transparent 60%),
@@ -1790,14 +1790,14 @@ kbd {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .badge-check-item {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 8px 10px;
+  gap: 8px;
+  padding: 6px 10px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid rgba(138, 114, 80, 0.16);
