@@ -16,6 +16,7 @@ import {
 } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { StorybookFlora } from '@/components/canvas/StorybookFlora';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -584,6 +585,9 @@ export function ParkTerrainAndForest() {
         <cylinderGeometry args={[0.26, 0.1, 0.36, 6]} />
         <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
+
+      {/* Issue #5: Rich Storybook Flowers, Blossom Trees, Berry Bushes, Ferns & Stones */}
+      <StorybookFlora trailStrips={trailStrips} />
     </group>
   );
 }

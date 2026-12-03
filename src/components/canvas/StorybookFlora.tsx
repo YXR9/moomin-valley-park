@@ -1,0 +1,580 @@
+'use client';
+
+import { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import {
+  LAKE_ELLIPSES,
+  LANDMARKS,
+  WORLD_BOUNDS,
+  isPointInLake,
+  mapToWorld,
+} from '@/lib/coordinates';
+import {
+  getBlossomCanopyTexture,
+  getBlueWhiteBellTexture,
+  getCrownTulipTexture,
+  getFernGrassTexture,
+  getHostaWhiteUmbelTexture,
+  getStarLilyTexture,
+  getWhiteDaisyTexture,
+  getYellowDaisyTexture,
+} from '@/lib/plantTextures';
+import { getStorybookToonGradient } from '@/lib/storybookTextures';
+
+function mulberry32(seed: number) {
+  let a = seed;
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface FloraSpot {
+  x: number;
+  z: number;
+  scale: number;
+  rot: number;
+}
+
+/**
+ * Reusable Crossed-Plane InstancedMesh for painted storybook flowers & ferns.
+ * Renders 2 intersecting vertical planes per instance so every plant looks full from 360°.
+ */
+function CrossedFloraInstances({
+  spots,
+  texture,
+  width = 1.1,
+  height = 1.1,
+}: {
+  spots: FloraSpot[];
+  texture: THREE.Texture;
+  width?: number;
+  height?: number;
+}) {
+  const planeARef = useRef<THREE.InstancedMesh>(null);
+  const planeBRef = useRef<THREE.InstancedMesh>(null);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    spots.forEach((s, i) => {
+      dummy.position.set(s.x, (height * s.scale) / 2, s.z);
+      dummy.rotation.set(0, s.rot, 0);
+      dummy.scale.set(s.scale, s.scale, s.scale);
+      dummy.updateMatrix();
+      planeARef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.rotation.set(0, s.rot + Math.PI / 2, 0);
+      dummy.updateMatrix();
+      planeBRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (planeARef.current) planeARef.current.instanceMatrix.needsUpdate = true;
+    if (planeBRef.current) planeBRef.current.instanceMatrix.needsUpdate = true;
+  }, [spots, height]);
+
+  if (spots.length === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh
+        ref={planeARef}
+        args={[undefined, undefined, spots.length]}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[width, height]} />
+        <meshStandardMaterial
+          map={texture}
+          alphaTest={0.38}
+          transparent
+          side={THREE.DoubleSide}
+          roughness={0.92}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={planeBRef}
+        args={[undefined, undefined, spots.length]}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[width, height]} />
+        <meshStandardMaterial
+          map={texture}
+          alphaTest={0.38}
+          transparent
+          side={THREE.DoubleSide}
+          roughness={0.92}
+        />
+      </instancedMesh>
+    </group>
+  );
+}
+
+export function StorybookFlora({
+  trailStrips,
+}: {
+  trailStrips: Array<{ midX: number; midZ: number; length: number; angle: number }>;
+}) {
+  const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+
+  // Textures from References 1-11
+  const texYellowDaisy = useMemo(() => getYellowDaisyTexture(), []);
+  const texHostaUmbel = useMemo(() => getHostaWhiteUmbelTexture(), []);
+  const texWhiteDaisy = useMemo(() => getWhiteDaisyTexture(), []);
+  const texStarLily = useMemo(() => getStarLilyTexture(), []);
+  const texCrownTulip = useMemo(() => getCrownTulipTexture(), []);
+  const texBlueBell = useMemo(() => getBlueWhiteBellTexture(), []);
+  const texFern = useMemo(() => getFernGrassTexture(), []);
+
+  const texCanopyYellow = useMemo(
+    () => getBlossomCanopyTexture('yellow-flowers'),
+    []
+  );
+  const texCanopyWhite = useMemo(
+    () => getBlossomCanopyTexture('white-flowers'),
+    []
+  );
+  const texCanopyChestnut = useMemo(
+    () => getBlossomCanopyTexture('chestnut-cones'),
+    []
+  );
+
+  // Refs for 3D Trees, Berry Bushes, and Stones
+  const stoneRef = useRef<THREE.InstancedMesh>(null);
+  const berryBushLeafRef = useRef<THREE.InstancedMesh>(null);
+  const berryDotRef = useRef<THREE.InstancedMesh>(null);
+  const pinkTreeTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const pinkTreeCanopyRef = useRef<THREE.InstancedMesh>(null);
+
+  const blossomTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const blossomYellowRef = useRef<THREE.InstancedMesh>(null);
+  const blossomWhiteRef = useRef<THREE.InstancedMesh>(null);
+  const blossomChestnutRef = useRef<THREE.InstancedMesh>(null);
+
+  // Helper to check trail proximity
+  const isOnTrail = (x: number, z: number, margin = 2.2) => {
+    for (const s of trailStrips) {
+      const dx = x - s.midX;
+      const dz = z - s.midZ;
+      const cos = Math.cos(s.angle);
+      const sin = Math.sin(s.angle);
+      const localX = dx * cos - dz * sin;
+      const localZ = dx * sin + dz * cos;
+      if (Math.abs(localX) < margin && Math.abs(localZ) < s.length * 0.5) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Generate clustered layouts inspired by Reference 9 & Reference 11
+  const {
+    yellowDaisies,
+    hostaUmbels,
+    whiteDaisies,
+    starLilies,
+    crownTulips,
+    blueBells,
+    ferns,
+    stones,
+    berryBushes,
+    pinkTrees,
+    yellowBlossomTrees,
+    whiteBlossomTrees,
+    chestnutTrees,
+  } = useMemo(() => {
+    const rand = mulberry32(20261205);
+
+    const safeGround = (x: number, z: number, lakeMargin = 2.0) => {
+      if (
+        x < WORLD_BOUNDS.minX + 8 ||
+        x > WORLD_BOUNDS.maxX - 8 ||
+        z < WORLD_BOUNDS.minZ + 8 ||
+        z > WORLD_BOUNDS.maxZ - 8
+      ) {
+        return false;
+      }
+      if (isPointInLake(x, z, lakeMargin)) return false;
+      if (isOnTrail(x, z, 2.3)) return false;
+      for (const lm of LANDMARKS) {
+        if (Math.hypot(x - lm.x, z - lm.z) < lm.collisionRadius + 1.8) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const spawnCluster = (
+      target: FloraSpot[],
+      centerCount: number,
+      perCluster: number,
+      radius: number,
+      scaleMin: number,
+      scaleMax: number,
+      lakeMargin = 2.0
+    ) => {
+      let tries = 0;
+      let clusters = 0;
+      while (clusters < centerCount && tries < centerCount * 20) {
+        tries++;
+        const cx =
+          WORLD_BOUNDS.minX + 12 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 24);
+        const cz =
+          WORLD_BOUNDS.minZ + 12 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 24);
+        if (!safeGround(cx, cz, lakeMargin)) continue;
+        clusters++;
+        for (let i = 0; i < perCluster; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = Math.pow(rand(), 0.7) * radius;
+          const x = cx + Math.cos(ang) * dist;
+          const z = cz + Math.sin(ang) * dist;
+          if (!safeGround(x, z, lakeMargin * 0.7)) continue;
+          target.push({
+            x,
+            z,
+            scale: scaleMin + rand() * (scaleMax - scaleMin),
+            rot: rand() * Math.PI,
+          });
+        }
+      }
+    };
+
+    const yDaisies: FloraSpot[] = [];
+    const hUmbels: FloraSpot[] = [];
+    const wDaisies: FloraSpot[] = [];
+    const sLilies: FloraSpot[] = [];
+    const cTulips: FloraSpot[] = [];
+    const bBells: FloraSpot[] = [];
+    const fernList: FloraSpot[] = [];
+
+    // Ref 9 & 11 Clustered Meadow Patches
+    spawnCluster(wDaisies, 18, 9, 4.5, 0.75, 1.15); // White daisy rings
+    spawnCluster(yDaisies, 14, 7, 3.8, 0.85, 1.25); // Yellow daisy patches
+    spawnCluster(sLilies, 16, 6, 3.2, 0.9, 1.35);   // Red star lily clusters
+    spawnCluster(cTulips, 12, 6, 3.0, 0.8, 1.15);   // Black/cream crown tulips
+    spawnCluster(bBells, 16, 7, 3.6, 0.85, 1.25);   // Blue & white bells
+    spawnCluster(hUmbels, 12, 5, 3.5, 1.0, 1.45);   // Hosta + white umbel
+    spawnCluster(fernList, 28, 6, 4.2, 0.9, 1.5, 1.0); // Ferns & grass tufts
+
+    // Also line walking trail edges with Star Lilies & Ferns (Ref 6 & 11)
+    trailStrips.forEach((strip, idx) => {
+      if (idx % 2 !== 0) return;
+      for (const side of [-1, 1]) {
+        const ox = Math.cos(strip.angle) * side * 2.5;
+        const oz = -Math.sin(strip.angle) * side * 2.5;
+        const fx = strip.midX + ox + (rand() - 0.5) * 1.6;
+        const fz = strip.midZ + oz + (rand() - 0.5) * 1.6;
+        if (!isPointInLake(fx, fz, 1.4)) {
+          sLilies.push({ x: fx, z: fz, scale: 0.95 + rand() * 0.35, rot: rand() * Math.PI });
+          fernList.push({
+            x: fx + (rand() - 0.5) * 1.5,
+            z: fz + (rand() - 0.5) * 1.5,
+            scale: 1.0 + rand() * 0.4,
+            rot: rand() * Math.PI,
+          });
+        }
+      }
+    });
+
+    // Smooth dark lakeside stones & stepping stones (Ref 9!)
+    const stoneList: Array<{
+      x: number;
+      y: number;
+      z: number;
+      sx: number;
+      sy: number;
+      sz: number;
+      rot: number;
+      color: string;
+    }> = [];
+    const stonePalette = ['#384247', '#4a5459', '#6e7573', '#2e363b', '#878b85'];
+
+    // Ring stones along Lake Miyazawa shoreline
+    for (const e of LAKE_ELLIPSES) {
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + rand() * 0.2;
+        const rScale = 0.86 + rand() * 0.24; // right at & slightly inside shoreline
+        const x = e.x + Math.cos(a) * e.rx * rScale;
+        const z = e.z + Math.sin(a) * e.rz * rScale;
+        stoneList.push({
+          x,
+          y: 0.16,
+          z,
+          sx: 0.9 + rand() * 1.6,
+          sy: 0.32 + rand() * 0.45,
+          sz: 0.8 + rand() * 1.3,
+          rot: rand() * Math.PI,
+          color: stonePalette[Math.floor(rand() * stonePalette.length)],
+        });
+      }
+    }
+    // Additional meadow & Lonely Mountain boulders
+    for (let i = 0; i < 45; i++) {
+      const x =
+        WORLD_BOUNDS.minX + 12 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 24);
+      const z =
+        WORLD_BOUNDS.minZ + 12 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 24);
+      if (!safeGround(x, z, 2.2)) continue;
+      stoneList.push({
+        x,
+        y: 0.24,
+        z,
+        sx: 0.65 + rand() * 1.1,
+        sy: 0.4 + rand() * 0.5,
+        sz: 0.6 + rand() * 1.0,
+        rot: rand() * Math.PI,
+        color: stonePalette[Math.floor(rand() * stonePalette.length)],
+      });
+    }
+
+    // Ref 10: Red Berry Bushes (Moominmamma & Little My picking berries!)
+    const berryList: FloraSpot[] = [];
+    spawnCluster(berryList, 14, 3, 2.8, 0.85, 1.25, 2.4);
+
+    // Ref 9, 10, 11: Special Flowering Trees
+    const pinkList: FloraSpot[] = [];
+    const yBlossomList: FloraSpot[] = [];
+    const wBlossomList: FloraSpot[] = [];
+    const chestnutList: FloraSpot[] = [];
+
+    const spawnTreeSpots = (target: FloraSpot[], count: number) => {
+      let t = 0;
+      while (target.length < count && t < count * 35) {
+        t++;
+        const x =
+          WORLD_BOUNDS.minX + 12 + rand() * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX - 24);
+        const z =
+          WORLD_BOUNDS.minZ + 12 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 24);
+        if (!safeGround(x, z, 4.2)) continue;
+        if (isOnTrail(x, z, 5.0)) continue;
+        target.push({ x, z, scale: 0.9 + rand() * 0.45, rot: rand() * Math.PI * 2 });
+      }
+    };
+
+    spawnTreeSpots(pinkList, 18);     // Ref 10 airy pink blossom trees
+    spawnTreeSpots(yBlossomList, 16); // Ref 9 yellow-flowered dark trees
+    spawnTreeSpots(wBlossomList, 14); // Ref 9 white-flowered dark trees
+    spawnTreeSpots(chestnutList, 14); // Ref 11 horse-chestnut cone blossom trees
+
+    return {
+      yellowDaisies: yDaisies,
+      hostaUmbels: hUmbels,
+      whiteDaisies: wDaisies,
+      starLilies: sLilies,
+      crownTulips: cTulips,
+      blueBells: bBells,
+      ferns: fernList,
+      stones: stoneList,
+      berryBushes: berryList,
+      pinkTrees: pinkList,
+      yellowBlossomTrees: yBlossomList,
+      whiteBlossomTrees: wBlossomList,
+      chestnutTrees: chestnutList,
+    };
+  }, [trailStrips]);
+
+  // Populate Stone, Berry Bush, and Flowering Tree InstancedMeshes
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    // 1. Stones
+    stones.forEach((st, i) => {
+      dummy.position.set(st.x, st.y, st.z);
+      dummy.rotation.set(0, st.rot, 0);
+      dummy.scale.set(st.sx, st.sy, st.sz);
+      dummy.updateMatrix();
+      stoneRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(st.color);
+      stoneRef.current?.setColorAt(i, color);
+    });
+    if (stoneRef.current) {
+      stoneRef.current.instanceMatrix.needsUpdate = true;
+      if (stoneRef.current.instanceColor) stoneRef.current.instanceColor.needsUpdate = true;
+    }
+
+    // 2. Red Berry Bushes (Ref 10)
+    berryBushes.forEach((b, i) => {
+      dummy.position.set(b.x, 0.7 * b.scale, b.z);
+      dummy.rotation.set(0, b.rot, 0);
+      dummy.scale.set(b.scale * 1.15, b.scale * 0.85, b.scale * 1.15);
+      dummy.updateMatrix();
+      berryBushLeafRef.current?.setMatrixAt(i, dummy.matrix);
+
+      // Populate 5 red berry clusters per bush
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + b.rot;
+        dummy.position.set(
+          b.x + Math.cos(a) * 0.65 * b.scale,
+          (0.65 + (k % 2) * 0.35) * b.scale,
+          b.z + Math.sin(a) * 0.65 * b.scale
+        );
+        dummy.scale.setScalar(0.14 * b.scale);
+        dummy.updateMatrix();
+        berryDotRef.current?.setMatrixAt(i * 5 + k, dummy.matrix);
+      }
+    });
+    if (berryBushLeafRef.current) berryBushLeafRef.current.instanceMatrix.needsUpdate = true;
+    if (berryDotRef.current) berryDotRef.current.instanceMatrix.needsUpdate = true;
+
+    // 3. Pink Blossom Trees (Ref 10)
+    pinkTrees.forEach((t, i) => {
+      dummy.position.set(t.x, 2.4 * t.scale, t.z);
+      dummy.rotation.set(0, t.rot, 0);
+      dummy.scale.set(t.scale, t.scale, t.scale);
+      dummy.updateMatrix();
+      pinkTreeTrunkRef.current?.setMatrixAt(i, dummy.matrix);
+
+      // 3 airy pink blossom puffs per tree
+      const offsets: Array<[number, number, number, number]> = [
+        [0, 5.1, 0, 1.3],
+        [-1.1, 4.4, 0.7, 0.95],
+        [1.1, 4.6, -0.6, 1.0],
+      ];
+      offsets.forEach(([ox, oy, oz, sc], k) => {
+        dummy.position.set(t.x + ox * t.scale, oy * t.scale, t.z + oz * t.scale);
+        dummy.scale.set(t.scale * sc, t.scale * sc * 0.7, t.scale * sc);
+        dummy.updateMatrix();
+        pinkTreeCanopyRef.current?.setMatrixAt(i * 3 + k, dummy.matrix);
+      });
+    });
+    if (pinkTreeTrunkRef.current) pinkTreeTrunkRef.current.instanceMatrix.needsUpdate = true;
+    if (pinkTreeCanopyRef.current) pinkTreeCanopyRef.current.instanceMatrix.needsUpdate = true;
+
+    // 4. Blossom Canopy Trees (Ref 9 yellow/white + Ref 11 chestnut)
+    const allBlossomTrees = [
+      ...yellowBlossomTrees,
+      ...whiteBlossomTrees,
+      ...chestnutTrees,
+    ];
+    allBlossomTrees.forEach((t, i) => {
+      dummy.position.set(t.x, 2.2 * t.scale, t.z);
+      dummy.rotation.set(0, t.rot, 0);
+      dummy.scale.set(t.scale, t.scale, t.scale);
+      dummy.updateMatrix();
+      blossomTrunkRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (blossomTrunkRef.current) blossomTrunkRef.current.instanceMatrix.needsUpdate = true;
+
+    const populateCanopy = (
+      list: FloraSpot[],
+      ref: React.RefObject<THREE.InstancedMesh | null>
+    ) => {
+      list.forEach((t, i) => {
+        dummy.position.set(t.x, 4.9 * t.scale, t.z);
+        dummy.rotation.set(0, t.rot, 0);
+        dummy.scale.set(t.scale * 1.45, t.scale * 1.15, t.scale * 1.45);
+        dummy.updateMatrix();
+        ref.current?.setMatrixAt(i, dummy.matrix);
+      });
+      if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+    };
+
+    populateCanopy(yellowBlossomTrees, blossomYellowRef);
+    populateCanopy(whiteBlossomTrees, blossomWhiteRef);
+    populateCanopy(chestnutTrees, blossomChestnutRef);
+  }, [
+    stones,
+    berryBushes,
+    pinkTrees,
+    yellowBlossomTrees,
+    whiteBlossomTrees,
+    chestnutTrees,
+  ]);
+
+  const totalBlossomTrunks =
+    yellowBlossomTrees.length + whiteBlossomTrees.length + chestnutTrees.length;
+
+  return (
+    <group>
+      {/* 7 Hand-Drawn Storybook Flower & Fern Species (Refs 1-8, 11) */}
+      <CrossedFloraInstances spots={yellowDaisies} texture={texYellowDaisy} width={1.1} height={1.1} />
+      <CrossedFloraInstances spots={hostaUmbels} texture={texHostaUmbel} width={1.25} height={1.35} />
+      <CrossedFloraInstances spots={whiteDaisies} texture={texWhiteDaisy} width={0.95} height={0.95} />
+      <CrossedFloraInstances spots={starLilies} texture={texStarLily} width={1.15} height={1.15} />
+      <CrossedFloraInstances spots={crownTulips} texture={texCrownTulip} width={0.95} height={1.0} />
+      <CrossedFloraInstances spots={blueBells} texture={texBlueBell} width={1.0} height={1.05} />
+      <CrossedFloraInstances spots={ferns} texture={texFern} width={1.35} height={1.15} />
+
+      {/* Ref 9: Smooth Lakeside & Meadow Stones */}
+      <instancedMesh
+        ref={stoneRef}
+        args={[undefined, undefined, stones.length]}
+        castShadow
+        receiveShadow
+      >
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+
+      {/* Ref 10: Red Berry Bushes */}
+      <instancedMesh
+        ref={berryBushLeafRef}
+        args={[undefined, undefined, berryBushes.length]}
+        castShadow
+      >
+        <dodecahedronGeometry args={[0.95, 1]} />
+        <meshToonMaterial color="#588a54" gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={berryDotRef}
+        args={[undefined, undefined, berryBushes.length * 5]}
+      >
+        <sphereGeometry args={[1, 7, 7]} />
+        <meshToonMaterial color="#e04338" gradientMap={toonGrad} />
+      </instancedMesh>
+
+      {/* Ref 10: Airy Pink Blossom Trees */}
+      <instancedMesh
+        ref={pinkTreeTrunkRef}
+        args={[undefined, undefined, pinkTrees.length]}
+        castShadow
+      >
+        <cylinderGeometry args={[0.12, 0.24, 4.8, 7]} />
+        <meshToonMaterial color="#5c6270" gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={pinkTreeCanopyRef}
+        args={[undefined, undefined, pinkTrees.length * 3]}
+        castShadow
+      >
+        <dodecahedronGeometry args={[1.45, 1]} />
+        <meshToonMaterial color="#f2a2b6" gradientMap={toonGrad} />
+      </instancedMesh>
+
+      {/* Ref 9 & 11: Blossom-Studded Dark Storybook Trees */}
+      <instancedMesh
+        ref={blossomTrunkRef}
+        args={[undefined, undefined, totalBlossomTrunks]}
+        castShadow
+      >
+        <cylinderGeometry args={[0.24, 0.38, 4.4, 8]} />
+        <meshToonMaterial color="#3d352e" gradientMap={toonGrad} />
+      </instancedMesh>
+      <instancedMesh
+        ref={blossomYellowRef}
+        args={[undefined, undefined, yellowBlossomTrees.length]}
+        castShadow
+      >
+        <sphereGeometry args={[1.85, 14, 10]} />
+        <meshStandardMaterial map={texCanopyYellow} roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh
+        ref={blossomWhiteRef}
+        args={[undefined, undefined, whiteBlossomTrees.length]}
+        castShadow
+      >
+        <sphereGeometry args={[1.85, 14, 10]} />
+        <meshStandardMaterial map={texCanopyWhite} roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh
+        ref={blossomChestnutRef}
+        args={[undefined, undefined, chestnutTrees.length]}
+        castShadow
+      >
+        <sphereGeometry args={[1.95, 14, 10]} />
+        <meshStandardMaterial map={texCanopyChestnut} roughness={0.9} />
+      </instancedMesh>
+    </group>
+  );
+}
