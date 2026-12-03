@@ -1529,8 +1529,8 @@ kbd {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 490px;
-  max-height: 68vh;
+  width: 100%;
+  height: min(560px, 68vh);
   border-radius: 10px;
   overflow: hidden;
   background: #fbf5e6;
@@ -1543,6 +1543,7 @@ kbd {
 
 .journal-page {
   position: relative;
+  height: 100%;
   padding: 22px 24px 36px;
   overflow-y: auto;
   background:
@@ -1941,7 +1942,7 @@ kbd {
 @media (max-width: 768px) {
   .journal-pages-container {
     grid-template-columns: 1fr;
-    max-height: 64vh;
+    height: 64vh;
   }
 
   .journal-page-left {
