@@ -12,6 +12,7 @@ import {
 } from '@/lib/greetSchedule';
 import { getBrowserHour } from '@/lib/timeOfDay';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
+import { getCharacterStandeeTexture } from '@/lib/characterArt';
 import { parkAudio } from '@/lib/audio';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -66,178 +67,52 @@ function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** 3D Storybook Figures for the 6 Meet-and-Greet Characters */
+/** Authentic Tove Jansson Storybook Pop-up Standee for the 6 Meet-and-Greet Characters */
 function GreetCharacterMesh({
   characterId,
-  toonGrad,
 }: {
   characterId: GreetCharacterId;
   toonGrad: THREE.DataTexture;
 }) {
-  // Hattifatteners: glowing trio
-  if (characterId === 'hattifatteners') {
-    return (
-      <group>
-        {[
-          { x: -0.58, s: 0.88, z: 0.1 },
-          { x: 0, s: 1.05, z: -0.05 },
-          { x: 0.58, s: 0.9, z: 0.12 },
-        ].map((h, i) => (
-          <group key={i} position={[h.x, 0, h.z]} scale={h.s}>
-            <mesh position={[0, 0.85, 0]} castShadow>
-              <capsuleGeometry args={[0.24, 1.05, 8, 12]} />
-              <meshStandardMaterial
-                color="#ffffff"
-                emissive="#dff0ff"
-                emissiveIntensity={0.45}
-                roughness={0.6}
-              />
-            </mesh>
-            {/* Eyes */}
-            <mesh position={[-0.08, 1.24, 0.21]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshBasicMaterial color="#1f2a33" />
-            </mesh>
-            <mesh position={[0.08, 1.24, 0.21]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshBasicMaterial color="#1f2a33" />
-            </mesh>
-          </group>
-        ))}
-      </group>
-    );
-  }
+  const texture = useMemo(
+    () => getCharacterStandeeTexture(characterId),
+    [characterId]
+  );
 
-  // Little My: petite red dress + orange onion-bun hair
-  if (characterId === 'little-my') {
-    return (
-      <group scale={0.85}>
-        {/* Red triangular dress */}
-        <mesh position={[0, 0.62, 0]} castShadow>
-          <coneGeometry args={[0.52, 1.05, 14]} />
-          <meshToonMaterial color="#d44b38" gradientMap={toonGrad} />
-        </mesh>
-        {/* Head */}
-        <mesh position={[0, 1.28, 0]} castShadow>
-          <sphereGeometry args={[0.34, 14, 14]} />
-          <meshToonMaterial color="#fde8d4" gradientMap={toonGrad} />
-        </mesh>
-        {/* Iconic orange hair & onion bun */}
-        <mesh position={[0, 1.62, -0.02]} castShadow>
-          <sphereGeometry args={[0.22, 12, 12]} />
-          <meshToonMaterial color="#c95b2b" gradientMap={toonGrad} />
-        </mesh>
-        <mesh position={[0, 1.85, -0.02]} castShadow>
-          <coneGeometry args={[0.14, 0.28, 10]} />
-          <meshToonMaterial color="#c95b2b" gradientMap={toonGrad} />
-        </mesh>
-        {/* Eyes */}
-        <mesh position={[-0.11, 1.32, 0.3]}>
-          <sphereGeometry args={[0.045, 8, 8]} />
-          <meshBasicMaterial color="#1e2421" />
-        </mesh>
-        <mesh position={[0.11, 1.32, 0.3]}>
-          <sphereGeometry args={[0.045, 8, 8]} />
-          <meshBasicMaterial color="#1e2421" />
-        </mesh>
-      </group>
-    );
-  }
-
-  // Moomin family silhouette (Moomintroll, Snorkmaiden, Moominpappa, Moominmamma)
-  const isPappa = characterId === 'moominpappa';
-  const isMamma = characterId === 'moominmamma';
-  const isSnork = characterId === 'snorkmaiden';
+  // Authentic relative proportions (Little My petite, Moominpappa tallest with top hat)
+  const dims = useMemo(() => {
+    switch (characterId) {
+      case 'little-my':
+        return { w: 1.25, h: 1.55 };
+      case 'moominpappa':
+        return { w: 2.05, h: 2.55 };
+      case 'hattifatteners':
+        return { w: 2.15, h: 2.2 };
+      default:
+        return { w: 1.9, h: 2.35 };
+    }
+  }, [characterId]);
 
   return (
     <group>
-      {/* Plump white Moomin body */}
-      <mesh position={[0, 0.85, 0]} scale={[1.05, 1.15, 0.95]} castShadow>
-        <sphereGeometry args={[0.58, 16, 14]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+      {/* Soft storybook ground shadow */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+        <circleGeometry args={[dims.w * 0.42, 20]} />
+        <meshBasicMaterial color="#1f362c" transparent opacity={0.22} />
       </mesh>
-      {/* Head & iconic rounded snout */}
-      <mesh position={[0, 1.62, 0.04]} castShadow>
-        <sphereGeometry args={[0.42, 16, 14]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+      {/* Crisp double-sided storybook illustration standee */}
+      <mesh position={[0, dims.h / 2, 0]}>
+        <planeGeometry args={[dims.w, dims.h]} />
+        <meshStandardMaterial
+          map={texture}
+          alphaTest={0.35}
+          transparent
+          side={THREE.DoubleSide}
+          roughness={0.85}
+          emissive="#ffffff"
+          emissiveIntensity={characterId === 'hattifatteners' ? 0.25 : 0.06}
+        />
       </mesh>
-      <mesh position={[0, 1.54, 0.42]} scale={[0.92, 0.78, 1.15]} castShadow>
-        <sphereGeometry args={[0.34, 14, 12]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
-      </mesh>
-      {/* Pointed ears */}
-      <mesh position={[-0.22, 2.04, -0.02]} rotation={[0, 0, 0.18]} castShadow>
-        <coneGeometry args={[0.11, 0.34, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0.22, 2.04, -0.02]} rotation={[0, 0, -0.18]} castShadow>
-        <coneGeometry args={[0.11, 0.34, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
-      </mesh>
-      {/* Eyes */}
-      <mesh position={[-0.14, 1.72, 0.38]}>
-        <sphereGeometry args={[0.055, 8, 8]} />
-        <meshBasicMaterial color="#1a2429" />
-      </mesh>
-      <mesh position={[0.14, 1.72, 0.38]}>
-        <sphereGeometry args={[0.055, 8, 8]} />
-        <meshBasicMaterial color="#1a2429" />
-      </mesh>
-      {/* Little arms */}
-      <mesh position={[-0.56, 1.02, 0.18]} rotation={[0.4, 0, 0.65]} castShadow>
-        <capsuleGeometry args={[0.11, 0.34, 6, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0.56, 1.02, 0.18]} rotation={[0.4, 0, -0.65]} castShadow>
-        <capsuleGeometry args={[0.11, 0.34, 6, 8]} />
-        <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
-      </mesh>
-
-      {/* Moominpappa: iconic black top hat & walking cane */}
-      {isPappa && (
-        <group>
-          <mesh position={[0, 2.12, 0.02]} castShadow>
-            <cylinderGeometry args={[0.46, 0.46, 0.08, 16]} />
-            <meshToonMaterial color="#21262c" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[0, 2.52, 0.02]} castShadow>
-            <cylinderGeometry args={[0.3, 0.28, 0.72, 16]} />
-            <meshToonMaterial color="#21262c" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[0.68, 0.65, 0.32]} rotation={[0.08, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.035, 0.035, 1.3, 8]} />
-            <meshToonMaterial color="#4a3728" gradientMap={toonGrad} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Moominmamma: striped red-white apron & black handbag */}
-      {isMamma && (
-        <group>
-          <mesh position={[0, 0.78, 0.46]} castShadow>
-            <boxGeometry args={[0.72, 0.78, 0.18]} />
-            <meshToonMaterial color="#cf5242" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[0.66, 0.72, 0.26]} castShadow>
-            <boxGeometry args={[0.24, 0.32, 0.14]} />
-            <meshToonMaterial color="#1f2428" gradientMap={toonGrad} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Snorkmaiden: golden forehead bangs & golden anklet */}
-      {isSnork && (
-        <group>
-          <mesh position={[0, 1.96, 0.32]} rotation={[0.3, 0, 0]} castShadow>
-            <coneGeometry args={[0.22, 0.32, 8]} />
-            <meshToonMaterial color="#f5d259" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[-0.25, 0.18, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.16, 0.035, 8, 16]} />
-            <meshStandardMaterial color="#f5c942" metalness={0.5} roughness={0.3} />
-          </mesh>
-        </group>
-      )}
     </group>
   );
 }
