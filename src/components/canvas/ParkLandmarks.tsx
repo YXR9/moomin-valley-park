@@ -743,6 +743,88 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
     []
   );
 
+  // Continuous winding stream flowing from west meadow, under Moominhouse bridge, all the way into Lake Miyazawa!
+  const { streamGeo, streamBankGeo, streamRocks } = useMemo(() => {
+    // Coordinates relative to bridge group at (landmark.x, 0, landmark.z + 12.8)
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-14, 0, 0.9),
+      new THREE.Vector3(-5, 0, 0.2),
+      new THREE.Vector3(0, 0, 0), // Passes straight under Moominhouse wooden arch bridge
+      new THREE.Vector3(10, 0, -0.5),
+      new THREE.Vector3(23, 0, -2.2),
+      new THREE.Vector3(36, 0, -6.2),
+      new THREE.Vector3(50, 0, -12.6),
+      new THREE.Vector3(62, 0, -17.8),
+      new THREE.Vector3(70, 0, -20.6), // Merges seamlessly into Lake Miyazawa!
+    ]);
+
+    const buildRibbon = (baseHalfW: number, y: number, deltaFlare: number) => {
+      const segs = 84;
+      const positions: number[] = [];
+      const uvs: number[] = [];
+      const indices: number[] = [];
+      const totalLen = curve.getLength();
+
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const pt = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        const nx = -tan.z;
+        const nz = tan.x;
+        // Gently widen into a natural delta as it enters Lake Miyazawa
+        const halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
+
+        positions.push(pt.x + nx * halfW, y, pt.z + nz * halfW);
+        positions.push(pt.x - nx * halfW, y, pt.z - nz * halfW);
+
+        const u = (t * totalLen) / 14;
+        uvs.push(u, 0);
+        uvs.push(u, 1);
+
+        if (i < segs) {
+          const a = i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const waterG = buildRibbon(1.68, 0.068, 1.85);
+    const bankG = buildRibbon(2.35, 0.032, 2.2);
+
+    // Riverbank stones dotted naturally along both sides of the winding stream (skipping the bridge deck)
+    const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
+    const rockCount = 26;
+    for (let i = 1; i < rockCount; i++) {
+      const t = i / rockCount;
+      const pt = curve.getPointAt(t);
+      if (Math.abs(pt.x) < 2.9 && Math.abs(pt.z) < 2.5) continue; // Keep bridge clear
+      if (t > 0.86) continue; // Open water mouth entering Lake Miyazawa
+      const tan = curve.getTangentAt(t).normalize();
+      const nx = -tan.z;
+      const nz = tan.x;
+      const side = i % 2 === 0 ? 1 : -1;
+      const offset = 1.85 + Math.pow(t, 2.6) * 1.7 + ((i * 7) % 5) * 0.08;
+      rocks.push({
+        x: pt.x + nx * side * offset,
+        z: pt.z + nz * side * offset,
+        r: 0.34 + (i % 3) * 0.12,
+        col: i % 2 === 0 ? '#8f8b82' : '#9e988c',
+      });
+    }
+
+    return { streamGeo: waterG, streamBankGeo: bankG, streamRocks: rocks };
+  }, []);
+
   return (
     <group position={[landmark.x, 0, landmark.z]}>
       {/* Cobblestone masonry foundation (Ref 8) */}
@@ -939,31 +1021,28 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         })
       )}
 
-      {/* === FRONT RUSTIC WOODEN ARCH BRIDGE & FLOWING STREAM (Ref 9) === */}
+      {/* === FRONT RUSTIC WOODEN ARCH BRIDGE & CONTINUOUS FLOWING STREAM TO LAKE MIYAZAWA (Ref 9) === */}
       <group position={[0, 0, 12.8]}>
-        {/* Flowing animated river/stream channel running East-West in front of Moominhouse */}
-        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[26, 3.6]} />
+        {/* Soft sandy/pebble creek bed border winding all the way to Lake Miyazawa */}
+        <mesh geometry={streamBankGeo} receiveShadow>
+          <meshStandardMaterial color="#dfd4b8" roughness={0.96} />
+        </mesh>
+        {/* Continuous animated flowing stream water ribbon pouring into Lake Miyazawa */}
+        <mesh geometry={streamGeo} receiveShadow>
           <meshStandardMaterial
             map={streamTex}
             roughness={0.18}
             metalness={0.12}
             transparent
-            opacity={0.9}
+            opacity={0.92}
           />
         </mesh>
-        {/* Stream bank river pebbles & boulders */}
-        {[-10.5, -8.2, -5.8, -3.5, 3.5, 5.6, 7.9, 10.2].map((rx, i) => (
-          <group key={i}>
-            <mesh position={[rx, 0.18, -1.75 + (i % 2) * 0.22]} castShadow>
-              <dodecahedronGeometry args={[0.42 + (i % 3) * 0.12, 0]} />
-              <meshToonMaterial color="#8f8b82" gradientMap={toonGrad} />
-            </mesh>
-            <mesh position={[rx + 0.6, 0.16, 1.75 - (i % 2) * 0.22]} castShadow>
-              <dodecahedronGeometry args={[0.36 + ((i + 1) % 3) * 0.12, 0]} />
-              <meshToonMaterial color="#9e988c" gradientMap={toonGrad} />
-            </mesh>
-          </group>
+        {/* Natural creek boulders lining both winding banks */}
+        {streamRocks.map((rk, i) => (
+          <mesh key={i} position={[rk.x, 0.16, rk.z]} castShadow>
+            <dodecahedronGeometry args={[rk.r, 0]} />
+            <meshToonMaterial color={rk.col} gradientMap={toonGrad} />
+          </mesh>
         ))}
 
         {/* Arched Rustic Timber Plank Bridge with Exposed Cut-Log Sides (Ref 9) */}
