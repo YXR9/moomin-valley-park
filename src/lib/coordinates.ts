@@ -95,24 +95,12 @@ export const LANDMARKS: Landmark[] = [
     highlight: '可以直接從四本書的角色剪影門洞依序穿行！每一本書都對應不同的經典角色組合。',
     photos: [
       {
-        src: '/images/landmarks/welcome-inkwell.jpg',
-        caption: '入口右前方：藍色墨水瓶「MOOMIN VALLEY PARK」與花環拱門（嚕嚕米與小不點）',
+        src: '/images/landmarks/welcome-gate-summer.jpg',
+        caption: '迎賓書本大門全景：依序排列的四座立體精裝書本大門與右前方藍色墨水瓶「MOOMIN VALLEY PARK」造景',
       },
       {
-        src: '/images/landmarks/welcome-book-1.jpg',
-        caption: '第一本書（湖水綠）：嚕嚕米與可兒（Mumintrollet & Snorkfröken）',
-      },
-      {
-        src: '/images/landmarks/welcome-book-2.jpg',
-        caption: '第二本書（暖米色）：史力奇與小不點（Snusmumriken & Lilla My）',
-      },
-      {
-        src: '/images/landmarks/welcome-book-3.jpg',
-        caption: '第三本書（煙燻粉）：嚕嚕米媽媽與托夫斯拉・畢夫斯拉（Muminmamman & Tofslan・Vifslan）',
-      },
-      {
-        src: '/images/landmarks/welcome-book-4.jpg',
-        caption: '第四本書（銀灰色）：嚕嚕米爸爸與溜溜們（Muminpappan & Hattifnattar）',
+        src: '/images/landmarks/welcome-gate-autumn.jpg',
+        caption: '四季風情・秋楓中的書本大門：紅楓映襯下的精裝書脊與角色剪影門洞',
       },
     ],
     travelGuide: {
