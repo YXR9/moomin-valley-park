@@ -2506,3 +2506,213 @@ kbd {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Rich Landmark Travel Guide & Real Park Photo Gallery */
+.story-modal.story-modal-rich {
+  width: min(700px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.story-modal-scroll {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.story-photo-gallery {
+  margin: 14px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-photo-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1d2822;
+  border: 2px solid rgba(114, 94, 66, 0.28);
+  box-shadow: 0 10px 26px rgba(24, 34, 28, 0.16);
+}
+
+.story-photo-main {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-photo-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(24, 38, 30, 0.72);
+  backdrop-filter: blur(6px);
+  color: #fffaf0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.story-photo-counter {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(24, 38, 30, 0.72);
+  color: #fffaf0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.story-photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 250, 240, 0.88);
+  color: #263c32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.story-photo-nav:hover {
+  background: #ffffff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.story-photo-nav.prev {
+  left: 10px;
+}
+
+.story-photo-nav.next {
+  right: 10px;
+}
+
+.story-photo-caption {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.story-photo-thumbs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.story-photo-thumb {
+  width: 66px;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.story-photo-thumb:hover {
+  opacity: 0.92;
+}
+
+.story-photo-thumb.is-active {
+  opacity: 1;
+  border-color: var(--accent-pine);
+  transform: translateY(-1px);
+}
+
+.story-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-guide-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 16px;
+}
+
+.story-guide-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(248, 242, 228, 0.85);
+  border: 1px solid rgba(140, 118, 86, 0.24);
+}
+
+.story-guide-card.is-tips {
+  background: rgba(235, 245, 239, 0.72);
+  border-color: rgba(65, 118, 92, 0.26);
+}
+
+.story-guide-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-forest);
+}
+
+.story-guide-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #3d352a;
+}
+
+.story-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.2px;
+  line-height: 1.6;
+  color: #3b352c;
+}
+
+.story-official-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.story-official-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1px solid rgba(45, 90, 71, 0.3);
+  color: var(--accent-pine);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.story-official-link:hover {
+  background: var(--accent-pine);
+  color: #ffffff;
+}

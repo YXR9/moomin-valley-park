@@ -10,7 +10,13 @@ import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import {
   getBookGateHeaderTexture,
   getBookGatePanelTexture,
+  getEmmaStageBackdropTexture,
+  getEmmaTheatreDrapeTexture,
+  getFlowingStreamTexture,
   getInkwellPlaqueTexture,
+  getKokemusFacadeTexture,
+  getLighthouseMuralTexture,
+  getMoominhousePlankTexture,
   getScallopedShingleTexture,
   getStorybookToonGradient,
 } from '@/lib/storybookTextures';
@@ -57,11 +63,13 @@ function LandmarkBeacon({
 }
 
 /**
- * 1. Giant Storybook Archway Entrance (faithful to Reference Photo 1)
- *    - 4 upright giant hardcover books lined up in a walk-through corridor
- *    - Colored left spine, "MOOMINVALLEY PARK" brass-framed header,
- *      botanical etched panel with Moomin silhouette, and open arch cutout
- *    - Navy-blue "MOOMIN VALLEY PARK" Inkwell monument with Moomin & Little My
+ * 1. Welcome Cove — Giant Storybook Archways (Refs 1–5)
+ *    - Front-right Navy Inkwell Monument with Moomin, Little My, giant brush & floral pastel-ball arch
+ *    - 4 giant hardcover books (front to back):
+ *      Book 1: Sage-mint (Mumintrollet & Snorkfröken)
+ *      Book 2: Warm cream-linen (Snusmumriken & Lilla My)
+ *      Book 3: Dusty rose-pink (Muminmamman & Tofslan・Vifslan)
+ *      Book 4: Silver-grey (Muminpappan & Hattifnattar)
  */
 function BookEntrance({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
@@ -72,34 +80,34 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
       {
         z: 5.4,
         x: 0.2,
-        spine: '#4b7367',
-        cover: '#c8d9cc',
-        etch: '#82a392',
-        titleColor: '#3a4f46',
+        spine: '#386359',
+        cover: '#cce0d6',
+        etch: '#7fa898',
+        titleColor: '#2d453d',
       },
       {
         z: 1.6,
         x: -0.35,
-        spine: '#9a7b56',
-        cover: '#e8dcc6',
-        etch: '#d4be98',
-        titleColor: '#5c462e',
+        spine: '#8a6a4d',
+        cover: '#e9dfd0',
+        etch: '#d8c5a3',
+        titleColor: '#4e3b27',
       },
       {
         z: -2.2,
         x: -0.9,
-        spine: '#96727c',
-        cover: '#e1ccd2',
-        etch: '#c49ca7',
-        titleColor: '#593d45',
+        spine: '#946373',
+        cover: '#e3cfd4',
+        etch: '#bc8d9a',
+        titleColor: '#563640',
       },
       {
         z: -6.0,
         x: -1.45,
-        spine: '#6b8291',
-        cover: '#ccd7de',
-        etch: '#9bb0be',
-        titleColor: '#3a4d59',
+        spine: '#737c85',
+        cover: '#dadce0',
+        etch: '#b5bac2',
+        titleColor: '#3f4750',
       },
     ],
     []
@@ -114,16 +122,26 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
     [books]
   );
 
-  const umbrellaColors = ['#53a7d8', '#f2c94c', '#e67294', '#72c28b', '#f28c52'];
+  const archPastelBalls = [
+    '#f7a3b4',
+    '#f7d77a',
+    '#f8b786',
+    '#f7a3b4',
+    '#f9e294',
+    '#f7a3b4',
+    '#f8b786',
+    '#f7d77a',
+    '#f7a3b4',
+  ];
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      {/* 4 Giant Standing Hardcover Storybook Gates */}
+      {/* 4 Giant Standing Hardcover Storybook Gates (Refs 2–5) */}
       {books.map((b, idx) => (
         <group key={idx} position={[b.x, 0, b.z]}>
           {/* Left thick book spine */}
           <mesh position={[-2.95, 2.75, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.42, 5.5, 0.72]} />
+            <boxGeometry args={[0.44, 5.5, 0.74]} />
             <meshToonMaterial color={b.spine} gradientMap={toonGrad} />
           </mesh>
 
@@ -138,20 +156,20 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
             <boxGeometry args={[5.7, 1.16, 0.62]} />
             <meshStandardMaterial
               map={bookTextures[idx].header}
-              roughness={0.88}
+              roughness={0.86}
             />
           </mesh>
 
-          {/* Right wide illustrated storybook panel with Moomin silhouette */}
+          {/* Right wide illustrated storybook panel */}
           <mesh position={[1.75, 2.25, 0]} castShadow receiveShadow>
             <boxGeometry args={[2.4, 4.5, 0.58]} />
             <meshStandardMaterial
               map={bookTextures[idx].panel}
-              roughness={0.9}
+              roughness={0.88}
             />
           </mesh>
 
-          {/* Sculpted inner cutout arch accent on left edge of walkway */}
+          {/* Sculpted inner cutout arch accent */}
           <mesh position={[-1.42, 2.2, 0]} castShadow>
             <cylinderGeometry args={[0.18, 0.24, 4.3, 8]} />
             <meshToonMaterial color={b.etch} gradientMap={toonGrad} />
@@ -159,36 +177,49 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
         </group>
       ))}
 
-      {/* Navy-Blue Inkwell "MOOMIN VALLEY PARK" Welcome Monument (front right) */}
-      <group position={[4.5, 0, 6.2]} rotation={[0, -0.25, 0]}>
-        {/* Decorative gravel base */}
-        <mesh position={[0, 0.05, 0]} receiveShadow>
-          <cylinderGeometry args={[1.7, 1.85, 0.1, 16]} />
-          <meshStandardMaterial color="#ebe6db" roughness={0.95} />
+      {/* Navy-Blue Inkwell "MOOMIN VALLEY PARK" Welcome Monument (Ref 1, front-right) */}
+      <group position={[4.5, 0, 6.4]} rotation={[0, -0.22, 0]}>
+        {/* Decorative warm pebble bed */}
+        <mesh position={[0, 0.06, 0]} receiveShadow>
+          <cylinderGeometry args={[1.85, 2.0, 0.12, 18]} />
+          <meshStandardMaterial color="#e6dcc6" roughness={0.95} />
         </mesh>
         {/* Rounded navy-blue ink bottle body */}
-        <mesh position={[0, 0.85, 0]} castShadow>
-          <boxGeometry args={[2.1, 1.45, 1.05]} />
-          <meshToonMaterial color="#1f5380" gradientMap={toonGrad} />
+        <mesh position={[0, 0.85, 0]} scale={[1.15, 0.92, 0.62]} castShadow>
+          <cylinderGeometry args={[1.05, 0.92, 1.55, 16]} />
+          <meshToonMaterial color="#16537e" gradientMap={toonGrad} />
         </mesh>
         {/* Front white plaque */}
-        <mesh position={[0, 0.85, 0.54]}>
-          <planeGeometry args={[1.65, 1.02]} />
-          <meshStandardMaterial map={inkwellPlaque} roughness={0.75} />
+        <mesh position={[0, 0.84, 0.66]}>
+          <planeGeometry args={[1.62, 1.0]} />
+          <meshStandardMaterial map={inkwellPlaque} roughness={0.72} />
         </mesh>
-        {/* Bottle neck / cap */}
+        {/* Light-blue bottle cap (Ref 1) */}
         <mesh position={[0, 1.72, 0]} castShadow>
-          <cylinderGeometry args={[0.68, 0.72, 0.36, 16]} />
-          <meshToonMaterial color="#3c73a3" gradientMap={toonGrad} />
+          <cylinderGeometry args={[0.66, 0.7, 0.36, 18]} />
+          <meshToonMaterial color="#8ab8d6" gradientMap={toonGrad} />
         </mesh>
-        {/* Cute Moomin figurine sitting on cap */}
-        <group position={[0.25, 2.22, 0.05]}>
+        {/* Giant wooden quill/brush leaning behind Moomin (Ref 1) */}
+        <mesh position={[0.58, 2.42, -0.14]} rotation={[0, 0, -0.45]} castShadow>
+          <capsuleGeometry args={[0.12, 0.95, 6, 10]} />
+          <meshToonMaterial color="#d99a6c" gradientMap={toonGrad} />
+        </mesh>
+        {/* White Moomin figurine sitting on cap */}
+        <group position={[0.24, 2.22, 0.05]}>
           <mesh castShadow>
-            <capsuleGeometry args={[0.24, 0.32, 6, 12]} />
+            <capsuleGeometry args={[0.25, 0.34, 6, 12]} />
             <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
           </mesh>
-          <mesh position={[-0.14, 0.22, 0.18]} castShadow>
-            <sphereGeometry args={[0.19, 10, 10]} />
+          <mesh position={[-0.14, 0.24, 0.18]} castShadow>
+            <sphereGeometry args={[0.2, 10, 10]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0.08, 0.5, 0]}>
+            <capsuleGeometry args={[0.05, 0.12, 4, 8]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[-0.08, 0.5, 0]}>
+            <capsuleGeometry args={[0.05, 0.12, 4, 8]} />
             <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
           </mesh>
         </group>
@@ -196,31 +227,38 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
         <group position={[-0.3, 2.12, 0.08]}>
           <mesh castShadow>
             <coneGeometry args={[0.22, 0.45, 10]} />
-            <meshToonMaterial color="#e07c3c" gradientMap={toonGrad} />
+            <meshToonMaterial color="#e87d2e" gradientMap={toonGrad} />
           </mesh>
           <mesh position={[0, 0.34, 0]} castShadow>
-            <sphereGeometry args={[0.16, 10, 10]} />
+            <sphereGeometry args={[0.17, 10, 10]} />
             <meshToonMaterial color="#fce6d2" gradientMap={toonGrad} />
           </mesh>
-          <mesh position={[0, 0.54, 0]} castShadow>
-            <sphereGeometry args={[0.09, 8, 8]} />
-            <meshToonMaterial color="#c95b2b" gradientMap={toonGrad} />
+          <mesh position={[0, 0.55, 0]} castShadow>
+            <coneGeometry args={[0.09, 0.2, 8]} />
+            <meshToonMaterial color="#d97236" gradientMap={toonGrad} />
           </mesh>
         </group>
-        {/* Festive floral & pastel umbrella arch framing the Inkwell */}
-        <mesh position={[0, 1.85, -0.05]} rotation={[0, 0, 0]}>
-          <torusGeometry args={[1.45, 0.09, 8, 24, Math.PI]} />
-          <meshToonMaterial color="#7bb369" gradientMap={toonGrad} />
+        {/* Green botanical arch pillars + rounded top arch framing the Inkwell (Ref 1) */}
+        {[-1.42, 1.42].map((ax, i) => (
+          <mesh key={i} position={[ax, 1.05, -0.05]} castShadow>
+            <cylinderGeometry args={[0.11, 0.12, 2.1, 8]} />
+            <meshToonMaterial color="#6aa154" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        <mesh position={[0, 2.1, -0.05]}>
+          <torusGeometry args={[1.42, 0.11, 8, 24, Math.PI]} />
+          <meshToonMaterial color="#6aa154" gradientMap={toonGrad} />
         </mesh>
-        {umbrellaColors.map((col, i) => {
-          const angle = 0.35 + (i / (umbrellaColors.length - 1)) * (Math.PI - 0.7);
+        {/* Pastel pink, yellow & peach floral spheres around the arch (Ref 1) */}
+        {archPastelBalls.map((col, i) => {
+          const angle = 0.08 + (i / (archPastelBalls.length - 1)) * (Math.PI - 0.16);
           return (
             <mesh
               key={i}
-              position={[Math.cos(angle) * 1.45, 1.85 + Math.sin(angle) * 1.45, 0.08]}
+              position={[Math.cos(angle) * 1.44, 2.1 + Math.sin(angle) * 1.44, 0.1]}
               castShadow
             >
-              <sphereGeometry args={[0.15, 8, 8]} />
+              <sphereGeometry args={[0.16, 10, 10]} />
               <meshToonMaterial color={col} gradientMap={toonGrad} />
             </mesh>
           );
@@ -233,27 +271,26 @@ function BookEntrance({ landmark }: { landmark: Landmark }) {
 }
 
 /**
- * 2. Lakefront Bathing Hut (faithful to Reference Photo 2)
- *    - Long weathered dark-brown wooden bridge with double-slat railings
- *    - Octagonal timber platform on cylindrical pilings with submerged cross-braces
- *    - White-and-orange lifebuoy hanging on the railing
- *    - Octagonal butter-yellow timber cabin with tall multi-pane white windows & iron chimney
- *    - Concave witch-hat scalloped brown shingle spire roof + golden finial orb
+ * 2. Lakefront Bathing Hut (Ref 10 enhanced details)
+ *    - Timber pier bridge with double-slat railings & green diamond safety mesh net
+ *    - Octagonal timber platform on pilings + white-and-orange lifebuoy
+ *    - Honey-yellow octagonal cabin with dark-brown framed 2x6 multi-pane windows
+ *    - Rustic plank door with iron hinges, curved handle, hanging welcome plaque & rope stanchions
+ *    - Concave scalloped terracotta-brown shingle spire roof + golden orb & needle finial
  */
 function BathingHut({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const shingleTex = useMemo(
-    () => getScallopedShingleTexture('#9e6c4a', '#ba8660', '#543521'),
+    () => getScallopedShingleTexture('#a65c3b', '#c47850', '#542c1a'),
     []
   );
 
-  // Concave witch-hat curved spire roof profile (matching Reference Photo 2)
   const spireRoofGeo = useMemo(() => {
     const pts = [
-      new THREE.Vector2(2.65, 0.0),
-      new THREE.Vector2(1.95, 0.48),
-      new THREE.Vector2(1.25, 1.18),
-      new THREE.Vector2(0.68, 2.05),
+      new THREE.Vector2(2.68, 0.0),
+      new THREE.Vector2(1.96, 0.48),
+      new THREE.Vector2(1.24, 1.18),
+      new THREE.Vector2(0.66, 2.05),
       new THREE.Vector2(0.28, 3.05),
       new THREE.Vector2(0.06, 3.95),
     ];
@@ -281,13 +318,12 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
       {/* Long weathered timber pier bridge leading from shore (-X) to the octagonal deck */}
       <mesh position={[-8.8, 0.85, 0]} castShadow receiveShadow>
         <boxGeometry args={[13.2, 0.28, 3.1]} />
-        <meshToonMaterial color="#755f49" gradientMap={toonGrad} />
+        <meshToonMaterial color="#78614a" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Bridge side railings (double horizontal wooden slats + vertical posts) */}
+      {/* Bridge side railings with green safety mesh net (Ref 10) */}
       {[-1.45, 1.45].map((rz, sideIdx) => (
         <group key={sideIdx}>
-          {/* Top & middle rails */}
           <mesh position={[-8.8, 1.92, rz]} castShadow>
             <boxGeometry args={[12.8, 0.14, 0.12]} />
             <meshToonMaterial color="#68533e" gradientMap={toonGrad} />
@@ -296,17 +332,15 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
             <boxGeometry args={[12.8, 0.12, 0.1]} />
             <meshToonMaterial color="#68533e" gradientMap={toonGrad} />
           </mesh>
-          {/* Semi-transparent safety mesh net */}
           <mesh position={[-8.8, 1.4, rz]}>
             <boxGeometry args={[12.6, 0.92, 0.03]} />
             <meshStandardMaterial
-              color="#d8d2c3"
+              color="#3d6347"
               transparent
-              opacity={0.28}
+              opacity={0.38}
               roughness={0.9}
             />
           </mesh>
-          {/* Vertical railing posts */}
           {[-14.8, -12.4, -10.0, -7.6, -5.2, -2.8].map((px, pi) => (
             <mesh key={pi} position={[px, 1.45, rz]} castShadow>
               <boxGeometry args={[0.16, 1.15, 0.16]} />
@@ -319,10 +353,10 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
       {/* Octagonal Wooden Deck Platform */}
       <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[3.55, 3.65, 0.34, 8]} />
-        <meshToonMaterial color="#755f49" gradientMap={toonGrad} />
+        <meshToonMaterial color="#78614a" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Octagonal Deck Railings (7 sides open toward the west bridge) */}
+      {/* Octagonal Deck Railings with green safety mesh net (Ref 10) */}
       {[0, 1, 2, 3, 5, 6, 7].map((i) => {
         const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
         const r = 3.25;
@@ -340,6 +374,10 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
               <boxGeometry args={[2.55, 0.12, 0.1]} />
               <meshToonMaterial color="#68533e" gradientMap={toonGrad} />
             </mesh>
+            <mesh position={[0, -0.04, 0]}>
+              <boxGeometry args={[2.45, 0.86, 0.03]} />
+              <meshStandardMaterial color="#3d6347" transparent opacity={0.35} />
+            </mesh>
             <mesh position={[-1.22, 0, 0]} castShadow>
               <boxGeometry args={[0.16, 1.12, 0.16]} />
               <meshToonMaterial color="#5e4a37" gradientMap={toonGrad} />
@@ -348,7 +386,7 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
         );
       })}
 
-      {/* White-and-orange Lifebuoy Ring hanging on the deck railing (Reference Photo 2 detail!) */}
+      {/* White-and-orange Lifebuoy Ring hanging on the deck railing */}
       <group position={[-2.45, 1.42, 1.75]} rotation={[0, 0.55, 0]}>
         <mesh castShadow>
           <torusGeometry args={[0.34, 0.11, 10, 20]} />
@@ -373,7 +411,6 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
           <meshToonMaterial color="#5e4b3a" gradientMap={toonGrad} />
         </mesh>
       ))}
-      {/* Horizontal cross-brace beams just above water */}
       <mesh position={[0, 0.15, 0]}>
         <boxGeometry args={[5.8, 0.16, 0.18]} />
         <meshToonMaterial color="#574535" gradientMap={toonGrad} />
@@ -383,59 +420,89 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
         <meshToonMaterial color="#574535" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Octagonal Warm Butter-Yellow Wooden Cabin */}
+      {/* Octagonal Honey-Yellow Wooden Cabin (Ref 10) */}
       <mesh position={[0, 2.52, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.65, 1.65, 3.05, 8]} />
-        <meshToonMaterial color="#e6ca75" gradientMap={toonGrad} />
+        <meshToonMaterial color="#ebd07b" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Tall White-Mullioned Multi-Pane Windows around the octagonal walls */}
+      {/* Tall Dark-Wood Framed 2x6 Multi-Pane Windows (Ref 10) */}
       {[0, 1, 2, 4, 5, 6, 7].map((i) => {
         const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
         const r = 1.56;
         return (
           <group
             key={i}
-            position={[Math.cos(angle) * r, 2.55, Math.sin(angle) * r]}
+            position={[Math.cos(angle) * r, 2.52, Math.sin(angle) * r]}
             rotation={[0, -angle + Math.PI / 2, 0]}
           >
-            {/* White wooden outer frame */}
             <mesh>
-              <boxGeometry args={[0.88, 1.95, 0.12]} />
-              <meshToonMaterial color="#faf6eb" gradientMap={toonGrad} />
+              <boxGeometry args={[0.84, 2.1, 0.12]} />
+              <meshToonMaterial color="#59402b" gradientMap={toonGrad} />
             </mesh>
-            {/* Dark cozy interior window pane */}
             <mesh position={[0, 0, 0.05]}>
-              <boxGeometry args={[0.7, 1.75, 0.05]} />
+              <boxGeometry args={[0.68, 1.92, 0.05]} />
               <meshStandardMaterial
-                color="#334c57"
+                color="#2c414a"
                 emissive="#f0c975"
-                emissiveIntensity={0.25}
-                roughness={0.3}
+                emissiveIntensity={0.22}
+                roughness={0.28}
               />
             </mesh>
-            {/* White window mullions (vertical + 3 horizontal bars) */}
             <mesh position={[0, 0, 0.08]}>
-              <boxGeometry args={[0.05, 1.75, 0.04]} />
-              <meshToonMaterial color="#faf6eb" gradientMap={toonGrad} />
+              <boxGeometry args={[0.04, 1.92, 0.04]} />
+              <meshToonMaterial color="#59402b" gradientMap={toonGrad} />
             </mesh>
-            {[-0.45, 0, 0.45].map((my, mi) => (
+            {[-0.64, -0.32, 0, 0.32, 0.64].map((my, mi) => (
               <mesh key={mi} position={[0, my, 0.08]}>
-                <boxGeometry args={[0.72, 0.05, 0.04]} />
-                <meshToonMaterial color="#faf6eb" gradientMap={toonGrad} />
+                <boxGeometry args={[0.7, 0.04, 0.04]} />
+                <meshToonMaterial color="#59402b" gradientMap={toonGrad} />
               </mesh>
             ))}
           </group>
         );
       })}
 
-      {/* Rustic Wooden Door facing the west bridge */}
-      <mesh position={[-1.56, 2.25, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <boxGeometry args={[0.92, 2.35, 0.14]} />
-        <meshToonMaterial color="#b08b57" gradientMap={toonGrad} />
+      {/* Rustic Wooden Door with Hanging Welcome Plaque & Rope Stanchions (Ref 10) */}
+      <group position={[-1.56, 2.24, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh>
+          <boxGeometry args={[0.96, 2.42, 0.14]} />
+          <meshToonMaterial color="#59402b" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0, 0.04]}>
+          <boxGeometry args={[0.82, 2.28, 0.1]} />
+          <meshToonMaterial color="#b88d58" gradientMap={toonGrad} />
+        </mesh>
+        {/* Hanging wooden plaque on door */}
+        <mesh position={[0, 0.42, 0.11]}>
+          <boxGeometry args={[0.42, 0.2, 0.04]} />
+          <meshToonMaterial color="#d4b37f" gradientMap={toonGrad} />
+        </mesh>
+        {/* Iron handle */}
+        <mesh position={[-0.28, -0.1, 0.11]}>
+          <torusGeometry args={[0.07, 0.018, 6, 12, Math.PI]} />
+          <meshStandardMaterial color="#2b2b2b" metalness={0.6} roughness={0.4} />
+        </mesh>
+      </group>
+      {/* Two silver stanchions + yellow rope in front of the door (Ref 10) */}
+      {[-0.62, 0.62].map((sz, i) => (
+        <group key={i} position={[-2.15, 1.02, sz]}>
+          <mesh position={[0, 0.02, 0]}>
+            <cylinderGeometry args={[0.14, 0.15, 0.04, 12]} />
+            <meshStandardMaterial color="#b8bdc2" metalness={0.7} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.85, 8]} />
+            <meshStandardMaterial color="#b8bdc2" metalness={0.7} roughness={0.3} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[-2.15, 1.72, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.015, 0.015, 1.24, 6]} />
+        <meshStandardMaterial color="#e8c84a" roughness={0.6} />
       </mesh>
 
-      {/* Dark Iron Chimney Pipe projecting out the right side */}
+      {/* Dark Iron Chimney Pipe */}
       <group position={[1.55, 3.65, 0.2]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.1, 0.1, 1.1, 8]} />
@@ -476,61 +543,191 @@ function BathingHut({ landmark }: { landmark: Landmark }) {
   );
 }
 
-/** 3. Storybook Moominhouse (styled to match Reference Photo 6) */
+/**
+ * 3. Moominhouse + Front Rustic Wooden Arch Bridge & Flowing Stream (Refs 8 & 9)
+ */
 function Moominhouse({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const roofTex = useMemo(
-    () => getScallopedShingleTexture('#c75540', '#db6e56', '#7a2e20'),
+    () => getScallopedShingleTexture('#b5523b', '#cf6b52', '#6b291a'),
+    []
+  );
+  const plankTex = useMemo(() => getMoominhousePlankTexture(), []);
+  const streamTex = useMemo(() => getFlowingStreamTexture(), []);
+
+  useFrame((_, delta) => {
+    streamTex.offset.x -= delta * 0.28;
+  });
+
+  // Curved bridge planks (9 arched steps across the flowing stream)
+  const bridgePlanks = useMemo(
+    () =>
+      [-2.0, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0].map((dz) => {
+        const archY = 0.22 + Math.cos((dz / 2.2) * (Math.PI / 2)) * 0.42;
+        const tilt = (dz / 2.2) * 0.24;
+        return { dz, archY, tilt };
+      }),
     []
   );
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[4.8, 5.1, 1.1, 20]} />
-        <meshToonMaterial color="#a89885" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0, 1.25, 0]} receiveShadow>
-        <cylinderGeometry args={[5.0, 5.0, 0.25, 20]} />
-        <meshToonMaterial color="#d4b08c" gradientMap={toonGrad} />
+      {/* Cobblestone masonry foundation (Ref 8) */}
+      <mesh position={[0, 0.52, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[4.05, 4.25, 1.04, 24]} />
+        <meshToonMaterial color="#b3a18d" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Iconic Nordic Slate-Indigo cylindrical 3-story tower */}
-      <mesh position={[0, 6.2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[3.65, 3.85, 10.2, 24]} />
-        <meshToonMaterial color="#4a638f" gradientMap={toonGrad} />
+      {/* Lush semicircular front flowerbed flanking the stone steps (Ref 8) */}
+      {[-3.2, 3.2].map((fx, i) => (
+        <mesh key={i} position={[fx, 0.14, 4.35]} receiveShadow>
+          <boxGeometry args={[4.1, 0.26, 2.4]} />
+          <meshToonMaterial color="#7da865" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+      {/* Stone entry stairs */}
+      {[0, 1, 2].map((step) => (
+        <mesh
+          key={step}
+          position={[0, 0.16 + step * 0.24, 5.2 - step * 0.42]}
+          receiveShadow
+        >
+          <boxGeometry args={[1.95, 0.24, 0.46]} />
+          <meshToonMaterial color="#9e9992" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+
+      {/* Iconic Bright Sky-Azure Vertical-Plank 3-Story Cylindrical Tower (Ref 8) */}
+      <mesh position={[0, 6.05, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[3.72, 3.88, 10.1, 28]} />
+        <meshStandardMaterial map={plankTex} roughness={0.82} />
       </mesh>
 
-      {/* Scalloped Terracotta Storybook Conical Roof */}
+      {/* Scalloped Terracotta Conical Roof + White Eave Trim */}
+      <mesh position={[0, 11.1, 0]}>
+        <torusGeometry args={[4.42, 0.12, 8, 28]} />
+        <meshToonMaterial color="#3c464f" gradientMap={toonGrad} />
+      </mesh>
       <mesh position={[0, 13.7, 0]} castShadow>
-        <coneGeometry args={[4.6, 5.2, 24]} />
+        <coneGeometry args={[4.55, 5.25, 28]} />
         <meshStandardMaterial map={roofTex} roughness={0.85} />
       </mesh>
-      {/* Spire Finial */}
-      <mesh position={[0, 16.7, 0]} castShadow>
-        <sphereGeometry args={[0.32, 12, 12]} />
-        <meshStandardMaterial color="#e8c35a" metalness={0.4} roughness={0.35} />
+
+      {/* Roof Gable Dormer Window on upper-right (Ref 8) */}
+      <group position={[1.7, 12.6, 2.35]} rotation={[0, 0.55, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[1.35, 1.45, 1.3]} />
+          <meshToonMaterial color="#2d89c8" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0.95, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[1.15, 0.9, 4]} />
+          <meshToonMaterial color="#b5523b" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0, 0.67]}>
+          <boxGeometry args={[0.85, 0.95, 0.08]} />
+          <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0, 0.72]}>
+          <boxGeometry args={[0.62, 0.72, 0.04]} />
+          <meshStandardMaterial color="#8eb4cc" emissive="#f5c65b" emissiveIntensity={0.35} />
+        </mesh>
+      </group>
+
+      {/* Tall Flared Stove Chimney on upper-left of roof (Ref 8) */}
+      <group position={[-1.45, 14.3, -0.4]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.16, 0.2, 2.8, 10]} />
+          <meshToonMaterial color="#9aaab8" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 1.48, 0]}>
+          <cylinderGeometry args={[0.32, 0.16, 0.35, 10]} />
+          <meshToonMaterial color="#8c9dab" gradientMap={toonGrad} />
+        </mesh>
+      </group>
+
+      {/* White Spire Finial at Roof Tip (Ref 8) */}
+      <mesh position={[0, 16.55, 0]} castShadow>
+        <sphereGeometry args={[0.26, 12, 12]} />
+        <meshToonMaterial color="#f7f5ee" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 17.5, 0]}>
-        <cylinderGeometry args={[0.04, 0.06, 1.4, 8]} />
-        <meshStandardMaterial color="#5c4738" />
+      <mesh position={[0, 17.25, 0]}>
+        <cylinderGeometry args={[0.03, 0.09, 1.25, 8]} />
+        <meshToonMaterial color="#f7f5ee" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Front Door & Canopy */}
-      <mesh position={[0, 2.5, 4.05]} castShadow>
-        <boxGeometry args={[1.7, 2.7, 0.4]} />
-        <meshToonMaterial color="#7d4f32" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0, 4.3, 4.35]} rotation={[0.25, 0, 0]} castShadow>
-        <boxGeometry args={[2.6, 0.25, 1.8]} />
-        <meshToonMaterial color="#c75540" gradientMap={toonGrad} />
-      </mesh>
+      {/* Classic White Gabled Front Entrance Porch (Ref 8) */}
+      <group position={[0, 0.9, 4.1]}>
+        {/* Arched warm brown wooden front door */}
+        <mesh position={[0, 1.35, -0.15]} castShadow>
+          <boxGeometry args={[1.45, 2.55, 0.24]} />
+          <meshToonMaterial color="#875534" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 2.62, -0.15]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.72, 0.72, 0.24, 16, 1, false, 0, Math.PI]} />
+          <meshToonMaterial color="#875534" gradientMap={toonGrad} />
+        </mesh>
+        {/* Turned white front columns */}
+        {[-1.25, 1.25].map((cx, i) => (
+          <mesh key={i} position={[cx, 1.45, 0.78]} castShadow>
+            <cylinderGeometry args={[0.14, 0.16, 2.9, 10]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        {/* Peaked gable porch roof */}
+        <mesh position={[-0.92, 3.35, 0.4]} rotation={[0, 0, 0.7]} castShadow>
+          <boxGeometry args={[2.1, 0.16, 2.05]} />
+          <meshToonMaterial color="#b5523b" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0.92, 3.35, 0.4]} rotation={[0, 0, -0.7]} castShadow>
+          <boxGeometry args={[2.1, 0.16, 2.05]} />
+          <meshToonMaterial color="#b5523b" gradientMap={toonGrad} />
+        </mesh>
+        {/* White gable triangle */}
+        <mesh position={[0, 3.12, 1.32]}>
+          <coneGeometry args={[1.45, 1.2, 3]} />
+          <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+        </mesh>
+      </group>
 
-      {/* Crisp White Storybook Windows */}
-      {[3.8, 6.8, 9.4].map((h, levelIdx) =>
+      {/* Right-Side Veranda Porch with White Balustrade & Leaning Ladder (Ref 8) */}
+      <group position={[3.65, 0.9, 2.05]} rotation={[0, 0.45, 0]}>
+        <mesh position={[0, 0.12, 0]} receiveShadow>
+          <boxGeometry args={[2.3, 0.24, 1.8]} />
+          <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 1.32, -0.65]}>
+          <boxGeometry args={[1.15, 2.25, 0.2]} />
+          <meshToonMaterial color="#4a2b1c" gradientMap={toonGrad} />
+        </mesh>
+        {[-0.95, 0.95].map((px, i) => (
+          <mesh key={i} position={[px, 1.42, 0.75]} castShadow>
+            <cylinderGeometry args={[0.12, 0.14, 2.6, 8]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        {/* White balustrade railing */}
+        <mesh position={[0, 0.85, 0.75]}>
+          <boxGeometry args={[2.0, 0.12, 0.12]} />
+          <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+        </mesh>
+        {[-0.7, -0.35, 0, 0.35, 0.7].map((bx, i) => (
+          <mesh key={i} position={[bx, 0.5, 0.75]}>
+            <cylinderGeometry args={[0.05, 0.05, 0.65, 6]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        {/* Red hip roof over side veranda */}
+        <mesh position={[0, 3.05, 0.1]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[1.9, 0.95, 4]} />
+          <meshStandardMaterial map={roofTex} roughness={0.85} />
+        </mesh>
+      </group>
+
+      {/* Multi-pane Crisp White Windows (Arched Pediment on 2F, Square on 3F, Ref 8) */}
+      {[6.2, 9.2].map((h, levelIdx) =>
         [0, 1, 2, 3, 4, 5].map((idx) => {
-          const angle = (idx / 6) * Math.PI * 2 + levelIdx * 0.4;
-          const r = 3.76;
+          const angle = (idx / 6) * Math.PI * 2;
+          const r = 3.82;
           return (
             <group
               key={`${levelIdx}-${idx}`}
@@ -538,87 +735,392 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
               rotation={[0, angle, 0]}
             >
               <mesh>
-                <boxGeometry args={[1.08, 1.38, 0.18]} />
-                <meshToonMaterial color="#fdf9ee" gradientMap={toonGrad} />
+                <boxGeometry args={[1.22, levelIdx === 0 ? 1.65 : 1.32, 0.2]} />
+                <meshToonMaterial color="#fdfbf5" gradientMap={toonGrad} />
               </mesh>
-              <mesh position={[0, 0, 0.06]}>
-                <boxGeometry args={[0.78, 1.08, 0.1]} />
+              {levelIdx === 0 && (
+                <mesh position={[0, 0.92, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.62, 0.62, 0.22, 14, 1, false, 0, Math.PI]} />
+                  <meshToonMaterial color="#fdfbf5" gradientMap={toonGrad} />
+                </mesh>
+              )}
+              <mesh position={[0, 0, 0.08]}>
+                <boxGeometry args={[0.92, levelIdx === 0 ? 1.32 : 1.0, 0.08]} />
                 <meshStandardMaterial
                   color="#fce7a2"
                   emissive="#f5c65b"
-                  emissiveIntensity={0.45}
+                  emissiveIntensity={0.42}
                 />
+              </mesh>
+              {/* White cross mullions */}
+              <mesh position={[0, 0, 0.13]}>
+                <boxGeometry args={[0.06, levelIdx === 0 ? 1.34 : 1.02, 0.04]} />
+                <meshToonMaterial color="#fdfbf5" gradientMap={toonGrad} />
+              </mesh>
+              <mesh position={[0, 0, 0.13]}>
+                <boxGeometry args={[0.94, 0.06, 0.04]} />
+                <meshToonMaterial color="#fdfbf5" gradientMap={toonGrad} />
               </mesh>
             </group>
           );
         })
       )}
 
+      {/* === FRONT RUSTIC WOODEN ARCH BRIDGE & FLOWING STREAM (Ref 9) === */}
+      <group position={[0, 0, 12.8]}>
+        {/* Flowing animated river/stream channel running East-West in front of Moominhouse */}
+        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[26, 3.6]} />
+          <meshStandardMaterial
+            map={streamTex}
+            roughness={0.18}
+            metalness={0.12}
+            transparent
+            opacity={0.9}
+          />
+        </mesh>
+        {/* Stream bank river pebbles & boulders */}
+        {[-10.5, -8.2, -5.8, -3.5, 3.5, 5.6, 7.9, 10.2].map((rx, i) => (
+          <group key={i}>
+            <mesh position={[rx, 0.18, -1.75 + (i % 2) * 0.22]} castShadow>
+              <dodecahedronGeometry args={[0.42 + (i % 3) * 0.12, 0]} />
+              <meshToonMaterial color="#8f8b82" gradientMap={toonGrad} />
+            </mesh>
+            <mesh position={[rx + 0.6, 0.16, 1.75 - (i % 2) * 0.22]} castShadow>
+              <dodecahedronGeometry args={[0.36 + ((i + 1) % 3) * 0.12, 0]} />
+              <meshToonMaterial color="#9e988c" gradientMap={toonGrad} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Arched Rustic Timber Plank Bridge with Exposed Cut-Log Sides (Ref 9) */}
+        <group>
+          {bridgePlanks.map((p, idx) => (
+            <group key={idx} position={[0, p.archY, p.dz]} rotation={[p.tilt, 0, 0]}>
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={[3.5, 0.22, 0.46]} />
+                <meshToonMaterial color="#8f6d4a" gradientMap={toonGrad} />
+              </mesh>
+              {/* Exposed light-tan cut round log ends on both sides (Ref 9 signature look!) */}
+              <mesh position={[-1.76, -0.08, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.21, 0.21, 0.12, 10]} />
+                <meshToonMaterial color="#d9c29c" gradientMap={toonGrad} />
+              </mesh>
+              <mesh position={[1.76, -0.08, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.21, 0.21, 0.12, 10]} />
+                <meshToonMaterial color="#d9c29c" gradientMap={toonGrad} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Natural curved rustic log railings on both sides (Ref 9) */}
+          {[-1.65, 1.65].map((rx, sideIdx) => (
+            <group key={sideIdx}>
+              {[-1.55, -0.52, 0.52, 1.55].map((pz, pi) => {
+                const baseY = 0.22 + Math.cos((pz / 2.2) * (Math.PI / 2)) * 0.42;
+                return (
+                  <mesh key={pi} position={[rx, baseY + 0.56, pz]} castShadow>
+                    <cylinderGeometry args={[0.075, 0.09, 1.12, 7]} />
+                    <meshToonMaterial color="#8c6946" gradientMap={toonGrad} />
+                  </mesh>
+                );
+              })}
+              {/* Curved top handrail */}
+              <mesh position={[rx, 1.62, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+                <cylinderGeometry args={[0.085, 0.085, 3.65, 8]} />
+                <meshToonMaterial color="#96724c" gradientMap={toonGrad} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+
+        {/* Wooden Signpost & Mailbox beside the left end of the bridge (Ref 9) */}
+        <group position={[-3.3, 0, 1.85]}>
+          <mesh position={[0, 1.15, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.12, 2.3, 8]} />
+            <meshToonMaterial color="#8c6b48" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0.14, 1.95, 0]} castShadow>
+            <boxGeometry args={[0.72, 0.22, 0.08]} />
+            <meshToonMaterial color="#a68158" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 1.18, 0.16]} castShadow>
+            <boxGeometry args={[0.42, 0.48, 0.26]} />
+            <meshToonMaterial color="#755236" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      </group>
+
       <LandmarkBeacon landmark={landmark} height={19.0} />
     </group>
   );
 }
 
-/** 4. Emma's Theatre */
+/**
+ * 4. Emma's Theatre (Ref 6 — 2026 All-Weather Red Tent Pavilion)
+ *    - Large polygonal vibrant crimson tensioned tent roof with circular iron emblem finial
+ *    - Draped red curtain swags printed with teal-green botanical vines
+ *    - Tall green flagpoles flying red triangular pennants
+ *    - Recessed theatrical stage with painted storybook valley backdrop & rows of wooden benches
+ */
 function EmmasTheatre({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const drapeTex = useMemo(() => getEmmaTheatreDrapeTexture(), []);
+  const backdropTex = useMemo(() => getEmmaStageBackdropTexture(), []);
+
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
-        <boxGeometry args={[9.5, 1.2, 6.2]} />
-        <meshToonMaterial color="#a8805a" gradientMap={toonGrad} />
+      {/* Red-tinted paved pavilion floor */}
+      <mesh position={[0, 0.06, 0]} receiveShadow>
+        <cylinderGeometry args={[8.4, 8.6, 0.12, 8]} />
+        <meshToonMaterial color="#b55d4e" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 3.4, -2.5]} castShadow>
-        <boxGeometry args={[8.8, 4.6, 0.5]} />
-        <meshToonMaterial color="#faf2e1" gradientMap={toonGrad} />
+
+      {/* Recessed wooden theatrical stage at back (-Z) */}
+      <mesh position={[0, 0.55, -3.6]} castShadow receiveShadow>
+        <boxGeometry args={[8.6, 1.0, 3.8]} />
+        <meshToonMaterial color="#7d593d" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[-3.7, 3.4, 1.6]} castShadow>
-        <cylinderGeometry args={[0.6, 0.75, 4.6, 10]} />
-        <meshToonMaterial color="#c44b3d" gradientMap={toonGrad} />
+
+      {/* Painted Storybook Valley Stage Backdrop (Ref 6) */}
+      <mesh position={[0, 2.8, -5.35]}>
+        <planeGeometry args={[7.4, 3.6]} />
+        <meshStandardMaterial map={backdropTex} roughness={0.85} />
       </mesh>
-      <mesh position={[3.7, 3.4, 1.6]} castShadow>
-        <cylinderGeometry args={[0.6, 0.75, 4.6, 10]} />
-        <meshToonMaterial color="#c44b3d" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0, 6.6, -0.3]} castShadow>
-        <coneGeometry args={[6.4, 2.8, 12]} />
-        <meshToonMaterial color="#d45546" gradientMap={toonGrad} />
-      </mesh>
-      {[5.2, 7.2].map((bz, idx) => (
-        <mesh key={idx} position={[0, 0.5, bz]} castShadow receiveShadow>
-          <boxGeometry args={[7.4, 0.45, 0.75]} />
-          <meshToonMaterial color="#966c47" gradientMap={toonGrad} />
+      {/* Red stage side curtains */}
+      {[-4.1, 4.1].map((cx, i) => (
+        <mesh key={i} position={[cx, 2.8, -4.4]} castShadow>
+          <cylinderGeometry args={[0.7, 0.85, 3.9, 10]} />
+          <meshToonMaterial color="#a81e1a" gradientMap={toonGrad} />
         </mesh>
       ))}
-      <LandmarkBeacon landmark={landmark} height={9.5} />
+
+      {/* Rows of wooden bench seating inside the pavilion (~300 seats feel) */}
+      {[-0.2, 1.4, 3.0, 4.6].map((bz, rowIdx) => (
+        <group key={rowIdx}>
+          {[-2.8, 2.8].map((bx, colIdx) => (
+            <mesh key={colIdx} position={[bx, 0.48, bz]} castShadow receiveShadow>
+              <boxGeometry args={[3.9, 0.36, 0.65]} />
+              <meshToonMaterial color="#c9a57b" gradientMap={toonGrad} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* 6 Polygonal Concrete Plinths & Red Botanical-Drape Pillars around perimeter */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const r = 7.6;
+        return (
+          <group
+            key={i}
+            position={[Math.sin(angle) * r, 0, Math.cos(angle) * r]}
+            rotation={[0, angle, 0]}
+          >
+            {/* Concrete plinth base */}
+            <mesh position={[0, 0.45, 0]} castShadow>
+              <boxGeometry args={[1.45, 0.9, 0.85]} />
+              <meshToonMaterial color="#b3b3b0" gradientMap={toonGrad} />
+            </mesh>
+            {/* Red botanical-printed fabric column wrap */}
+            <mesh position={[0, 2.75, 0]} castShadow>
+              <boxGeometry args={[1.28, 3.7, 0.7]} />
+              <meshStandardMaterial map={drapeTex} roughness={0.78} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Botanical-printed crimson curtain valance swags around top eave */}
+      <mesh position={[0, 4.45, 0]} castShadow>
+        <cylinderGeometry args={[7.95, 7.85, 1.25, 8, 1, true]} />
+        <meshStandardMaterial
+          map={drapeTex}
+          roughness={0.75}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Large Polygonal Vibrant Crimson Tensioned Tent Roof (Ref 6) */}
+      <mesh position={[0, 6.45, 0]} castShadow receiveShadow>
+        <coneGeometry args={[8.4, 3.1, 8]} />
+        <meshToonMaterial color="#e02e28" gradientMap={toonGrad} />
+      </mesh>
+      {/* Roof peak cap & circular wrought-iron emblem finial (Ref 6) */}
+      <mesh position={[0, 8.2, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.35, 0.6, 10]} />
+        <meshToonMaterial color="#d92923" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 8.95, 0]} castShadow>
+        <torusGeometry args={[0.55, 0.055, 8, 20]} />
+        <meshStandardMaterial color="#3c464f" metalness={0.5} roughness={0.4} />
+      </mesh>
+
+      {/* 4 Tall Green Flagpoles with Red Pennants around front corners (Ref 6) */}
+      {[
+        [-7.2, 3.8],
+        [-3.4, 7.2],
+        [3.4, 7.2],
+        [7.2, 3.8],
+      ].map(([fx, fz], i) => (
+        <group key={i} position={[fx, 0, fz]}>
+          <mesh position={[0, 4.1, 0]} castShadow>
+            <cylinderGeometry args={[0.05, 0.07, 8.2, 6]} />
+            <meshStandardMaterial color="#2a5743" roughness={0.6} />
+          </mesh>
+          <mesh position={[0.38, 7.55, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.26, 0.85, 3]} />
+            <meshToonMaterial color="#d92923" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      ))}
+
+      <LandmarkBeacon landmark={landmark} height={10.8} />
     </group>
   );
 }
 
-/** 5. Kokemus Exhibition Facility */
+/**
+ * 5. Kokemus Exhibition Facility (Ref 7)
+ *    - 3-story stepped modernist Nordic building with geometric grey-taupe vertical patchwork facade
+ *    - Cascading green ivy draping over each terrace parapet
+ *    - Ground-floor glass gallery + outdoor timber pergola terrace with teal awnings
+ *    - Signature white sculpted "KOKEMUS" mound + white Moomintroll holding a red rose on front lawn
+ */
 function Kokemus({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const facadeTex = useMemo(() => getKokemusFacadeTexture(), []);
+
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 4.2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[12.0, 8.4, 8.2]} />
-        <meshToonMaterial color="#f5efe4" gradientMap={toonGrad} />
+      {/* Ground Floor (1F) wide base */}
+      <mesh position={[0, 1.8, 0]} castShadow receiveShadow>
+        <boxGeometry args={[14.8, 3.6, 9.8]} />
+        <meshStandardMaterial map={facadeTex} roughness={0.85} />
       </mesh>
-      <mesh position={[0, 8.6, 0]} castShadow>
-        <boxGeometry args={[12.5, 0.8, 8.7]} />
-        <meshToonMaterial color="#678a74" gradientMap={toonGrad} />
+      {/* 2nd Floor stepped back */}
+      <mesh position={[-0.4, 4.8, -0.5]} castShadow receiveShadow>
+        <boxGeometry args={[14.2, 2.8, 8.6]} />
+        <meshStandardMaterial map={facadeTex} roughness={0.85} />
       </mesh>
-      <mesh position={[6.05, 3.6, 0]}>
-        <boxGeometry args={[0.15, 5.4, 6.0]} />
-        <meshStandardMaterial color="#b3d9e8" roughness={0.25} />
+      {/* 3rd Floor stepped back */}
+      <mesh position={[-0.8, 7.8, -1.0]} castShadow receiveShadow>
+        <boxGeometry args={[13.4, 3.4, 7.4]} />
+        <meshStandardMaterial map={facadeTex} roughness={0.85} />
       </mesh>
-      {[-3.4, 0, 3.4].map((tx, idx) => (
-        <mesh key={idx} position={[tx, 10.1, 0]} castShadow>
-          <dodecahedronGeometry args={[1.25, 0]} />
-          <meshToonMaterial color="#7da87e" gradientMap={toonGrad} />
+
+      {/* Crisp white horizontal terrace trim bands */}
+      <mesh position={[0, 3.62, 0.1]}>
+        <boxGeometry args={[15.0, 0.18, 10.0]} />
+        <meshToonMaterial color="#e8e5de" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[-0.4, 6.22, -0.4]}>
+        <boxGeometry args={[14.4, 0.18, 8.8]} />
+        <meshToonMaterial color="#e8e5de" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Cascading green ivy / trailing vines draping over 1F, 2F & 3F parapets (Ref 7) */}
+      {[-5.8, -3.6, -1.2, 1.4, 3.8, 5.6].map((ix, idx) => (
+        <group key={idx}>
+          <mesh position={[ix, 3.25, 5.02]} castShadow>
+            <boxGeometry args={[0.9, 0.95 + (idx % 3) * 0.3, 0.18]} />
+            <meshToonMaterial color="#5c7d48" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[ix - 0.3, 5.85, 3.92]} castShadow>
+            <boxGeometry args={[0.85, 0.85 + ((idx + 1) % 3) * 0.25, 0.18]} />
+            <meshToonMaterial color="#678a52" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[ix - 0.6, 9.15, 2.75]} castShadow>
+            <boxGeometry args={[0.8, 0.75 + (idx % 2) * 0.3, 0.18]} />
+            <meshToonMaterial color="#5c7d48" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Ground-floor dark-framed glass gallery windows & outdoor pergola terrace (Ref 7) */}
+      <mesh position={[0, 1.55, 4.94]}>
+        <boxGeometry args={[13.6, 2.5, 0.1]} />
+        <meshStandardMaterial
+          color="#263c47"
+          emissive="#f0d590"
+          emissiveIntensity={0.22}
+          roughness={0.2}
+        />
+      </mesh>
+      {/* Outdoor wooden terrace deck + pergola posts + teal rolled awnings (Ref 7) */}
+      <mesh position={[-2.2, 0.22, 6.4]} receiveShadow>
+        <boxGeometry args={[9.4, 0.44, 3.0]} />
+        <meshToonMaterial color="#d8d3c8" gradientMap={toonGrad} />
+      </mesh>
+      {[-6.5, -3.5, -0.5, 2.2].map((px, i) => (
+        <group key={i} position={[px, 0, 7.7]}>
+          <mesh position={[0, 1.8, 0]} castShadow>
+            <boxGeometry args={[0.2, 3.6, 0.2]} />
+            <meshToonMaterial color="#6b4e38" gradientMap={toonGrad} />
+          </mesh>
+          {/* Vintage terrace lamp globe */}
+          {i % 2 === 0 && (
+            <mesh position={[0, 3.72, 0]}>
+              <sphereGeometry args={[0.16, 8, 8]} />
+              <meshStandardMaterial color="#fff4d1" emissive="#ffd57a" emissiveIntensity={0.6} />
+            </mesh>
+          )}
+        </group>
+      ))}
+      <mesh position={[-2.15, 3.25, 7.7]} castShadow>
+        <boxGeometry args={[9.2, 0.22, 0.22]} />
+        <meshToonMaterial color="#6b4e38" gradientMap={toonGrad} />
+      </mesh>
+      {/* Teal-blue rolled sun awnings under pergola */}
+      {[-5.0, -2.0, 0.85].map((ax, i) => (
+        <mesh key={i} position={[ax, 2.9, 6.4]} rotation={[0.25, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.16, 2.4, 8]} />
+          <meshToonMaterial color="#1b7c87" gradientMap={toonGrad} />
         </mesh>
       ))}
-      <LandmarkBeacon landmark={landmark} height={13.0} />
+
+      {/* Front Lawn White Sculpted "KOKEMUS" Mound + Moomin Holding a Red Rose (Ref 7) */}
+      <group position={[4.6, 0, 8.6]} rotation={[0, -0.35, 0]}>
+        {/* Sculpted smooth white cloud-like mound bench */}
+        <mesh position={[0, 0.52, 0]} scale={[1.65, 0.65, 0.92]} castShadow receiveShadow>
+          <sphereGeometry args={[1.1, 16, 12]} />
+          <meshToonMaterial color="#f5f5f2" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[-1.15, 0.36, 0.08]} scale={[1.15, 0.48, 0.82]} castShadow>
+          <sphereGeometry args={[0.92, 14, 10]} />
+          <meshToonMaterial color="#f5f5f2" gradientMap={toonGrad} />
+        </mesh>
+        {/* White Moomintroll statue standing on the mound */}
+        <group position={[0.55, 1.55, 0]}>
+          <mesh castShadow>
+            <capsuleGeometry args={[0.28, 0.45, 8, 12]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[-0.18, 0.32, 0.2]} castShadow>
+            <sphereGeometry args={[0.24, 10, 10]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0.08, 0.62, 0]}>
+            <capsuleGeometry args={[0.055, 0.14, 4, 8]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[-0.08, 0.62, 0]}>
+            <capsuleGeometry args={[0.055, 0.14, 4, 8]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+          {/* Red rose held in Moomin's hand (Ref 7) */}
+          <mesh position={[-0.36, 0.12, 0.25]} rotation={[0, 0, 0.35]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.34, 6]} />
+            <meshToonMaterial color="#3c7a47" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[-0.42, 0.28, 0.25]}>
+            <sphereGeometry args={[0.09, 8, 8]} />
+            <meshToonMaterial color="#d93250" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      </group>
+
+      <LandmarkBeacon landmark={landmark} height={12.8} />
     </group>
   );
 }
@@ -674,146 +1176,684 @@ function ZiplineTower({ landmark }: { landmark: Landmark }) {
   );
 }
 
-/** 8. Lonely Mountain Observatory & Treehouse */
+/**
+ * 8. Lonely Mountain Observatory (Ref 13)
+ *    - Craggy grey rocky mountain peak
+ *    - Pale sage-cream cylindrical tower with small arched door & upper window
+ *    - Overhanging circular gallery with dark-iron railing, ribbed pale-green dome & green top finial
+ *    - 3 black silhouette cutouts (Moomintroll, Sniff, Snufkin) climbing the rocky slope!
+ */
 function Observatory({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 1.2, 0]} scale={[7.2, 2.6, 6.2]} receiveShadow>
-        <sphereGeometry args={[1, 16, 12]} />
-        <meshToonMaterial color="#a4ada6" gradientMap={toonGrad} />
+      {/* Craggy grey rocky peak (multi-rock cluster matching Ref 13) */}
+      <mesh position={[0, 1.35, 0]} scale={[5.6, 2.4, 5.2]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshToonMaterial color="#8d969c" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 4.6, 0]} castShadow>
-        <cylinderGeometry args={[2.8, 3.2, 5.2, 16]} />
-        <meshToonMaterial color="#f2ece0" gradientMap={toonGrad} />
+      <mesh position={[2.8, 0.9, 1.6]} scale={[2.6, 1.6, 2.4]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshToonMaterial color="#7e878e" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 7.2, 0]} castShadow>
-        <sphereGeometry args={[2.85, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshToonMaterial color="#6d9186" gradientMap={toonGrad} />
+      <mesh position={[-2.6, 0.85, 1.3]} scale={[2.4, 1.5, 2.2]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshToonMaterial color="#969ea3" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[1.8, 8.6, 1.4]} rotation={[0.6, 0, -0.5]} castShadow>
-        <cylinderGeometry args={[0.3, 0.38, 2.8, 10]} />
-        <meshStandardMaterial color="#e0be62" metalness={0.45} roughness={0.35} />
+
+      {/* Pale sage-cream cylindrical observatory tower (Ref 13) */}
+      <mesh position={[0, 5.3, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[2.15, 2.45, 5.4, 20]} />
+        <meshToonMaterial color="#dce3ca" gradientMap={toonGrad} />
       </mesh>
-      <LandmarkBeacon landmark={landmark} height={12.0} />
+
+      {/* Small arched dark-wood door at tower base + tiny arched upper window (Ref 13) */}
+      <mesh position={[0.45, 3.25, 2.34]} rotation={[0, 0.18, 0]}>
+        <boxGeometry args={[0.65, 1.15, 0.12]} />
+        <meshToonMaterial color="#59463b" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0.35, 6.45, 2.18]} rotation={[0, 0.16, 0]}>
+        <boxGeometry args={[0.38, 0.56, 0.12]} />
+        <meshToonMaterial color="#4a3c35" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Overhanging circular gallery deck + dark iron railing */}
+      <mesh position={[0, 8.05, 0]} castShadow>
+        <cylinderGeometry args={[2.62, 2.52, 0.28, 22]} />
+        <meshToonMaterial color="#c6cfb5" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 8.75, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.46, 0.045, 8, 28]} />
+        <meshStandardMaterial color="#3c464f" metalness={0.5} roughness={0.4} />
+      </mesh>
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
+        const a = (i / 10) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * 2.46, 8.45, Math.sin(a) * 2.46]}>
+            <cylinderGeometry args={[0.03, 0.03, 0.65, 6]} />
+            <meshStandardMaterial color="#3c464f" metalness={0.5} roughness={0.4} />
+          </mesh>
+        );
+      })}
+
+      {/* Ribbed pale-green dome + green-tipped observatory finial (Ref 13) */}
+      <mesh position={[0, 8.15, 0]} castShadow>
+        <sphereGeometry args={[2.18, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshToonMaterial color="#c4cfbc" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 10.55, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.28, 0.55, 10]} />
+        <meshToonMaterial color="#67b878" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* 3 Black Silhouette Cutouts Climbing Lonely Mountain (Moomin, Sniff, Snufkin — Ref 13) */}
+      <group position={[2.65, 2.35, 2.75]} rotation={[0, -0.32, 0]}>
+        {/* Moomintroll silhouette */}
+        <mesh position={[-0.75, 0.55, 0]} castShadow>
+          <capsuleGeometry args={[0.24, 0.42, 4, 8]} />
+          <meshStandardMaterial color="#27323b" roughness={0.8} />
+        </mesh>
+        {/* Sniff silhouette (tall ears) */}
+        <group position={[0.05, 0.35, 0.2]}>
+          <mesh castShadow>
+            <capsuleGeometry args={[0.16, 0.58, 4, 8]} />
+            <meshStandardMaterial color="#27323b" roughness={0.8} />
+          </mesh>
+          <mesh position={[-0.08, 0.55, 0]} rotation={[0, 0, 0.25]}>
+            <coneGeometry args={[0.06, 0.3, 5]} />
+            <meshStandardMaterial color="#27323b" roughness={0.8} />
+          </mesh>
+          <mesh position={[0.08, 0.55, 0]} rotation={[0, 0, -0.25]}>
+            <coneGeometry args={[0.06, 0.3, 5]} />
+            <meshStandardMaterial color="#27323b" roughness={0.8} />
+          </mesh>
+        </group>
+        {/* Snufkin silhouette (pointed hat & cloak) */}
+        <group position={[0.85, -0.05, 0.42]}>
+          <mesh castShadow>
+            <coneGeometry args={[0.28, 0.65, 6]} />
+            <meshStandardMaterial color="#27323b" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.52, 0]}>
+            <coneGeometry args={[0.24, 0.36, 6]} />
+            <meshStandardMaterial color="#27323b" roughness={0.8} />
+          </mesh>
+        </group>
+      </group>
+
+      <LandmarkBeacon landmark={landmark} height={12.4} />
     </group>
   );
 }
 
-/** 9. Peninsula Lighthouse */
+/**
+ * 9. Hemulen's Playground (Ref 14 — Dedicated Multi-Level Adventure Treehouse)
+ *    - 3-tier rustic natural-timber treehouse decks built around a soaring pine tree
+ *    - Organic crooked vertical wooden-branch picket railings & pointed fairy-hat post caps
+ *    - Cozy peaked-roof treehouse cabin on the 3rd tier
+ *    - Curved open spiral slide (front-left) + enclosed red tube slide (front-right) + hammock
+ */
+function HemulensPlayground({ landmark }: { landmark: Landmark }) {
+  const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+
+  return (
+    <group position={[landmark.x, 0, landmark.z]}>
+      {/* Wood-chip playground ground pad */}
+      <mesh position={[0, 0.04, 0]} receiveShadow>
+        <cylinderGeometry args={[7.4, 7.6, 0.08, 16]} />
+        <meshToonMaterial color="#c9ab81" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Main Support Timber Stilts */}
+      {[
+        [-4.2, -2.4],
+        [0, -2.6],
+        [4.2, -2.4],
+        [-4.2, 2.4],
+        [-0.8, 2.6],
+        [4.2, 2.4],
+      ].map(([px, pz], i) => (
+        <mesh key={i} position={[px, 2.1, pz]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 4.2, 8]} />
+          <meshToonMaterial color="#8f633d" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+
+      {/* Tier 1 Main Wooden Deck (y = 2.35) */}
+      <mesh position={[0, 2.35, 0]} castShadow receiveShadow>
+        <boxGeometry args={[9.6, 0.3, 5.8]} />
+        <meshToonMaterial color="#a6784b" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Organic vertical branch picket fence along Tier 1 front */}
+      {Array.from({ length: 24 }).map((_, i) => {
+        const x = -4.5 + i * 0.39;
+        const tilt = ((i % 5) - 2) * 0.045;
+        return (
+          <mesh key={i} position={[x, 3.1, 2.82]} rotation={[0, 0, tilt]} castShadow>
+            <cylinderGeometry args={[0.04, 0.05, 1.35 + (i % 3) * 0.12, 5]} />
+            <meshToonMaterial color="#b88c5c" gradientMap={toonGrad} />
+          </mesh>
+        );
+      })}
+      <mesh position={[0, 3.65, 2.82]}>
+        <boxGeometry args={[9.4, 0.1, 0.1]} />
+        <meshToonMaterial color="#8c623b" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Tier 2 Upper Deck (y = 4.35) */}
+      <mesh position={[0.2, 4.35, -0.4]} castShadow receiveShadow>
+        <boxGeometry args={[7.4, 0.28, 4.2]} />
+        <meshToonMaterial color="#9c6f44" gradientMap={toonGrad} />
+      </mesh>
+      {Array.from({ length: 18 }).map((_, i) => {
+        const x = -3.2 + i * 0.4;
+        return (
+          <mesh
+            key={i}
+            position={[x, 5.05, 1.62]}
+            rotation={[0, 0, ((i % 3) - 1) * 0.05]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.04, 0.05, 1.25, 5]} />
+            <meshToonMaterial color="#bd9364" gradientMap={toonGrad} />
+          </mesh>
+        );
+      })}
+
+      {/* Tier 3 Top Storybook Peaked-Roof Treehouse Cabin (Ref 14) */}
+      <group position={[-0.2, 5.75, -0.5]}>
+        <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.6, 2.1, 2.4]} />
+          <meshToonMaterial color="#e0cba8" gradientMap={toonGrad} />
+        </mesh>
+        {/* Curved fairytale peaked timber roof */}
+        <mesh position={[-0.85, 2.25, 0]} rotation={[0, 0, 0.72]} castShadow>
+          <boxGeometry args={[2.1, 0.22, 2.85]} />
+          <meshToonMaterial color="#b07443" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0.85, 2.25, 0]} rotation={[0, 0, -0.72]} castShadow>
+          <boxGeometry args={[2.1, 0.22, 2.85]} />
+          <meshToonMaterial color="#b07443" gradientMap={toonGrad} />
+        </mesh>
+        {/* Arched doorway & round attic window */}
+        <mesh position={[0, 0.55, 1.24]}>
+          <boxGeometry args={[0.72, 1.25, 0.08]} />
+          <meshToonMaterial color="#593c28" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 1.52, 1.24]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.22, 0.22, 0.08, 12]} />
+          <meshToonMaterial color="#593c28" gradientMap={toonGrad} />
+        </mesh>
+      </group>
+
+      {/* Tall Whimsical Corner Poles with Pointed Fairy-Hat Bark Caps (Ref 14) */}
+      {[
+        [-4.55, 2.55, 6.2],
+        [-3.6, 1.4, 7.3],
+        [3.65, 1.4, 6.9],
+        [4.55, 2.55, 5.4],
+      ].map(([cx, cz, ch], i) => (
+        <group key={i} position={[cx, 0, cz]}>
+          <mesh position={[0, ch / 2, 0]} castShadow>
+            <cylinderGeometry args={[0.14, 0.2, ch, 7]} />
+            <meshToonMaterial color="#966c44" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, ch + 0.35, 0]} castShadow>
+            <coneGeometry args={[0.48, 0.85, 8]} />
+            <meshToonMaterial color="#785436" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Soaring Pine Tree rising right through the treehouse (Ref 14) */}
+      <group position={[2.2, 0, -1.2]}>
+        <mesh position={[0, 6.2, 0]} castShadow>
+          <cylinderGeometry args={[0.26, 0.42, 12.4, 8]} />
+          <meshToonMaterial color="#6e4f38" gradientMap={toonGrad} />
+        </mesh>
+        {[8.8, 10.6, 12.2].map((ty, i) => (
+          <mesh key={i} position={[0, ty, 0]} castShadow>
+            <coneGeometry args={[2.8 - i * 0.65, 2.6, 9]} />
+            <meshToonMaterial color="#4e7848" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Curved Open Spiral Slide on Front-Left (Ref 14) */}
+      <group position={[-2.95, 0, 3.15]}>
+        <mesh position={[0, 2.1, -0.25]} rotation={[0.45, -0.35, 0.2]} castShadow>
+          <cylinderGeometry args={[0.55, 0.6, 1.6, 10, 1, true, 0, Math.PI]} />
+          <meshToonMaterial color="#c7664a" gradientMap={toonGrad} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[-0.25, 1.05, 0.55]} rotation={[0.7, 0.25, -0.15]} castShadow>
+          <cylinderGeometry args={[0.55, 0.62, 1.9, 10, 1, true, 0, Math.PI]} />
+          <meshToonMaterial color="#d47a5b" gradientMap={toonGrad} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+
+      {/* Enclosed Red Tube Slide emerging underneath Right Deck (Ref 14) */}
+      <mesh position={[1.15, 1.15, 2.4]} rotation={[0.55, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.56, 0.56, 2.8, 14]} />
+        <meshToonMaterial color="#b84a40" gradientMap={toonGrad} />
+      </mesh>
+      {/* Cozy Red Woven Hammock slung under the main deck */}
+      <mesh position={[-0.5, 0.72, 1.6]} rotation={[0, 0, 0.08]}>
+        <boxGeometry args={[2.1, 0.08, 0.85]} />
+        <meshToonMaterial color="#b53b35" gradientMap={toonGrad} />
+      </mesh>
+
+      <LandmarkBeacon landmark={landmark} height={14.2} />
+    </group>
+  );
+}
+
+/**
+ * 10. Peninsula Lighthouse (Refs 11 & 12 — Exterior + Peekable Interior!)
+ *     - Tapered smooth off-white stucco tower with deep-red top balcony ring & glass lantern room
+ *     - Open arched double wooden doors at the base revealing Moominmamma's interior:
+ *       blue-rose & furniture hand-painted wall mural, vertical iron ladder with red-white striped apron,
+ *       wooden table with paint cans, black handbag, overturned wooden bucket & warm glowing lantern!
+ *     - Rocky stone embankment, white concrete steps & black iron overlook railing
+ */
 function Lighthouse({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const muralTex = useMemo(() => getLighthouseMuralTexture(), []);
   const beamRef = useRef<THREE.Group>(null);
   const beamMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const lanternMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   useFrame((_, delta) => {
     if (beamRef.current) {
-      beamRef.current.rotation.y += delta * 0.9;
+      beamRef.current.rotation.y += delta * 0.85;
     }
     const state = usePlayerStore.getState();
     const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
     const tod = evaluateTimeOfDay(hour);
     if (beamMatRef.current) {
-      beamMatRef.current.opacity = 0.12 + tod.nightFactor * 0.34;
+      beamMatRef.current.opacity = 0.06 + tod.nightFactor * 0.42;
     }
     if (lanternMatRef.current) {
-      lanternMatRef.current.emissiveIntensity = 0.55 + tod.windowEmissive * 0.9;
+      lanternMatRef.current.emissiveIntensity = 0.3 + tod.windowEmissive * 1.15;
     }
   });
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 0.8, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[3.2, 3.6, 1.6, 16]} />
-        <meshToonMaterial color="#aba89e" gradientMap={toonGrad} />
+      {/* Natural rocky embankment & white concrete platform (Ref 11) */}
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[3.4, 4.1, 0.9, 16]} />
+        <meshToonMaterial color="#8f8679" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 6.6, 0]} castShadow>
-        <cylinderGeometry args={[1.8, 2.7, 10.5, 18]} />
-        <meshToonMaterial color="#faf6ee" gradientMap={toonGrad} />
+      {/* White concrete entry steps facing West/South-West toward walkway (-X) */}
+      {[0, 1, 2].map((s) => (
+        <mesh key={s} position={[-2.95 - s * 0.36, 0.68 - s * 0.22, 0]} receiveShadow>
+          <boxGeometry args={[0.42, 0.22, 1.9]} />
+          <meshToonMaterial color="#e8e6e0" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+
+      {/* Lower Hollow Interior Room Shell (open arch facing -X so players can peek inside! Ref 12) */}
+      <mesh position={[0, 2.75, 0]} castShadow receiveShadow>
+        <cylinderGeometry
+          args={[2.32, 2.52, 3.7, 24, 1, true, Math.PI * 0.68, Math.PI * 1.64]}
+        />
+        <meshToonMaterial
+          color="#f2efe6"
+          gradientMap={toonGrad}
+          side={THREE.DoubleSide}
+        />
       </mesh>
-      <mesh position={[0, 7.2, 0]}>
-        <cylinderGeometry args={[2.16, 2.34, 2.2, 18]} />
-        <meshToonMaterial color="#cf5242" gradientMap={toonGrad} />
+      {/* Interior floor & wooden beam ceiling */}
+      <mesh position={[0, 0.92, 0]} receiveShadow>
+        <cylinderGeometry args={[2.45, 2.45, 0.08, 20]} />
+        <meshToonMaterial color="#dbd6cb" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 12.6, 0]}>
-        <cylinderGeometry args={[1.65, 1.65, 1.8, 14]} />
+      <mesh position={[0, 4.55, 0]}>
+        <cylinderGeometry args={[2.3, 2.3, 0.14, 20]} />
+        <meshToonMaterial color="#6e5a47" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* === LIGHTHOUSE INTERIOR DETAILS (Ref 12 — visible right through open doors!) === */}
+      {/* Curved Moominmamma Blue-Rose & Furniture Mural on back inner wall (+X) */}
+      <mesh position={[1.45, 2.45, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[2.5, 1.9]} />
+        <meshStandardMaterial map={muralTex} roughness={0.9} />
+      </mesh>
+      {/* Dark iron vertical ladder climbing up to the ceiling hatch */}
+      <group position={[0.75, 2.7, -0.95]} rotation={[0, -0.45, 0]}>
+        {[-0.24, 0.24].map((lx, i) => (
+          <mesh key={i} position={[lx, 0, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 3.6, 6]} />
+            <meshStandardMaterial color="#2b2b2b" metalness={0.5} roughness={0.5} />
+          </mesh>
+        ))}
+        {[-1.3, -0.85, -0.4, 0.05, 0.5, 0.95, 1.4].map((ry, i) => (
+          <mesh key={i} position={[0, ry, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.5, 6]} />
+            <meshStandardMaterial color="#2b2b2b" metalness={0.5} roughness={0.5} />
+          </mesh>
+        ))}
+        {/* Moominmamma's Red-and-White Striped Apron draped on ladder (Ref 12) */}
+        <mesh position={[0.1, -0.92, 0.06]}>
+          <boxGeometry args={[0.38, 0.62, 0.05]} />
+          <meshToonMaterial color="#d43d35" gradientMap={toonGrad} />
+        </mesh>
+        {[-1.08, -0.92, -0.76].map((sy, i) => (
+          <mesh key={i} position={[0.1, sy, 0.095]}>
+            <boxGeometry args={[0.38, 0.06, 0.02]} />
+            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+      </group>
+      {/* Rustic wooden table with paint cans */}
+      <group position={[1.05, 1.38, 0]}>
+        <mesh position={[0, 0.32, 0]} castShadow>
+          <boxGeometry args={[0.65, 0.08, 1.05]} />
+          <meshToonMaterial color="#9e7850" gradientMap={toonGrad} />
+        </mesh>
+        {[
+          [-0.25, -0.42],
+          [0.25, -0.42],
+          [-0.25, 0.42],
+          [0.25, 0.42],
+        ].map(([lx, lz], i) => (
+          <mesh key={i} position={[lx, -0.05, lz]}>
+            <boxGeometry args={[0.08, 0.72, 0.08]} />
+            <meshToonMaterial color="#876340" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        {/* Small paint cans on table */}
+        <mesh position={[0, 0.46, -0.22]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.2, 8]} />
+          <meshStandardMaterial color="#6e8ca3" roughness={0.5} />
+        </mesh>
+        <mesh position={[0.08, 0.45, 0.24]}>
+          <cylinderGeometry args={[0.08, 0.08, 0.18, 8]} />
+          <meshStandardMaterial color="#4a6375" roughness={0.5} />
+        </mesh>
+      </group>
+      {/* Moominmamma's Black Handbag on the floor (Ref 12) */}
+      <mesh position={[0.62, 1.12, 0.42]} castShadow>
+        <boxGeometry args={[0.24, 0.3, 0.36]} />
+        <meshStandardMaterial color="#1f2124" roughness={0.45} />
+      </mesh>
+      {/* Wooden crate + warm glowing brass lantern on the right (Ref 12) */}
+      <group position={[0.55, 1.15, 1.15]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.55, 0.42, 0.55]} />
+          <meshToonMaterial color="#7d6042" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0.42, 0]}>
+          <cylinderGeometry args={[0.14, 0.16, 0.38, 8]} />
+          <meshStandardMaterial
+            color="#ffdf8e"
+            emissive="#ffae38"
+            emissiveIntensity={1.2}
+          />
+        </mesh>
+        <pointLight position={[0, 0.55, 0]} color="#ffbe5c" intensity={2.5} distance={6} />
+      </group>
+
+      {/* Swung-Open Arched Brown Wooden Double Doors facing -X (Refs 11 & 12) */}
+      <mesh position={[-2.52, 2.25, -0.95]} rotation={[0, -0.75, 0]} castShadow>
+        <boxGeometry args={[0.12, 2.65, 0.95]} />
+        <meshToonMaterial color="#75492c" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[-2.52, 2.25, 0.95]} rotation={[0, 0.75, 0]} castShadow>
+        <boxGeometry args={[0.12, 2.65, 0.95]} />
+        <meshToonMaterial color="#75492c" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Upper Smooth Tapered Off-White Stucco Tower (Ref 11 — clean white, no middle red band) */}
+      <mesh position={[0, 8.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.82, 2.32, 7.3, 24]} />
+        <meshToonMaterial color="#f2efe6" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Staggered deep-set dark-framed arched windows along tower */}
+      {[
+        [10.2, 0],
+        [7.4, 2.1],
+        [5.6, -1.9],
+        [2.6, 1.4],
+      ].map(([wy, ang], i) => (
+        <mesh
+          key={i}
+          position={[Math.cos(ang) * 2.1, wy, Math.sin(ang) * 2.1]}
+          rotation={[0, -ang + Math.PI / 2, 0]}
+        >
+          <boxGeometry args={[0.42, 0.82, 0.14]} />
+          <meshStandardMaterial color="#3c464f" roughness={0.5} />
+        </mesh>
+      ))}
+
+      {/* Deep Red-Terracotta Balcony Ring & Black Iron Gallery Railing (Ref 11) */}
+      <mesh position={[0, 11.95, 0]} castShadow>
+        <cylinderGeometry args={[2.16, 2.02, 0.45, 22]} />
+        <meshToonMaterial color="#b84240" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 12.75, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.08, 0.04, 8, 28]} />
+        <meshStandardMaterial color="#2b2e33" metalness={0.5} roughness={0.4} />
+      </mesh>
+
+      {/* Glass Lantern Room with Vertical Iron Mullions */}
+      <mesh position={[0, 12.85, 0]}>
+        <cylinderGeometry args={[1.55, 1.55, 1.5, 16]} />
         <meshStandardMaterial
           ref={lanternMatRef}
           color="#fff0b3"
           emissive="#f5c647"
-          emissiveIntensity={0.85}
+          emissiveIntensity={0.6}
         />
       </mesh>
-      <group ref={beamRef} position={[0, 12.6, 0]}>
-        <mesh position={[5.5, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <coneGeometry args={[1.8, 10, 12, 1, true]} />
+      <group ref={beamRef} position={[0, 12.85, 0]}>
+        <mesh position={[5.8, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <coneGeometry args={[1.8, 10.5, 12, 1, true]} />
           <meshBasicMaterial
             ref={beamMatRef}
             color="#ffe99c"
             transparent
-            opacity={0.18}
+            opacity={0.14}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
       </group>
-      <mesh position={[0, 14.3, 0]} castShadow>
-        <coneGeometry args={[2.0, 2.0, 16]} />
-        <meshToonMaterial color="#cf5242" gradientMap={toonGrad} />
+
+      {/* Domed Copper-Brown Cap & White Finial Ball + Spire (Ref 11) */}
+      <mesh position={[0, 13.6, 0]} castShadow>
+        <sphereGeometry args={[1.62, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshToonMaterial color="#8c7a62" gradientMap={toonGrad} />
       </mesh>
-      <LandmarkBeacon landmark={landmark} height={16.8} />
+      <mesh position={[0, 15.35, 0]}>
+        <sphereGeometry args={[0.18, 10, 10]} />
+        <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 15.85, 0]}>
+        <cylinderGeometry args={[0.02, 0.04, 0.85, 8]} />
+        <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Black Iron Safety Fence along the lakeside edge (Ref 11) */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const a = -0.8 + i * 0.42;
+        const r = 3.85;
+        return (
+          <mesh key={i} position={[Math.cos(a) * r, 1.15, Math.sin(a) * r]}>
+            <cylinderGeometry args={[0.035, 0.035, 1.1, 6]} />
+            <meshStandardMaterial color="#25282c" metalness={0.5} roughness={0.5} />
+          </mesh>
+        );
+      })}
+
+      <LandmarkBeacon landmark={landmark} height={17.2} />
     </group>
   );
 }
 
-/** 10. Snufkin's Conical Green Tent & Campfire */
+/**
+ * 11. Snufkin's Tent (Ref 15 enhanced details)
+ *     - Raised square weathered wooden-plank deck edged with vertical short round log posts
+ *     - Deep forest-green canvas conical tent with parted flaps & wooden cot inside
+ *     - Snufkin statue sitting on a fallen log in front (green conical hat, olive cloak, yellow scarf, pipe)
+ *     - Stone-ringed pyramid twig campfire, tree-stump stool & rustic split-log bench
+ */
 function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const flameRef = useRef<THREE.Mesh>(null);
+
   useFrame(({ clock }) => {
     if (flameRef.current) {
-      const s = 0.9 + Math.sin(clock.getElapsedTime() * 7) * 0.16;
+      const s = 0.88 + Math.sin(clock.getElapsedTime() * 7) * 0.14;
       flameRef.current.scale.set(s, s * 1.15, s);
     }
   });
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
-        <coneGeometry args={[2.7, 4.4, 12]} />
-        <meshToonMaterial color="#4c7d5e" gradientMap={toonGrad} />
+      {/* Raised weathered wooden-plank deck edged with short round log posts (Ref 15) */}
+      <mesh position={[0, 0.22, -0.5]} castShadow receiveShadow>
+        <boxGeometry args={[5.2, 0.26, 4.4]} />
+        <meshToonMaterial color="#87725c" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 1.1, 2.0]} rotation={[-0.35, 0, 0]}>
-        <coneGeometry args={[0.85, 2.1, 3]} />
-        <meshToonMaterial color="#2a4533" gradientMap={toonGrad} />
+      {Array.from({ length: 13 }).map((_, i) => (
+        <mesh key={i} position={[-2.4 + i * 0.4, 0.16, 1.72]} castShadow>
+          <cylinderGeometry args={[0.14, 0.15, 0.34, 7]} />
+          <meshToonMaterial color="#6e5b47" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+
+      {/* Deep Forest-Green Canvas Conical Tent (Ref 15) */}
+      <mesh position={[0.15, 2.32, -0.45]} castShadow receiveShadow>
+        <coneGeometry args={[2.15, 4.05, 10]} />
+        <meshToonMaterial color="#1b5443" gradientMap={toonGrad} />
       </mesh>
-      <group position={[3.2, 0, 2.6]}>
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const a = (i / 6) * Math.PI * 2;
+      {/* Top wooden finial pole */}
+      <mesh position={[0.15, 4.45, -0.45]}>
+        <cylinderGeometry args={[0.04, 0.05, 0.45, 6]} />
+        <meshToonMaterial color="#4a3828" gradientMap={toonGrad} />
+      </mesh>
+      {/* Parted dark tent doorway revealing rustic wooden cot inside (Ref 15) */}
+      <mesh position={[0.15, 1.08, 1.18]} rotation={[-0.25, 0, 0]}>
+        <coneGeometry args={[0.82, 1.85, 3]} />
+        <meshToonMaterial color="#18211d" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0.15, 0.58, 0.35]}>
+        <boxGeometry args={[1.15, 0.28, 1.4]} />
+        <meshToonMaterial color="#967a5c" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Snufkin Statue Sitting on a Horizontal Fallen Log in Front of Tent (Ref 15) */}
+      <group position={[-0.55, 0, 2.65]}>
+        {/* Horizontal fallen log seat */}
+        <mesh position={[0, 0.24, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.24, 0.26, 2.4, 10]} />
+          <meshToonMaterial color="#7d6e61" gradientMap={toonGrad} />
+        </mesh>
+        {/* Snufkin seated figure */}
+        <group position={[-0.1, 0.42, 0.05]}>
+          {/* Olive-green cloak torso */}
+          <mesh position={[0, 0.52, 0]} castShadow>
+            <coneGeometry args={[0.42, 0.98, 10]} />
+            <meshToonMaterial color="#5c8a72" gradientMap={toonGrad} />
+          </mesh>
+          {/* Yellow scarf */}
+          <mesh position={[0, 0.96, 0.05]}>
+            <torusGeometry args={[0.17, 0.06, 6, 12]} />
+            <meshToonMaterial color="#d4b34a" gradientMap={toonGrad} />
+          </mesh>
+          {/* Head */}
+          <mesh position={[0, 1.22, 0]} castShadow>
+            <sphereGeometry args={[0.24, 10, 10]} />
+            <meshToonMaterial color="#e8c8a9" gradientMap={toonGrad} />
+          </mesh>
+          {/* Iconic Green Wide-Brimmed Conical Hat (Ref 15) */}
+          <mesh position={[0, 1.38, 0]} castShadow>
+            <cylinderGeometry args={[0.52, 0.56, 0.06, 14]} />
+            <meshToonMaterial color="#4f7d67" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 1.72, 0]} castShadow>
+            <coneGeometry args={[0.3, 0.72, 12]} />
+            <meshToonMaterial color="#4f7d67" gradientMap={toonGrad} />
+          </mesh>
+          {/* Seated boots */}
+          <mesh position={[-0.14, -0.22, 0.34]} castShadow>
+            <boxGeometry args={[0.16, 0.24, 0.3]} />
+            <meshToonMaterial color="#4a3b30" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0.14, -0.22, 0.34]} castShadow>
+            <boxGeometry args={[0.16, 0.24, 0.3]} />
+            <meshToonMaterial color="#4a3b30" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Tree-Stump Stool beside Snufkin (Ref 15) */}
+      <mesh position={[-2.15, 0.42, 2.3]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.36, 0.48, 0.84, 10]} />
+        <meshToonMaterial color="#877a6c" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Rustic Split-Log Bench to the Left (Ref 15) */}
+      <group position={[-3.6, 0, 2.75]} rotation={[0, 0.3, 0]}>
+        <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.1, 0.22, 0.58]} />
+          <meshToonMaterial color="#8c7256" gradientMap={toonGrad} />
+        </mesh>
+        {[-0.75, 0.75].map((bx, i) => (
+          <mesh key={i} position={[bx, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.56, 8]} />
+            <meshToonMaterial color="#6e5a47" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Pyramid Twig Campfire Ringed with River Stones in Front of Snufkin (Ref 15) */}
+      <group position={[-0.75, 0, 4.35]}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+          const a = (i / 7) * Math.PI * 2;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.75, 0.2, Math.sin(a) * 0.75]}>
-              <dodecahedronGeometry args={[0.25, 0]} />
-              <meshToonMaterial color="#8c8a82" gradientMap={toonGrad} />
+            <mesh key={i} position={[Math.cos(a) * 0.65, 0.14, Math.sin(a) * 0.65]}>
+              <dodecahedronGeometry args={[0.2, 0]} />
+              <meshToonMaterial color="#85837d" gradientMap={toonGrad} />
             </mesh>
           );
         })}
-        <mesh ref={flameRef} position={[0, 0.55, 0]}>
-          <coneGeometry args={[0.38, 0.95, 7]} />
+        {/* Stacked pyramid twigs */}
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return (
+            <mesh
+              key={i}
+              position={[Math.cos(a) * 0.22, 0.42, Math.sin(a) * 0.22]}
+              rotation={[Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45]}
+              castShadow
+            >
+              <cylinderGeometry args={[0.035, 0.05, 1.05, 5]} />
+              <meshToonMaterial color="#735b44" gradientMap={toonGrad} />
+            </mesh>
+          );
+        })}
+        {/* Warm flickering campfire flame */}
+        <mesh ref={flameRef} position={[0, 0.42, 0]}>
+          <coneGeometry args={[0.26, 0.72, 7]} />
           <meshStandardMaterial
-            color="#ff9933"
-            emissive="#ff6600"
+            color="#ff9e3b"
+            emissive="#ff6a00"
             emissiveIntensity={1.1}
           />
         </mesh>
-        <pointLight position={[0, 1.2, 0]} color="#ff9d42" intensity={4} distance={10} />
+        <pointLight position={[0, 1.1, 0]} color="#ff9d42" intensity={3.8} distance={10} />
       </group>
+
       <LandmarkBeacon landmark={landmark} height={6.2} />
     </group>
   );
 }
 
-/** 11. Metsä Village Market Hall & Lakeside Pier */
+/** 12. Metsä Village Market Hall & Lakeside Pier */
 function MetsaVillage({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   return (
@@ -862,6 +1902,8 @@ export function ParkLandmarks() {
             return <ZiplineTower key={lm.id} landmark={lm} />;
           case 'observatory':
             return <Observatory key={lm.id} landmark={lm} />;
+          case 'hemulens-playground':
+            return <HemulensPlayground key={lm.id} landmark={lm} />;
           case 'lighthouse':
             return <Lighthouse key={lm.id} landmark={lm} />;
           case 'snufkins-tent':

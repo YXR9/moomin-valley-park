@@ -158,60 +158,184 @@ export function getBookGateHeaderTexture(
   });
 }
 
-/** Giant Book Gate Illustrated Right Panel Texture (with botanical etching & Moomin silhouette) */
+/** Giant Book Gate Illustrated Panel Texture (4 unique covers matching Refs 2–5) */
 export function getBookGatePanelTexture(
   bgColor: string,
   etchColor: string,
   variant: number
 ): THREE.CanvasTexture {
-  return getOrCreateTexture(`book-panel-${variant}-${bgColor}`, 512, 640, (ctx, w, h) => {
+  return getOrCreateTexture(`book-panel-v2-${variant}-${bgColor}`, 512, 640, (ctx, w, h) => {
     ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, w, h);
 
-    // Ornate wooden gold inner frame
-    ctx.strokeStyle = '#9e7c44';
+    // Ornate antique gold inner frame
+    ctx.strokeStyle = '#9c793e';
     ctx.lineWidth = 14;
     ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.strokeStyle = '#cfb06e';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(28, 28, w - 56, h - 56);
 
     ctx.fillStyle = etchColor;
-    ctx.fillRect(32, 32, w - 64, h - 64);
+    ctx.fillRect(34, 34, w - 68, h - 68);
 
-    // Botanical line-art stalks & leaves in delicate cream ink
-    ctx.strokeStyle = 'rgba(252, 248, 236, 0.55)';
-    ctx.lineWidth = 2.4;
-    for (let i = 0; i < 14; i++) {
-      const sx = 55 + i * 30;
+    // Delicate etched horizontal hatching / forest backdrop
+    ctx.strokeStyle = 'rgba(255, 252, 244, 0.48)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 16; i++) {
+      const sx = 52 + i * 27;
       ctx.beginPath();
-      ctx.moveTo(sx, h - 45);
-      ctx.quadraticCurveTo(sx + Math.sin(i + variant) * 20, h * 0.5, sx + 8, 60 + (i % 3) * 35);
+      ctx.moveTo(sx, h - 42);
+      ctx.quadraticCurveTo(
+        sx + Math.sin(i + variant) * 16,
+        h * 0.55,
+        sx + 6,
+        92 + (i % 4) * 28
+      );
       ctx.stroke();
-
-      // Tiny botanical leaves
-      for (let j = 0; j < 5; j++) {
-        const ly = 130 + j * 85;
-        ctx.beginPath();
-        ctx.ellipse(sx + (j % 2 === 0 ? 10 : -10), ly, 10, 4, j % 2 === 0 ? 0.5 : -0.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
     }
 
-    // Soft pastel Moomin silhouette profile on the panel (matching reference photo 1)
-    ctx.fillStyle = 'rgba(244, 246, 236, 0.88)';
-    ctx.strokeStyle = 'rgba(130, 148, 134, 0.65)';
-    ctx.lineWidth = 3;
+    // Book-specific Swedish cursive title & iconic illustration
+    ctx.fillStyle = 'rgba(255, 252, 245, 0.94)';
+    ctx.font = 'italic bold 26px Georgia, serif';
+    ctx.textAlign = 'center';
+
+    if (variant === 0) {
+      // Book 1 (Ref 2): Mumintrollet & Snorkfröken
+      ctx.fillText('Mumintrollet', w * 0.44, 78);
+      ctx.fillText('& Snorkfröken', w * 0.62, 110);
+
+      // Moomin silhouette on right
+      ctx.fillStyle = 'rgba(210, 228, 222, 0.92)';
+      ctx.strokeStyle = 'rgba(92, 126, 114, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.56, h * 0.68, 118, 152, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.36, h * 0.48, 72, 48, -0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.32, 14, 34, -0.16, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.61, h * 0.33, 14, 32, 0.16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Coral-peach blossom detail (Ref 2)
+      ctx.fillStyle = '#e59a80';
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(104 + Math.cos(a) * 16, 368 + Math.sin(a) * 16, 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f5d47a';
+      ctx.beginPath();
+      ctx.arc(104, 368, 9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 1) {
+      // Book 2 (Ref 3): Snusmumriken & Lilla My
+      ctx.fillStyle = '#8b6f47';
+      ctx.fillText('Snusmumriken', w * 0.46, 78);
+      ctx.fillText('& Lilla My', w * 0.64, 110);
+
+      // Umbrella + Little My floating silhouette
+      ctx.fillStyle = '#d4c3a7';
+      ctx.strokeStyle = '#7e6340';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(w * 0.44, 245, 92, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.44, 245);
+      ctx.lineTo(w * 0.44, 325);
+      ctx.stroke();
+      // Little My hanging under umbrella
+      ctx.beginPath();
+      ctx.arc(w * 0.44, 342, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Snow-roofed cabin below
+      ctx.fillStyle = '#faf6ee';
+      ctx.fillRect(108, 468, 220, 108);
+      ctx.strokeRect(108, 468, 220, 108);
+      ctx.beginPath();
+      ctx.moveTo(88, 472);
+      ctx.lineTo(218, 398);
+      ctx.lineTo(348, 472);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (variant === 2) {
+      // Book 3 (Ref 4): Muminmamman & Tofslan・Vifslan
+      ctx.fillText('Muminmamman', w * 0.5, 78);
+      ctx.fillText('& Tofslan · Vifslan', w * 0.56, 110);
+
+      // Crescent moon & Moominhouse tower etched on background
+      ctx.fillStyle = 'rgba(255, 248, 248, 0.9)';
+      ctx.beginPath();
+      ctx.arc(240, 160, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = etchColor;
+      ctx.beginPath();
+      ctx.arc(248, 156, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Moominmamma handbag outline
+      ctx.fillStyle = 'rgba(232, 202, 210, 0.9)';
+      ctx.strokeStyle = 'rgba(116, 70, 84, 0.8)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(185, 365, 118, 96, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thingumy & Bob small silhouettes at bottom-left
+      ctx.fillStyle = 'rgba(240, 218, 224, 0.92)';
+      ctx.beginPath();
+      ctx.ellipse(115, 520, 38, 52, 0, 0, Math.PI * 2);
+      ctx.ellipse(205, 525, 38, 50, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Book 4 (Ref 5): Muminpappan & Hattifnattar
+      ctx.fillStyle = '#5a626b';
+      ctx.fillText('Muminpappan', w * 0.5, 78);
+      ctx.fillText('& Hattifnattar', w * 0.58, 110);
+
+      // Rocky island & Lighthouse etched in middle
+      ctx.fillStyle = 'rgba(246, 248, 250, 0.85)';
+      ctx.strokeStyle = 'rgba(105, 114, 124, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.54, 415, 125, 62, 0, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(w * 0.51, 215, 32, 145);
+      ctx.strokeRect(w * 0.51, 215, 32, 145);
+
+      // 3 Hattifatteners silhouettes at bottom-right (Ref 5)
+      ctx.fillStyle = 'rgba(225, 228, 232, 0.95)';
+      [255, 328, 398].forEach((hx, i) => {
+        const hh = i === 1 ? 150 : 128;
+        ctx.beginPath();
+        ctx.roundRect(hx - 20, h - 42 - hh, 40, hh, 20);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Antique brass bottom-right corner ornament
+    ctx.fillStyle = '#6c5234';
     ctx.beginPath();
-    // Rounded Moomin silhouette
-    ctx.ellipse(w * 0.52, h * 0.69, 118, 155, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Snout
-    ctx.beginPath();
-    ctx.ellipse(w * 0.34, h * 0.45, 76, 52, -0.15, 0, Math.PI * 2);
-    ctx.fill();
-    // Ears
-    ctx.beginPath();
-    ctx.ellipse(w * 0.48, h * 0.32, 14, 34, -0.15, 0, Math.PI * 2);
-    ctx.ellipse(w * 0.58, h * 0.33, 14, 32, 0.15, 0, Math.PI * 2);
+    ctx.moveTo(w, h);
+    ctx.lineTo(w - 58, h);
+    ctx.lineTo(w, h - 58);
+    ctx.closePath();
     ctx.fill();
   });
 }
@@ -233,6 +357,285 @@ export function getInkwellPlaqueTexture(): THREE.CanvasTexture {
     ctx.fillText('VALLEY', w / 2, 92);
     ctx.font = 'bold 26px Georgia, serif';
     ctx.fillText('— PARK —', w / 2, 128);
+  });
+}
+
+/** Emma's Theatre Red Curtain Drape with Teal-Green Botanical Vine Print (Ref 6) */
+export function getEmmaTheatreDrapeTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    'emma-drape-floral',
+    512,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#d92d27';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle vertical fabric pleats
+      for (let x = 0; x < w; x += 24) {
+        ctx.fillStyle = x % 48 === 0 ? 'rgba(130, 14, 14, 0.16)' : 'rgba(255, 130, 110, 0.08)';
+        ctx.fillRect(x, 0, 12, h);
+      }
+
+      // Teal-green hand-painted botanical vines & leaves (Ref 6)
+      ctx.strokeStyle = '#1b7a62';
+      ctx.fillStyle = '#1b7a62';
+      ctx.lineWidth = 3.5;
+      for (let v = 0; v < 4; v++) {
+        const startX = 40 + v * 130;
+        ctx.beginPath();
+        ctx.moveTo(startX, 14);
+        ctx.bezierCurveTo(startX + 40, h * 0.38, startX - 30, h * 0.7, startX + 26, h - 16);
+        ctx.stroke();
+
+        for (let l = 0; l < 7; l++) {
+          const t = (l + 1) / 8;
+          const lx = startX + Math.sin(t * Math.PI * 2) * 26;
+          const ly = 18 + t * (h - 36);
+          ctx.beginPath();
+          ctx.ellipse(
+            lx + (l % 2 === 0 ? 12 : -12),
+            ly,
+            13,
+            5.5,
+            l % 2 === 0 ? 0.55 : -0.55,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+      }
+    },
+    [2, 1]
+  );
+}
+
+/** Emma's Theatre Painted Storybook Valley Stage Backdrop (Ref 6) */
+export function getEmmaStageBackdropTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('emma-stage-backdrop', 512, 256, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#c6d9e8');
+    sky.addColorStop(0.55, '#f2e0be');
+    sky.addColorStop(1, '#c8b38c');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Painted mountains
+    ctx.fillStyle = '#7e8da3';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.72);
+    ctx.lineTo(120, h * 0.28);
+    ctx.lineTo(240, h * 0.58);
+    ctx.lineTo(350, h * 0.22);
+    ctx.lineTo(w, h * 0.65);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm autumn/storybook hills & valley trees
+    ctx.fillStyle = '#9aa876';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.25, h * 0.85, 220, 68, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.78, h * 0.86, 200, 74, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny Moominhouse silhouette in valley center
+    ctx.fillStyle = '#4a6e9b';
+    ctx.fillRect(w * 0.48, h * 0.55, 24, 52);
+    ctx.fillStyle = '#c4523f';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.47, h * 0.55);
+    ctx.lineTo(w * 0.504, h * 0.42);
+    ctx.lineTo(w * 0.538, h * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+
+/** Kokemus Modernist Patchwork Grey-Taupe Vertical Panel Facade (Ref 7) */
+export function getKokemusFacadeTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    'kokemus-facade-v1',
+    512,
+    256,
+    (ctx, w, h) => {
+      const palette = ['#8e8b8d', '#a6a19e', '#747277', '#b7b0aa', '#68676e', '#999597'];
+      const cols = 16;
+      const rows = 4;
+      const cw = w / cols;
+      const rh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = palette[(r * 5 + c * 3 + ((r * c) % 4)) % palette.length];
+          ctx.fillRect(c * cw, r * rh, cw + 0.5, rh + 0.5);
+        }
+      }
+      ctx.strokeStyle = 'rgba(245, 242, 236, 0.16)';
+      ctx.lineWidth = 1;
+      for (let c = 1; c < cols; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * cw, 0);
+        ctx.lineTo(c * cw, h);
+        ctx.stroke();
+      }
+    },
+    [2, 1]
+  );
+}
+
+/** Moominhouse Bright Sky-Azure Vertical Wood Plank Siding (Ref 8) */
+export function getMoominhousePlankTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    'moominhouse-blue-planks',
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#2d89c8';
+      ctx.fillRect(0, 0, w, h);
+      const planks = 16;
+      const pw = w / planks;
+      for (let i = 0; i < planks; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(12,48,84,0.06)';
+        ctx.fillRect(i * pw, 0, pw, h);
+        ctx.strokeStyle = 'rgba(16, 56, 94, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(i * pw, 0);
+        ctx.lineTo(i * pw, h);
+        ctx.stroke();
+      }
+    },
+    [4, 2]
+  );
+}
+
+/** Flowing Stream Water Texture for Moominhouse Front Bridge (Ref 9) */
+export function getFlowingStreamTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    'moomin-stream-water',
+    256,
+    256,
+    (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#4c8fa6');
+      grad.addColorStop(0.5, '#6cb0c2');
+      grad.addColorStop(1, '#4c8fa6');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Gentle flowing ripple streaks
+      ctx.strokeStyle = 'rgba(235, 250, 255, 0.45)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 24; i++) {
+        const x = (i * 37) % w;
+        const y = (i * 23) % h;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 22, y - 5, x + 46, y + 2);
+        ctx.stroke();
+      }
+    },
+    [5, 1]
+  );
+}
+
+/** Lighthouse Interior Moominmamma Hand-Painted Blue Roses & Furniture Mural (Ref 12) */
+export function getLighthouseMuralTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('lighthouse-mural-v1', 512, 384, (ctx, w, h) => {
+    // Warm aged off-white stucco plaster
+    ctx.fillStyle = '#ece9e0';
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft plaster shading
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.65);
+    grad.addColorStop(0, 'rgba(255, 253, 246, 0.3)');
+    grad.addColorStop(1, 'rgba(165, 158, 145, 0.28)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Hand-drawn chair & table with blue lamp on the left-center (Ref 12)
+    ctx.strokeStyle = '#5c4b3a';
+    ctx.lineWidth = 3;
+    // Small oval-back chair
+    ctx.beginPath();
+    ctx.ellipse(175, 225, 18, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(158, 247, 34, 14);
+    ctx.beginPath();
+    ctx.moveTo(162, 261);
+    ctx.lineTo(158, 290);
+    ctx.moveTo(188, 261);
+    ctx.lineTo(192, 290);
+    ctx.stroke();
+
+    // Small side table + blue lamp
+    ctx.strokeRect(218, 215, 42, 10);
+    ctx.beginPath();
+    ctx.moveTo(239, 225);
+    ctx.lineTo(239, 268);
+    ctx.moveTo(222, 268);
+    ctx.lineTo(256, 268);
+    ctx.stroke();
+    ctx.fillStyle = '#7bb0d6';
+    ctx.strokeStyle = '#2d5c88';
+    ctx.beginPath();
+    ctx.moveTo(224, 198);
+    ctx.lineTo(239, 174);
+    ctx.lineTo(254, 198);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(239, 198);
+    ctx.lineTo(239, 215);
+    ctx.stroke();
+
+    // Iconic Moominmamma Blue Roses & Green Leaves (right-center, Ref 12)
+    const roses: Array<[number, number, number]> = [
+      [340, 175, 24],
+      [338, 228, 21],
+      [368, 250, 18],
+    ];
+    // Leaves first
+    ctx.fillStyle = '#2c8a57';
+    ctx.strokeStyle = '#1b5937';
+    ctx.lineWidth = 2;
+    const leaves: Array<[number, number, number]> = [
+      [304, 168, -0.5],
+      [310, 215, -0.3],
+      [368, 192, 0.5],
+      [345, 276, 0.8],
+      [316, 254, -0.7],
+    ];
+    leaves.forEach(([lx, ly, rot]) => {
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Layered blue rose petals
+    roses.forEach(([rx, ry, r]) => {
+      ctx.fillStyle = '#2b78c2';
+      ctx.strokeStyle = '#16467a';
+      ctx.lineWidth = 2;
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(rx + Math.cos(a) * r * 0.48, ry + Math.sin(a) * r * 0.48, r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#4e9ae0';
+      ctx.beginPath();
+      ctx.arc(rx, ry, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
   });
 }
 

@@ -1,14 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
+  BookOpen,
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
+  ExternalLink,
   Flower2,
   Footprints,
+  Info,
   MapPin,
   MousePointerClick,
   Sparkles,
@@ -348,70 +353,14 @@ export function StoryModals() {
         </div>
       )}
 
-      {/* 4. Landmark Storybook Detail Modal */}
+      {/* 4. Landmark Storybook & Travel Guide Modal */}
       {activeLandmark && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setActiveLandmark(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <article className="story-modal" onClick={(e) => e.stopPropagation()}>
-            <div
-              className="story-modal-banner"
-              style={{ background: activeLandmark.accentColor }}
-            >
-              <span className="story-area-pill">{activeLandmark.area}</span>
-              <button
-                type="button"
-                className="icon-close-btn light"
-                onClick={() => setActiveLandmark(null)}
-                aria-label="關閉景點卡片"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="story-modal-body">
-              <div className="story-heading-row">
-                <div>
-                  <h2 className="modal-title">{activeLandmark.nameZh}</h2>
-                  <p className="modal-subtitle">{activeLandmark.nameEn}</p>
-                </div>
-                {visitedLandmarks.includes(activeLandmark.id) && (
-                  <span className="visited-stamp">
-                    <CheckCircle2 size={14} /> 已造訪
-                  </span>
-                )}
-              </div>
-
-              <p className="story-lead">{activeLandmark.shortDesc}</p>
-              <p className="story-paragraph">{activeLandmark.story}</p>
-
-              <div className="story-highlight-box">
-                <Compass size={16} />
-                <span>{activeLandmark.highlight}</span>
-              </div>
-
-              <div className="story-modal-actions">
-                <button
-                  type="button"
-                  className="secondary-storybook-btn"
-                  onClick={() => handleTeleportToLandmark(activeLandmark)}
-                >
-                  <MapPin size={15} />
-                  <span>走到此景點前方</span>
-                </button>
-                <button
-                  type="button"
-                  className="primary-storybook-btn"
-                  onClick={() => setActiveLandmark(null)}
-                >
-                  繼續漫步
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
+        <LandmarkStoryGuideModal
+          landmark={activeLandmark}
+          visited={visitedLandmarks.includes(activeLandmark.id)}
+          onClose={() => setActiveLandmark(null)}
+          onTeleport={() => handleTeleportToLandmark(activeLandmark)}
+        />
       )}
 
       {/* 5. Hardcover Book Exploration Journal Modal (Landmarks + Pressed Flowers + Badge) */}
@@ -461,5 +410,212 @@ export function StoryModals() {
         </div>
       )}
     </>
+  );
+}
+
+function LandmarkStoryGuideModal({
+  landmark,
+  visited,
+  onClose,
+  onTeleport,
+}: {
+  landmark: Landmark;
+  visited: boolean;
+  onClose: () => void;
+  onTeleport: () => void;
+}) {
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const photos = landmark.photos ?? [];
+  const guide = landmark.travelGuide;
+
+  useEffect(() => {
+    setPhotoIdx(0);
+  }, [landmark.id]);
+
+  const currentPhoto = photos[photoIdx] ?? null;
+
+  return (
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <article
+        className="story-modal story-modal-rich"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="story-modal-banner"
+          style={{ background: landmark.accentColor }}
+        >
+          <span className="story-area-pill">{landmark.area}</span>
+          <button
+            type="button"
+            className="icon-close-btn light"
+            onClick={onClose}
+            aria-label="關閉景點導覽"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="story-modal-scroll">
+          <div className="story-modal-body">
+            <div className="story-heading-row">
+              <div>
+                <h2 className="modal-title">{landmark.nameZh}</h2>
+                <p className="modal-subtitle">{landmark.nameEn}</p>
+              </div>
+              {visited && (
+                <span className="visited-stamp">
+                  <CheckCircle2 size={14} /> 已造訪
+                </span>
+              )}
+            </div>
+
+            {/* Real-World Park Photo Gallery */}
+            {currentPhoto && (
+              <div className="story-photo-gallery">
+                <div className="story-photo-stage">
+                  <img
+                    src={currentPhoto.src}
+                    alt={currentPhoto.caption}
+                    className="story-photo-main"
+                  />
+                  <span className="story-photo-badge">園區實景照片</span>
+                  {photos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="story-photo-nav prev"
+                        onClick={() =>
+                          setPhotoIdx((i) => (i - 1 + photos.length) % photos.length)
+                        }
+                        aria-label="上一張照片"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="story-photo-nav next"
+                        onClick={() => setPhotoIdx((i) => (i + 1) % photos.length)}
+                        aria-label="下一張照片"
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                      <span className="story-photo-counter">
+                        {photoIdx + 1} / {photos.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <p className="story-photo-caption">{currentPhoto.caption}</p>
+                {photos.length > 1 && (
+                  <div className="story-photo-thumbs">
+                    {photos.map((ph, idx) => (
+                      <button
+                        key={ph.src}
+                        type="button"
+                        className={`story-photo-thumb ${
+                          idx === photoIdx ? 'is-active' : ''
+                        }`}
+                        onClick={() => setPhotoIdx(idx)}
+                        aria-label={`查看第 ${idx + 1} 張照片`}
+                      >
+                        <img src={ph.src} alt={ph.caption} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <p className="story-lead">{landmark.shortDesc}</p>
+            <p className="story-paragraph">{landmark.story}</p>
+
+            {guide && (
+              <div className="story-guide-sections">
+                <section className="story-guide-card">
+                  <h3 className="story-guide-heading">
+                    <BookOpen size={15} />
+                    <span>原著故事與建築背景</span>
+                  </h3>
+                  <p className="story-guide-text">{guide.originStory}</p>
+                </section>
+
+                {guide.highlights.length > 0 && (
+                  <section className="story-guide-card">
+                    <h3 className="story-guide-heading">
+                      <Sparkles size={15} />
+                      <span>必看亮點與設施導覽</span>
+                    </h3>
+                    <ul className="story-guide-list">
+                      {guide.highlights.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {guide.visitorTips.length > 0 && (
+                  <section className="story-guide-card is-tips">
+                    <h3 className="story-guide-heading">
+                      <Info size={15} />
+                      <span>旅遊實用資訊（行前／園內攻略）</span>
+                    </h3>
+                    <ul className="story-guide-list">
+                      {guide.visitorTips.map((tip, idx) => (
+                        <li key={idx}>{tip}</li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {guide.officialLinks && guide.officialLinks.length > 0 && (
+                  <div className="story-official-links">
+                    {guide.officialLinks.map((link) => (
+                      <a
+                        key={link.url}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="story-official-link"
+                      >
+                        <ExternalLink size={13} />
+                        <span>{link.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="story-highlight-box">
+              <Compass size={16} />
+              <span>{landmark.highlight}</span>
+            </div>
+
+            <div className="story-modal-actions">
+              <button
+                type="button"
+                className="secondary-storybook-btn"
+                onClick={onTeleport}
+              >
+                <MapPin size={15} />
+                <span>走到此景點前方</span>
+              </button>
+              <button
+                type="button"
+                className="primary-storybook-btn"
+                onClick={onClose}
+              >
+                繼續漫步
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
   );
 }

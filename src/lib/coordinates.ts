@@ -1,3 +1,15 @@
+export interface LandmarkPhoto {
+  src: string;
+  caption: string;
+}
+
+export interface LandmarkTravelGuide {
+  originStory: string;
+  highlights: string[];
+  visitorTips: string[];
+  officialLinks?: Array<{ label: string; url: string }>;
+}
+
 export interface Landmark {
   id: string;
   nameZh: string;
@@ -17,6 +29,10 @@ export interface Landmark {
   shortDesc: string;
   story: string;
   highlight: string;
+  /** Real-world park photos for pre-trip / in-park reference */
+  photos?: LandmarkPhoto[];
+  /** Rich travel guide details sourced from official Moominvalley Park site */
+  travelGuide?: LandmarkTravelGuide;
   /** Recommended spawn offset when teleporting to this landmark */
   spawnOffset: [number, number];
 }
@@ -65,18 +81,58 @@ function createLandmark(base: Omit<Landmark, 'x' | 'z'>): Landmark {
 export const LANDMARKS: Landmark[] = [
   createLandmark({
     id: 'park-entrance',
-    nameZh: '嚕嚕米谷書本大門',
-    nameEn: 'Moominvalley Park Entrance',
+    nameZh: '迎賓海灣・書本迎賓大門',
+    nameEn: 'Welcome Cove & Welcome Gate',
     area: 'Welcome Cove',
     mapU: 0.485,
     mapV: 0.725,
     triggerRadius: 12,
     collisionRadius: 0, // Walk right through the 4 giant storybook frames!
     accentColor: '#4b7367',
-    shortDesc: '穿過四座巨型立體繪本拱門與墨水瓶紀念碑，踏入北歐童話世界。',
+    shortDesc: '穿過四座巨型立體繪本大門與藍色墨水瓶紀念碑，正式踏入嚕嚕米小說世界。',
     story:
-      '矗立在入口迎賓大道上的四座巨型精裝繪本大門，封面刻畫著嚕嚕米與夥伴們的剪影，一旁還有經典的藍色墨水瓶歡迎造景，穿過書頁即可正式進入嚕嚕米谷。',
-    highlight: '可以直接從書本剪影門洞穿行而過！往北步行即可看到湖畔沐浴小屋。',
+      '許多人認識嚕嚕米是從動畫或角色周邊開始，但其實原著是一系列經典北歐奇幻小說。迎賓海灣（Welcome Cove）是旅途的起點與回味回憶的地方，入口處佇立著四座以原著小說封面為靈感的巨型精裝書本大門，搭配右前方經典的藍色墨水瓶造景，帶領旅人一步步走進嚕嚕米谷的故事中。',
+    highlight: '可以直接從四本書的角色剪影門洞依序穿行！每一本書都對應不同的經典角色組合。',
+    photos: [
+      {
+        src: '/images/landmarks/welcome-inkwell.jpg',
+        caption: '入口右前方：藍色墨水瓶「MOOMIN VALLEY PARK」與花環拱門（嚕嚕米與小不點）',
+      },
+      {
+        src: '/images/landmarks/welcome-book-1.jpg',
+        caption: '第一本書（湖水綠）：嚕嚕米與可兒（Mumintrollet & Snorkfröken）',
+      },
+      {
+        src: '/images/landmarks/welcome-book-2.jpg',
+        caption: '第二本書（暖米色）：史力奇與小不點（Snusmumriken & Lilla My）',
+      },
+      {
+        src: '/images/landmarks/welcome-book-3.jpg',
+        caption: '第三本書（煙燻粉）：嚕嚕米媽媽與托夫斯拉・畢夫斯拉（Muminmamman & Tofslan・Vifslan）',
+      },
+      {
+        src: '/images/landmarks/welcome-book-4.jpg',
+        caption: '第四本書（銀灰色）：嚕嚕米爸爸與溜溜們（Muminpappan & Hattifnattar）',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '四座立體書本由前至後分別描繪了「嚕嚕米與可兒」、「撐傘的小不點與史力奇剪影」、「拎著手提包的嚕嚕米媽媽與雙胞胎精靈」、「戴著高帽的嚕嚕米爸爸與燈塔島上的溜溜們」，象徵翻開朵貝・楊笙筆下的故事篇章。',
+      highlights: [
+        '入口右前方的「藍色墨水瓶」與花環拱門是最具人氣的必拍打卡點，不同季節會換上季節花飾。',
+        '鄰近設施包含服務中心（Information，提供嬰兒車與輪椅租借及失物招領）、Lettula Lounge 湖畔鬆餅咖啡廳，以及 Beginning Store 入口選物店。',
+        '四季風景變化鮮明：春櫻、夏綠、秋楓與冬雪各有不同的繪本氛圍。',
+      ],
+      visitorTips: [
+        '園區一日券（One-Day Pass）預售票較現場購票優惠（成人預售 ¥3,900／現場 ¥4,300；4 歲至高中生預售 ¥1,000／現場 ¥1,300），現場售票至閉園前 1 小時止。',
+        '建議入園時先在 Beginning Store 挑選頭箍或應援小物，離園時再順道補齊伴手禮。',
+        '書本大門地板設有官方推薦拍照點標記，站在標記上最容易拍出「人站在角色剪影中」的構圖！',
+      ],
+      officialLinks: [
+        { label: '官網：Welcome Cove 區域介紹', url: 'https://metsa-hanno.com/en/place/33410/' },
+        { label: '官網：Welcome Gate 書本大門', url: 'https://metsa-hanno.com/en/place/242/' },
+      ],
+    },
     spawnOffset: [0, 12],
   }),
   createLandmark({
@@ -91,8 +147,31 @@ export const LANDMARKS: Landmark[] = [
     accentColor: '#a36e4b',
     shortDesc: '延伸入宮澤湖面的木棧橋與八角形淡黃尖頂沐浴小屋。',
     story:
-      '嚕嚕米爸爸親手搭建在湖面木樁上的八角形沐浴小屋，有著圓弧魚鱗瓦尖頂與金色塔尖、掛著救生圈的木欄杆露台，是園區內最詩意的湖畔秘境。',
-    highlight: '可以沿著木棧道一直走到八角木平台上近距離欣賞小屋與湖景！',
+      '這座架設在湖面木樁上的八角形沐浴小屋，是嚕嚕米爸爸親手搭建的作品。夏天時，嚕嚕米一家會在這裡游泳、釣魚與吹風休憩；到了寒冷的冬天，這裡則搖身一變，成為另一位居民「杜娣琪（Tootikki）」過冬的家。',
+    highlight: '沿著木棧橋一路走到八角木平台上，可以近距離從多格玻璃窗往屋內窺探故事小細節！',
+    photos: [
+      {
+        src: '/images/landmarks/bathing-hut.jpg',
+        caption: '沐浴小屋實景：魚鱗紅瓦尖頂、八角淡黃木屋、掛牌木門與附安全網的湖面棧橋',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '在原著《嚕嚕米谷的冬天》中，提早從冬眠中醒來的嚕嚕米，正是在這座沐浴小屋裡遇見了居住於此的杜娣琪與隱形老鼠們，展開了一段認識冬天的奇妙旅程。',
+      highlights: [
+        '招牌「凹弧魚鱗瓦尖頂＋金色球形塔尖」造型，搭配溫暖鵝黃色八角木牆與多格細框長窗。',
+        '靠近木門可看見門上掛著復古手寫木牌，透過左右兩側玻璃窗往裡看，能發現屋內充滿故事彩蛋。',
+        '八角露台外圍掛著橘白相間的救生圈，是宮澤湖畔最詩意的取景角度之一。',
+      ],
+      visitorTips: [
+        '位在嚕嚕米谷區湖畔入口側，從書本大門往前步行不久即可抵達，非常適合當作入園後第一個湖景拍照點。',
+        '小屋內部不開放進入，僅供在八角木平台繞行並從窗外欣賞內部陳設。',
+        '晴天午後陽光灑在鵝黃木牆與湖面上時光線最柔和，傍晚與夜晚點燈也別有韻味。',
+      ],
+      officialLinks: [
+        { label: '官網：Bathing Hut 沐浴小屋', url: 'https://metsa-hanno.com/en/place/337/' },
+      ],
+    },
     spawnOffset: [-11, 2],
   }),
   createLandmark({
@@ -105,10 +184,33 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 11,
     collisionRadius: 5.2,
     accentColor: '#c25445',
-    shortDesc: '紅白條紋帷幕的露天舞台，不時傳出歡快的音樂聲。',
+    shortDesc: '2026 年改裝為全天候大型鮮紅帳篷劇院，全天輪番上演嚕嚕米歌舞與故事秀。',
     story:
-      '以劇院管理員艾瑪命名的可愛舞台，每天上演嚕嚕米、小不點與史力奇的溫馨故事與歌劇演出，充滿笑聲與掌聲。',
-    highlight: '舞台前方設有露天木椅，是散步途中歇腳的好地方。',
+      '靈感源自原著《仲夏夜狂想曲》中，因大洪水漂流進嚕嚕米谷、由劇院管理員「艾瑪（Emma）」看守的水上劇院。劇院於 2026 年 3 月全新翻修為全天候大型鮮紅帳篷場館（高約 10 公尺、寬約 30 公尺、約 300 個座位），無論晴雨都能盡情欣賞嚕嚕米與朋友們的歌舞演出與見面互動！',
+    highlight: '鮮紅帳篷帷幕上繪有藍綠色植物藤蔓圖騰，頂端還矗立著精緻的鐵藝圓形徽章。',
+    photos: [
+      {
+        src: '/images/landmarks/emmas-theatre.jpg',
+        caption: '艾瑪劇院實景：鮮紅多邊形全天候帳篷、綠葉彩繪帷幕、紅旗幟與木質長椅觀眾席',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '原著故事裡，嚕嚕米一家在大洪水時意外住進了一棟漂浮的劇院，並遇見個性率直的劇院老奶奶艾瑪，在她的指導下排演了嚕嚕米爸爸寫的戲劇。園區以這段故事打造出充滿戲劇魅力的舞台。',
+      highlights: [
+        '每日輪番上演四大主題節目：季節限定故事秀（如冬季聖誕短劇）、《Dance-time with Friends》互動唱跳、《Tell Me! Moomin》親子趣味問答，以及《Gyugyu Happy!》角色近距離見面會。',
+        '全天候帳篷面積達 600㎡，約 300 席自由入座長椅，屋頂採氟素塗層膜材遮陽擋雨。',
+        '舞台背景以繪本筆觸描繪嚕嚕米谷山巒風光，搭配經典原創配樂演出。',
+      ],
+      visitorTips: [
+        '全區皆為自由席（Unreserved），不可只放行李佔位，建議開演前 15–20 分鐘到場選好視野。',
+        '演出中禁止使用閃光燈、腳架與自拍棒；攜帶寵物（輔助犬除外）可在專屬寵物觀賞區一同觀劇。',
+        '出發前建議先在官網確認當月最新演出時刻表（雷雨或極端高溫時可能調整或取消）。',
+      ],
+      officialLinks: [
+        { label: '官網：Emma\'s Theatre 演出與節目表', url: 'https://metsa-hanno.com/en/place/237/' },
+      ],
+    },
     spawnOffset: [0, 9],
   }),
   createLandmark({
@@ -121,10 +223,34 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 13,
     collisionRadius: 6.5,
     accentColor: '#7c6a8d',
-    shortDesc: '三層樓的北歐風格展館，藏著高達 8 公尺的嚕嚕米谷模型。',
+    shortDesc: '三層樓北歐現代建築，集結常設展、特展、巨型嚕嚕米谷模型、餐廳與最大旗艦商店。',
     story:
-      '「Kokemus」在芬蘭語中代表「體驗」。館內重現了原著繪本的經典場景、互動光影與北歐主題咖啡廳，讓人流連忘返。',
-    highlight: '建築屋頂種滿了北歐綠植，與周圍森林融為一體。',
+      '「Kokemus」在芬蘭語中意為「體驗」。這棟三層樓的北歐風格展館以灰褐幾何拼塊外牆搭配層層垂墜綠意，館內帶領旅人重溫原著作者朵貝・楊笙（Tove Jansson）的創作人生與嚕嚕米故事世界，並結合餐廳、圖書咖啡廳、兒童遊戲空間與園區規模最大的旗艦紀念品店。',
+    highlight: '展館前方草地上有白色的「KOKEMUS」雕塑長椅，上面站著手拿紅玫瑰的嚕嚕米雕像！',
+    photos: [
+      {
+        src: '/images/landmarks/kokemus.jpg',
+        caption: 'KOKEMUS 實景：三層灰褐拼塊立面、垂墜常春藤陽台、戶外遮陽露台與門前持玫瑰的嚕嚕米雕塑',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '館內除了重現朵貝・楊笙的生平與原畫魅力外，2 樓特展《嚕嚕米谷的幸福生活形態（Moominvalley\'s Forms of Happy Living）》更精心還原了連實際嚕嚕米之家都無法進入的「嚕嚕米爸爸的書房」與「小不點的房間」！',
+      highlights: [
+        '【3F → 2F 展覽空間】貫穿樓層的高達 8 公尺巨型「嚕嚕米谷立體微縮模型」、作者常設展與 2F 特展（可拍出化身小不點比例的趣味照片，並欣賞貝殼門牌與手寫解說等手作細節）。',
+        '【1F 餐飲與最大商店】Main Shop Moominvalley（園區商品最齊全、面積最大的紀念品店）與 Restaurant Moominvalley 北歐主題餐廳。',
+        '【親子與休憩】設有 Library Cafe 繪本圖書咖啡廳、BorneLund 監修的室內兒童遊戲區，以及週末草地繪本朗讀活動。',
+      ],
+      visitorTips: [
+        '建議從 3 樓一路往下參觀至 2 樓特展與 1 樓商店，動線最順暢且不遺漏細節。',
+        '全室內空調空間，非常適合作為雨天備案或中午炎熱時段用餐與深度逛展的據點。',
+        '別忘了在館外草坪上的「KOKEMUS 白色雕塑與手拿紅玫瑰的嚕嚕米」合影留念！',
+      ],
+      officialLinks: [
+        { label: '官網：Kokemus 區域總覽', url: 'https://metsa-hanno.com/en/place/33412/' },
+        { label: '官網：Kokemus 2F 幸福生活特展', url: 'https://metsa-hanno.com/en/place/37105/' },
+      ],
+    },
     spawnOffset: [10, 4],
   }),
   createLandmark({
@@ -137,10 +263,38 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 12,
     collisionRadius: 4.8,
     accentColor: '#4a638f',
-    shortDesc: '經典靛藍高塔搭配魚鱗紅瓦尖頂，全園區最夢幻的地標。',
+    shortDesc: '嚕嚕米爸爸親手設計建造的湛藍圓塔木屋，屋前有圓木拱橋與潺潺小溪相映。',
     story:
-      '嚕嚕米一家溫暖的家！圓柱形的藍色木屋總是不鎖門，隨時歡迎旅人前來品嚐嚕嚕米媽媽烤的鬆餅與果醬。',
-    highlight: '周圍開滿了紅橘黃藍的朵貝・楊笙風格鬱金香花海。',
+      '嚕嚕米谷公園最具代表性的地標「嚕嚕米之家」，依照原著作者朵貝・楊笙遺留的藍圖與手工模型忠實重現。這棟湛藍圓柱形木屋共有地下室與地上三層加閣樓，屋內藏著許多重現故事場景的巧妙機關，屋前則有跨過小溪的圓木拱橋與繽紛花圃。',
+    highlight: '每日 09:00–17:00 整點在屋前廣場舉辦角色見面會！走過前方的圓木小橋即可正對嚕嚕米之家全景。',
+    photos: [
+      {
+        src: '/images/landmarks/moominhouse.jpg',
+        caption: '嚕嚕米之家實景：湛藍直條木牆、白色尖頂門廊、側門陽台、老虎窗與魚鱗紅瓦圓錐屋頂',
+      },
+      {
+        src: '/images/landmarks/moominhouse-bridge.jpg',
+        caption: '屋前圓木拱橋與流水小溪：木造欄杆小橋、溪畔路標郵筒與遠方的嚕嚕米之家全景',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '原著中嚕嚕米爸爸親手畫下藍圖並建造了這棟圓筒形的藍色房子，外型靈感來自芬蘭傳統的圓柱形瓷磚暖爐。嚕嚕米之家的大門永遠為朋友敞開，充滿果醬香氣與家的溫暖。',
+      highlights: [
+        '【B1 地下室】嚕嚕米媽媽收藏果醬與物資的儲藏室。',
+        '【1F 廚房與餐廳】溫馨的餐桌與廚房，感受嚕嚕米一家日常聚餐的氣息。',
+        '【2F 客廳與爸媽房間】充滿復古北歐家具的起居室與嚕嚕米爸爸・媽媽臥室。',
+        '【3F 嚕嚕米、小不點與客房】各具角色個性的臥室，屋頂閣樓則是嚕嚕米爸爸寫回憶錄的書房。',
+      ],
+      visitorTips: [
+        '屋內為狹窄階梯動線，無法使用輪椅進入；學齡前兒童需由國中生以上陪同。有心臟疾病、血壓異常、暈眩或密閉恐懼者請斟酌入場，且寵物不可入內。',
+        '熱門時段可能提前截止排隊入場，建議入園後提早參觀或善用人潮較少的離峰時段。',
+        '站在屋前「圓木拱橋」前方往房子拍，可一次將流水小溪、木橋、路標與湛藍嚕嚕米之家完美同框！',
+      ],
+      officialLinks: [
+        { label: '官網：Moominhouse 嚕嚕米之家', url: 'https://metsa-hanno.com/en/place/324/' },
+      ],
+    },
     spawnOffset: [9, 6],
   }),
   createLandmark({
@@ -161,7 +315,7 @@ export const LANDMARKS: Landmark[] = [
   }),
   createLandmark({
     id: 'hobgoblin-zipline',
-    nameZh: '飛行鬼滑索平台',
+    nameZh: '飛行鬼滑索冒險',
     nameEn: "Hobgoblin's Zipline",
     area: 'Lonely Mountain',
     mapU: 0.390,
@@ -169,27 +323,105 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 11,
     collisionRadius: 3.4,
     accentColor: '#5b8473',
-    shortDesc: '橫越宮澤湖面的高空滑索起點，俯瞰整座湖畔美景。',
+    shortDesc: '乘風橫越宮澤湖面的高空滑索，化身騎乘黑豹尋找王者紅寶石的冒險者！',
     story:
-      '以追尋王者紅寶石的飛行鬼為靈感，從山丘高台一路滑向湖泊對岸，感受乘風飛翔的暢快視角。',
-    highlight: '抬頭就能看見橫跨湖面的鋼索一路延伸至入口附近。',
+      '以原著小說《快樂的嚕嚕米一家》中，擁有神秘力量、耗時 300 年尋找世界最大「王者紅寶石」的飛行鬼（Hobgoblin）為主題。跟隨飛行鬼的弟子登上孤獨山山頂，彷彿騎乘著在空中奔馳的黑豹，鼓起勇氣一口氣滑越壯闊的宮澤湖面！',
+    highlight: '抬頭就能看見橫跨宮澤湖的雙條滑索鋼纜，季節限定期間還會推出「雙人同時滑行」特別活動。',
+    travelGuide: {
+      originStory:
+        '飛行鬼戴著高高的黑帽、披著斗篷，總是騎著會飛的黑豹穿梭在宇宙與山谷之間，只為尋找閃耀紅光的「王者紅寶石」。這座滑索讓旅人親身體驗他御風而行的暢快視角。',
+      highlights: [
+        '費用：¥3,000（含稅、專業導覽員帶領與體驗證明書；需另購入園一日券）。',
+        '單次 1 人滑行（冬季等限定期間會舉辦「Pair Zipline 雙人並肩同時出發」活動）。',
+        '橫跨自然森林與宮澤湖面，可從空中 360 度飽覽嚕嚕米谷與湖光山色。',
+      ],
+      visitorTips: [
+        '安全參加條件（須全部符合）：① 小學三年級以上 ② 身高 120cm 以上未滿 190cm、體重 30kg 以上未滿 100kg ③ 能自行穿脫安全吊帶 ④ 可簽署同意書（未滿 18 歲須監護人親筆簽名）。',
+        '請務必穿著好走的包鞋（禁止涼鞋、高跟鞋或易脫落鞋款）；孕婦、飲酒者及輪椅使用者恕無法參加。',
+        '並非每日運行（多為週末、假日或特定營運日，每日約 3–10 梯次），建議行前先至官網確認營運日曆並下載填寫同意書，當日現場購票。',
+      ],
+      officialLinks: [
+        { label: '官網：Hobgoblin\'s Zipline 票價與營運日曆', url: 'https://metsa-hanno.com/en/place/301/' },
+      ],
+    },
     spawnOffset: [-6, 5],
   }),
   createLandmark({
     id: 'observatory',
-    nameZh: '孤獨山天文台與樹屋',
-    nameEn: "Observatory & Hemulen's Playground",
+    nameZh: '孤獨山天文台',
+    nameEn: 'Observatory',
     area: 'Lonely Mountain',
-    mapU: 0.255,
-    mapV: 0.295,
-    triggerRadius: 12,
-    collisionRadius: 5.2,
+    mapU: 0.235,
+    mapV: 0.275,
+    triggerRadius: 11,
+    collisionRadius: 4.5,
     accentColor: '#5b8266',
-    shortDesc: '隱身於林間高地的圓頂天文台與赫木倫的冒險樹屋。',
+    shortDesc: '矗立在孤獨山岩峰上的圓頂天文台，山坡上還有嚕嚕米一行人的攀登剪影。',
     story:
-      '沿著孤獨山的蜿蜒林蔭小徑往上走，會遇見觀星圓頂天文台與赫木倫的木造遊樂樹屋，是遠眺湖光山色的秘密高點。',
-    highlight: '周圍環繞著柔和色調的繪本森林與遠方銀白山稜。',
-    spawnOffset: [7, 8],
+      '重現原著小說《彗星來臨》中的孤獨山天文台。當嚕嚕米與史尼夫得知彗星可能撞上地球時，兩人踏上了前往孤獨山頂天文台查明真相的冒險旅程，也正是在這趟旅途中，嚕嚕米第一次遇見了摯友史力奇。',
+    highlight: '仔細看天文台下方的岩石山坡，會發現嚕嚕米、史尼夫與史力奇正在努力爬山的黑色剪影！',
+    photos: [
+      {
+        src: '/images/landmarks/observatory.jpg',
+        caption: '孤獨山天文台實景：灰岩山峰、淡綠圓頂塔樓與沿著岩壁攀登的三位主角剪影',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '在《彗星來臨》裡，天文台的教授們透過巨大的望遠鏡計算出彗星逼近的軌跡，讓這座高聳在岩山上的天文台成為嚕嚕米系列裡象徵「未知冒險與友情起點」的重要場景。',
+      highlights: [
+        '灰白色嶙峋岩石山丘上矗立著淡灰綠色圓柱塔樓與肋骨狀圓頂，頂端點綴著綠色觀星飾頂。',
+        '岩壁側邊設有嚕嚕米、史尼夫與史力奇三人結伴登山的黑色剪影裝置，是極受書迷喜愛的隱藏彩蛋。',
+        '位處孤獨山（Lonely Mountain）森林林蔭深處，充滿靜謐的探索氛圍。',
+      ],
+      visitorTips: [
+        '位於孤獨山區高處步道旁，鄰近赫木倫遊樂場，建議由下往上散步時一併探訪。',
+        '從低角度仰拍，可以同時捕捉天文台圓頂、藍天樹影與山坡上的角色攀登剪影！',
+      ],
+      officialLinks: [
+        { label: '官網：Observatory 孤獨山天文台', url: 'https://metsa-hanno.com/en/place/33888/' },
+      ],
+    },
+    spawnOffset: [6, 7],
+  }),
+  createLandmark({
+    id: 'hemulens-playground',
+    nameZh: '赫木倫遊樂場',
+    nameEn: "Hemulen's Playground",
+    area: 'Lonely Mountain',
+    mapU: 0.305,
+    mapV: 0.315,
+    triggerRadius: 12,
+    collisionRadius: 5.5,
+    accentColor: '#966b47',
+    shortDesc: '以天然原木與森林大樹打造的三層奇幻樹屋遊樂場，結合旋轉滑梯與森林野餐區。',
+    story:
+      '源自原著《嚕嚕米谷的朋友們》中《喜歡安靜的赫木倫》故事——曾在遊樂園工作的赫木倫，在遊樂園歇業後親手打造了一座屬於自己的靜謐森林遊樂場。園區以此為題，在孤獨山林間建起多層原木樹屋、吊橋與溜滑梯，讓孩子盡情放電、大人悠閒享受森林浴。',
+    highlight: '三層原木樹屋環繞著高聳松樹搭建，附有旋轉溜滑梯、紅管溜滑梯、樹下吊床與蘑菇黑板！',
+    photos: [
+      {
+        src: '/images/landmarks/hemulens-playground.jpg',
+        caption: '赫木倫遊樂場實景：天然原木枝幹欄杆、三層樹屋、尖頂木柱、旋轉滑梯與管狀溜滑梯',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '原本在遊樂園剪票的赫木倫最討厭吵雜，退休後卻在被遺棄的公園裡親手修起遊具與樹屋，默默成了孩子們最愛的秘密樂園——這座遊樂場正是為了傳達那份既童趣又寧靜的森林時光。',
+      highlights: [
+        '【吊橋與三層主樹屋】全天然原木搭建，搭配不規則枝幹護欄、精靈尖帽造型木柱與旋轉／管狀雙滑梯。',
+        '【蘑菇黑板（Mushroom Blackboard）】可自由塗鴉繪畫，也能當成小小表演舞台。',
+        '【森林野餐區】可鋪設野餐墊休憩用餐（須食用於梅薩村或嚕嚕米谷公園內購買之餐點）。',
+      ],
+      visitorTips: [
+        '遊具適用年齡：3 歲至小學生（主樹屋內部的「管狀溜滑梯 Tube Slide」限 6 歲至小學生使用）；3–6 歲學齡前兒童須由國中生以上陪同。',
+        '野餐墊須自備（園方不提供租借，且禁止搭設帳篷與遮陽棚、禁止吸菸與明火）。',
+        '地面多為木屑、泥土與草地，建議穿著好走不怕髒的運動鞋；寵物不可進入遊具區（旁有牽繩掛鉤）。',
+      ],
+      officialLinks: [
+        { label: '官網：Hemulen\'s Playground 赫木倫遊樂場', url: 'https://metsa-hanno.com/en/place/278/' },
+      ],
+    },
+    spawnOffset: [8, 8],
   }),
   createLandmark({
     id: 'lighthouse',
@@ -201,10 +433,36 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 11,
     collisionRadius: 3.5,
     accentColor: '#c74d3f',
-    shortDesc: '矗立在北側半島上的紅白燈塔，散發溫暖微光。',
+    shortDesc: '矗立於北側半島上的白色燈塔，敞開木門即可窺見嚕嚕米媽媽手繪的藍色玫瑰壁畫。',
     story:
-      '重現原著《嚕嚕米爸爸與海》中的經典燈塔，塔頂柔和旋轉的暖黃燈火，靜靜守望著平靜的宮澤湖面。',
-    highlight: '半島三面環水，是欣賞湖心與對岸梅薩村的絕佳角度。',
+      '重現原著小說《嚕嚕米爸爸與海》中的經典燈塔。總覺得家人不再依賴自己的嚕嚕米爸爸，帶著全家搬到這座孤島燈塔展開新生活；想念嚕嚕米之家的嚕嚕米媽媽，便在冰冷的白色內牆上親手畫滿了心愛的花朵與家具。太陽下山後燈塔會點亮暖光，展現日夜截然不同的風貌。',
+    highlight: '走到燈塔敞開的木門前，就能看見屋內通往閣樓的鐵梯、紅白條紋圍裙與牆上的藍色玫瑰壁畫！',
+    photos: [
+      {
+        src: '/images/landmarks/lighthouse.jpg',
+        caption: '燈塔外觀實景：純白圓錐塔身、紅邊觀景陽台、岩石階梯與臨湖黑鐵護欄步道',
+      },
+      {
+        src: '/images/landmarks/lighthouse-interior.jpg',
+        caption: '燈塔內部實景：嚕嚕米媽媽手繪藍玫瑰與桌椅壁畫、通往閣樓的鐵梯、紅白條紋圍裙、油漆桶與煤油燈',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '《嚕嚕米爸爸與海》是嚕嚕米系列最富深意的一部作品。嚕嚕米媽媽在牆上畫出記憶中的花園，甚至走進畫裡尋找慰藉，而這座燈塔忠實保留了她的畫作、手提包、油漆罐與掛在梯子上的條紋圍裙。',
+      highlights: [
+        '純白灰泥塔身搭配頂部暗紅色迴廊陽台與玻璃燈室，日落後塔頂暖光亮起，倒映在宮澤湖面上格外迷人。',
+        '敞開的拱形雙扇木門內完整呈現 1 樓生活場景：藍玫瑰壁畫、木桌上的油漆罐、黑色手提包、翻倒的木桶工具與昏黃提燈。',
+        '燈塔旁為臨湖岩石步道，三面環湖視野遼闊，可遠眺對岸梅薩村。',
+      ],
+      visitorTips: [
+        '燈塔內部僅供從敞開的門口探頭參觀與拍照，無法攀爬鐵梯上樓。',
+        '強烈推薦白天看清室內壁畫細節，傍晚天色轉暗時再回來欣賞點燈後的浪漫燈塔剪影！',
+      ],
+      officialLinks: [
+        { label: '官網：Lighthouse 湖畔燈塔', url: 'https://metsa-hanno.com/en/place/339/' },
+      ],
+    },
     spawnOffset: [-7, 4],
   }),
   createLandmark({
@@ -217,10 +475,32 @@ export const LANDMARKS: Landmark[] = [
     triggerRadius: 11,
     collisionRadius: 2.8,
     accentColor: '#3d6e4c',
-    shortDesc: '步道最北端的森林營火與綠色圓錐帳篷，靜謐自在。',
+    shortDesc: '隱身於孤獨山最深處海灣的森林營地，史力奇正坐在營火旁的圓木上靜靜烤火。',
     story:
-      '熱愛自由與音樂的旅人史力奇在溪畔紮起綠色帳篷，營火劈啪作響，彷彿隨時能聽見口琴吹奏出的溫柔旋律。',
-    highlight: '園區最北端的隱藏靜謐角落，適合停下腳步聆聽森林微風。',
+      '「史力奇的帳篷」靜靜佇立在孤獨山最深處的小海灣裡，長年不變地融入自然林蔭之間。墨綠色的圓錐帳篷搭在原木平台上，前方燃著石頭圍起的柴火堆，熱愛自由、旅行與音樂的史力奇正坐在倒木上微笑取暖，彷彿下一秒就要吹起悠揚的口琴。',
+    highlight: '園區最北端的靜謐秘境，可以坐在旁邊的原木長椅上，與史力奇一起享受森林微風。',
+    photos: [
+      {
+        src: '/images/landmarks/snufkins-tent.jpg',
+        caption: '史力奇的帳篷實景：原木棧板上的深綠圓錐帳篷、坐於倒木上的史力奇雕像、樹枝營火與樹樁長椅',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '史力奇每逢秋天都會隻身向南流浪，春天再回到嚕嚕米谷搭起他熟悉的綠色帳篷。他不追求擁有財物，只在乎自由、釣魚與創作旋律，是許多旅人最嚮往的北歐生活哲學象徵。',
+      highlights: [
+        '深森林綠色圓錐帆布帳篷架在木樁圍邊的原木平台上，掀開帳篷門簾還能隱約看見裡面的木板床與行囊。',
+        '營火旁坐著等比例的史力奇雕像（綠尖帽、黃圍巾、叼著煙斗、雙手向火取暖），旁邊擺著樹樁與原木長椅可供旅人並肩合影。',
+        '遠離園區主要人潮，四周被高大林木與靜謐湖灣包圍，是最能沉澱心情的散步終點。',
+      ],
+      visitorTips: [
+        '位於園區步道最深處（過燈塔後繼續往北步行），往返需要一些步程，建議預留 15–20 分鐘散步時間。',
+        '非常適合坐在史力奇身旁的倒木或樹樁上拍照留念，黃昏時分氛圍尤其療癒。',
+      ],
+      officialLinks: [
+        { label: '官網：Snufkin\'s Tent 史力奇的帳篷', url: 'https://metsa-hanno.com/en/place/33890/' },
+      ],
+    },
     spawnOffset: [0, 7],
   }),
   createLandmark({
