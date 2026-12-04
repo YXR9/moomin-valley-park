@@ -15,7 +15,10 @@ import {
   getBlueWhiteBellTexture,
   getCrownTulipTexture,
   getFernGrassTexture,
+  getHandInkedEmeraldFirTexture,
   getHostaWhiteUmbelTexture,
+  getInkBlossomTreeTexture,
+  getInkDroopingSpruceTexture,
   getStarLilyTexture,
   getWhiteDaisyTexture,
   getYellowDaisyTexture,
@@ -142,6 +145,114 @@ function CrossedFloraInstances({
   );
 }
 
+/**
+ * 3-Plane Star-Crossed InstancedMesh (0°, 60°, 120°) for hand-inked Tove Jansson trees.
+ * Looks lush from 360° and sways smoothly in rolling wind gusts!
+ */
+function StorybookTreeInstances({
+  spots,
+  texture,
+  width = 5.2,
+  height = 6.2,
+}: {
+  spots: FloraSpot[];
+  texture: THREE.Texture;
+  width?: number;
+  height?: number;
+}) {
+  const planeARef = useRef<THREE.InstancedMesh>(null);
+  const planeBRef = useRef<THREE.InstancedMesh>(null);
+  const planeCRef = useRef<THREE.InstancedMesh>(null);
+
+  const windMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: texture,
+      alphaTest: 0.4,
+      transparent: true,
+      side: THREE.DoubleSide,
+      roughness: 0.94,
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = SHARED_FLORA_WIND_UNIFORMS.uWindTime;
+      shader.uniforms.uWindPower = SHARED_FLORA_WIND_UNIFORMS.uWindPower;
+      shader.vertexShader =
+        `uniform float uWindTime;\nuniform float uWindPower;\n` +
+        shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float bendFactor = pow(clamp(uv.y, 0.0, 1.0), 1.9);
+        #ifdef USE_INSTANCING
+          vec3 instPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+        #else
+          vec3 instPos = vec3(0.0);
+        #endif
+        float gustWave = sin(uWindTime * 2.1 - instPos.x * 0.12 - instPos.z * 0.09);
+        float sway = (0.28 + gustWave * 0.72) * uWindPower * 1.45 * bendFactor;
+        transformed.x += sway;
+        transformed.z += sway * 0.3;
+        `
+      );
+    };
+    mat.customProgramCacheKey = () => 'storybook-tree-wind-v1';
+    return mat;
+  }, [texture]);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    spots.forEach((s, i) => {
+      dummy.position.set(s.x, (height * s.scale) / 2, s.z);
+      dummy.scale.set(s.scale, s.scale, s.scale);
+
+      dummy.rotation.set(0, s.rot, 0);
+      dummy.updateMatrix();
+      planeARef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.rotation.set(0, s.rot + Math.PI / 3, 0);
+      dummy.updateMatrix();
+      planeBRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.rotation.set(0, s.rot + (2 * Math.PI) / 3, 0);
+      dummy.updateMatrix();
+      planeCRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (planeARef.current) planeARef.current.instanceMatrix.needsUpdate = true;
+    if (planeBRef.current) planeBRef.current.instanceMatrix.needsUpdate = true;
+    if (planeCRef.current) planeCRef.current.instanceMatrix.needsUpdate = true;
+  }, [spots, height]);
+
+  if (spots.length === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh
+        ref={planeARef}
+        args={[undefined, undefined, spots.length]}
+        material={windMaterial}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[width, height, 1, 4]} />
+      </instancedMesh>
+      <instancedMesh
+        ref={planeBRef}
+        args={[undefined, undefined, spots.length]}
+        material={windMaterial}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[width, height, 1, 4]} />
+      </instancedMesh>
+      <instancedMesh
+        ref={planeCRef}
+        args={[undefined, undefined, spots.length]}
+        material={windMaterial}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[width, height, 1, 4]} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 export function StorybookFlora({
   trailStrips,
 }: {
@@ -173,14 +284,10 @@ export function StorybookFlora({
   const texBlueBell = useMemo(() => getBlueWhiteBellTexture(), []);
   const texFern = useMemo(() => getFernGrassTexture(), []);
 
-  const texCanopyYellow = useMemo(
-    () => getBlossomCanopyTexture('yellow-flowers'),
-    []
-  );
-  const texCanopyWhite = useMemo(
-    () => getBlossomCanopyTexture('white-flowers'),
-    []
-  );
+  const texInkYellowTree = useMemo(() => getInkBlossomTreeTexture('yellow'), []);
+  const texInkWhiteTree = useMemo(() => getInkBlossomTreeTexture('white'), []);
+  const texInkSpruce = useMemo(() => getInkDroopingSpruceTexture(), []);
+  const texInkFir = useMemo(() => getHandInkedEmeraldFirTexture(), []);
   const texCanopyChestnut = useMemo(
     () => getBlossomCanopyTexture('chestnut-cones'),
     []
@@ -194,8 +301,6 @@ export function StorybookFlora({
   const pinkTreeCanopyRef = useRef<THREE.InstancedMesh>(null);
 
   const blossomTrunkRef = useRef<THREE.InstancedMesh>(null);
-  const blossomYellowRef = useRef<THREE.InstancedMesh>(null);
-  const blossomWhiteRef = useRef<THREE.InstancedMesh>(null);
   const blossomChestnutRef = useRef<THREE.InstancedMesh>(null);
 
   // Helper to check trail & wooden pier proximity
@@ -238,6 +343,8 @@ export function StorybookFlora({
     pinkTrees,
     yellowBlossomTrees,
     whiteBlossomTrees,
+    inkSpruces,
+    inkFirs,
     chestnutTrees,
   } = useMemo(() => {
     const rand = mulberry32(20261205);
@@ -420,10 +527,14 @@ export function StorybookFlora({
       }
     };
 
-    spawnTreeSpots(pinkList, 18);     // Ref 10 airy pink blossom trees
-    spawnTreeSpots(yBlossomList, 16); // Ref 9 yellow-flowered dark trees
-    spawnTreeSpots(wBlossomList, 14); // Ref 9 white-flowered dark trees
-    spawnTreeSpots(chestnutList, 14); // Ref 11 horse-chestnut cone blossom trees
+    const inkSpruceList: FloraSpot[] = [];
+    const inkFirList: FloraSpot[] = [];
+    spawnTreeSpots(pinkList, 18);      // Airy pink blossom trees
+    spawnTreeSpots(yBlossomList, 28);  // Ref 1: yellow sunburst dark-ink trees
+    spawnTreeSpots(wBlossomList, 26);  // Ref 2: white sunburst dark-ink trees
+    spawnTreeSpots(inkSpruceList, 34); // Ref 3: slender drooping dark-ink spruces
+    spawnTreeSpots(inkFirList, 36);    // Ref 4: hand-inked tiered emerald firs
+    spawnTreeSpots(chestnutList, 14);  // Horse-chestnut cone blossom trees
 
     return {
       yellowDaisies: yDaisies,
@@ -438,6 +549,8 @@ export function StorybookFlora({
       pinkTrees: pinkList,
       yellowBlossomTrees: yBlossomList,
       whiteBlossomTrees: wBlossomList,
+      inkSpruces: inkSpruceList,
+      inkFirs: inkFirList,
       chestnutTrees: chestnutList,
     };
   }, [trailStrips]);
@@ -524,53 +637,32 @@ export function StorybookFlora({
     if (pinkTreeTrunkRef.current) pinkTreeTrunkRef.current.instanceMatrix.needsUpdate = true;
     if (pinkTreeCanopyRef.current) pinkTreeCanopyRef.current.instanceMatrix.needsUpdate = true;
 
-    // 4. Blossom Canopy Trees (Ref 9 yellow/white + Ref 11 chestnut)
-    const allBlossomTrees = [
-      ...yellowBlossomTrees,
-      ...whiteBlossomTrees,
-      ...chestnutTrees,
-    ];
-    allBlossomTrees.forEach((t, i) => {
+    // 4. Chestnut Cone Blossom Trees
+    chestnutTrees.forEach((t, i) => {
       dummy.position.set(t.x, 2.2 * t.scale, t.z);
       dummy.rotation.set(0, t.rot, 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
       blossomTrunkRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(t.x, 4.9 * t.scale, t.z);
+      dummy.rotation.set(0, t.rot, 0);
+      dummy.scale.set(t.scale * 1.45, t.scale * 1.15, t.scale * 1.45);
+      dummy.updateMatrix();
+      blossomChestnutRef.current?.setMatrixAt(i, dummy.matrix);
     });
     if (blossomTrunkRef.current) blossomTrunkRef.current.instanceMatrix.needsUpdate = true;
-
-    const populateCanopy = (
-      list: FloraSpot[],
-      ref: React.RefObject<THREE.InstancedMesh | null>
-    ) => {
-      list.forEach((t, i) => {
-        dummy.position.set(t.x, 4.9 * t.scale, t.z);
-        dummy.rotation.set(0, t.rot, 0);
-        dummy.scale.set(t.scale * 1.45, t.scale * 1.15, t.scale * 1.45);
-        dummy.updateMatrix();
-        ref.current?.setMatrixAt(i, dummy.matrix);
-      });
-      if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
-    };
-
-    populateCanopy(yellowBlossomTrees, blossomYellowRef);
-    populateCanopy(whiteBlossomTrees, blossomWhiteRef);
-    populateCanopy(chestnutTrees, blossomChestnutRef);
+    if (blossomChestnutRef.current) blossomChestnutRef.current.instanceMatrix.needsUpdate = true;
   }, [
     stones,
     berryBushes,
     pinkTrees,
-    yellowBlossomTrees,
-    whiteBlossomTrees,
     chestnutTrees,
   ]);
 
-  const totalBlossomTrunks =
-    yellowBlossomTrees.length + whiteBlossomTrees.length + chestnutTrees.length;
-
   return (
     <group>
-      {/* 7 Hand-Drawn Storybook Flower & Fern Species (Refs 1-8, 11) */}
+      {/* 7 Hand-Drawn Storybook Flower & Fern Species */}
       <CrossedFloraInstances spots={yellowDaisies} texture={texYellowDaisy} width={1.1} height={1.1} />
       <CrossedFloraInstances spots={hostaUmbels} texture={texHostaUmbel} width={1.25} height={1.35} />
       <CrossedFloraInstances spots={whiteDaisies} texture={texWhiteDaisy} width={0.95} height={0.95} />
@@ -579,7 +671,33 @@ export function StorybookFlora({
       <CrossedFloraInstances spots={blueBells} texture={texBlueBell} width={1.0} height={1.05} />
       <CrossedFloraInstances spots={ferns} texture={texFern} width={1.35} height={1.15} />
 
-      {/* Ref 9: Smooth Lakeside & Meadow Stones */}
+      {/* 4 Hand-Inked Tove Jansson Tree Species (Refs 1–4, 3-plane 360° volumetric + wind sway!) */}
+      <StorybookTreeInstances
+        spots={yellowBlossomTrees}
+        texture={texInkYellowTree}
+        width={5.6}
+        height={6.3}
+      />
+      <StorybookTreeInstances
+        spots={whiteBlossomTrees}
+        texture={texInkWhiteTree}
+        width={5.6}
+        height={6.3}
+      />
+      <StorybookTreeInstances
+        spots={inkSpruces}
+        texture={texInkSpruce}
+        width={4.2}
+        height={8.4}
+      />
+      <StorybookTreeInstances
+        spots={inkFirs}
+        texture={texInkFir}
+        width={4.8}
+        height={7.8}
+      />
+
+      {/* Smooth Lakeside & Meadow Stones */}
       <instancedMesh
         ref={stoneRef}
         args={[undefined, undefined, stones.length]}
@@ -590,7 +708,7 @@ export function StorybookFlora({
         <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Ref 10: Red Berry Bushes */}
+      {/* Red Berry Bushes */}
       <instancedMesh
         ref={berryBushLeafRef}
         args={[undefined, undefined, berryBushes.length]}
@@ -607,7 +725,7 @@ export function StorybookFlora({
         <meshToonMaterial color="#e04338" gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Ref 10: Airy Pink Blossom Trees */}
+      {/* Airy Pink Blossom Trees */}
       <instancedMesh
         ref={pinkTreeTrunkRef}
         args={[undefined, undefined, pinkTrees.length]}
@@ -625,37 +743,21 @@ export function StorybookFlora({
         <meshToonMaterial color="#f2a2b6" gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Ref 9 & 11: Blossom-Studded Dark Storybook Trees */}
+      {/* Horse-Chestnut Cone Blossom Trees */}
       <instancedMesh
         ref={blossomTrunkRef}
-        args={[undefined, undefined, totalBlossomTrunks]}
+        args={[undefined, undefined, chestnutTrees.length]}
         castShadow
       >
         <cylinderGeometry args={[0.24, 0.38, 4.4, 8]} />
         <meshToonMaterial color="#3d352e" gradientMap={toonGrad} />
       </instancedMesh>
       <instancedMesh
-        ref={blossomYellowRef}
-        args={[undefined, undefined, yellowBlossomTrees.length]}
-        castShadow
-      >
-        <sphereGeometry args={[1.85, 14, 10]} />
-        <meshStandardMaterial map={texCanopyYellow} roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh
-        ref={blossomWhiteRef}
-        args={[undefined, undefined, whiteBlossomTrees.length]}
-        castShadow
-      >
-        <sphereGeometry args={[1.85, 14, 10]} />
-        <meshStandardMaterial map={texCanopyWhite} roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh
         ref={blossomChestnutRef}
         args={[undefined, undefined, chestnutTrees.length]}
         castShadow
       >
-        <sphereGeometry args={[1.95, 14, 10]} />
+        <sphereGeometry args={[1.85, 14, 10]} />
         <meshStandardMaterial map={texCanopyChestnut} roughness={0.9} />
       </instancedMesh>
     </group>

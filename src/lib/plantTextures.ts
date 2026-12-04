@@ -422,3 +422,263 @@ export function getBlossomCanopyTexture(
     }
   });
 }
+
+function createTreeTexture(
+  key: string,
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): THREE.CanvasTexture {
+  const cached = plantTexCache.get(key);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, width, height);
+    draw(ctx, width, height);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  plantTexCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Tree Species 1 & 2 (Refs 1 & 2):
+ * Tove Jansson Dark-Ink Tree with Flared Roots, Forked Trunk & Spiky Yellow / White Sunburst Blossoms
+ */
+export function getInkBlossomTreeTexture(
+  blossomColor: 'yellow' | 'white'
+): THREE.CanvasTexture {
+  return createTreeTexture(`tove-ink-blossom-tree-${blossomColor}`, 512, 576, (ctx, w, h) => {
+    const ink = '#242320';
+    const petal = blossomColor === 'yellow' ? '#faf048' : '#fdfbf5';
+
+    // 1. Flared Roots & 3-Forked Dark-Ink Trunk
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.25, h * 0.96);
+    ctx.quadraticCurveTo(w * 0.39, h * 0.9, w * 0.42, h * 0.72);
+    ctx.lineTo(w * 0.36, h * 0.52);
+    ctx.lineTo(w * 0.42, h * 0.52);
+    ctx.lineTo(w * 0.48, h * 0.68);
+    ctx.lineTo(w * 0.48, h * 0.5);
+    ctx.lineTo(w * 0.54, h * 0.5);
+    ctx.lineTo(w * 0.54, h * 0.68);
+    ctx.lineTo(w * 0.61, h * 0.52);
+    ctx.lineTo(w * 0.67, h * 0.54);
+    ctx.lineTo(w * 0.58, h * 0.74);
+    ctx.quadraticCurveTo(w * 0.61, h * 0.9, w * 0.76, h * 0.96);
+    // Root fingers along bottom
+    ctx.lineTo(w * 0.64, h * 0.93);
+    ctx.lineTo(w * 0.6, h * 0.98);
+    ctx.lineTo(w * 0.52, h * 0.93);
+    ctx.lineTo(w * 0.46, h * 0.98);
+    ctx.lineTo(w * 0.38, h * 0.93);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Wide Scalloped Dark-Ink Canopy (organic bumpy cloud silhouette)
+    ctx.beginPath();
+    const cx = w * 0.5;
+    const cy = h * 0.36;
+    const rx = w * 0.44;
+    const ry = h * 0.28;
+    const lobes = 28;
+    for (let i = 0; i <= lobes; i++) {
+      const a = (i / lobes) * Math.PI * 2;
+      const bump = 1 + Math.sin(i * 5.7) * 0.055 + Math.cos(i * 3.1) * 0.04;
+      const px = cx + Math.cos(a) * rx * bump;
+      const py = cy + Math.sin(a) * ry * bump;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Spiky Sunburst Blossoms with 3-4 Tiny Dark Ink Center Dots (Refs 1 & 2)
+    const flowers: Array<[number, number, number]> = [
+      [0.44, 0.14, 24],
+      [0.26, 0.22, 32],
+      [0.58, 0.21, 34],
+      [0.75, 0.27, 36],
+      [0.18, 0.37, 32],
+      [0.36, 0.33, 34],
+      [0.54, 0.35, 35],
+      [0.82, 0.43, 30],
+      [0.31, 0.47, 30],
+      [0.48, 0.49, 32],
+      [0.67, 0.47, 34],
+    ];
+
+    flowers.forEach(([fx, fy, r], idx) => {
+      const x = fx * w;
+      const y = fy * h;
+      ctx.fillStyle = petal;
+      ctx.beginPath();
+      const spikes = 13;
+      for (let s = 0; s < spikes * 2; s++) {
+        const a = (s / (spikes * 2)) * Math.PI * 2 + idx * 0.4;
+        const rad = s % 2 === 0 ? r * (1.05 + ((s + idx) % 3) * 0.12) : r * 0.56;
+        const px = x + Math.cos(a) * rad;
+        const py = y + Math.sin(a) * rad;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // 3-4 tiny dark ink stamen dots in center
+      ctx.fillStyle = ink;
+      const dots: Array<[number, number]> = [
+        [-4.5, -3.5],
+        [4.5, -2.5],
+        [-2.5, 4.5],
+        [4, 4.5],
+      ];
+      dots.slice(0, idx % 2 === 0 ? 4 : 3).forEach(([dx, dy]) => {
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+  });
+}
+
+/**
+ * Tree Species 3 (Ref 3):
+ * Slender Dark-Ink Drooping Spruce with Wispy Needle Spire & Hanging Brush Boughs
+ */
+export function getInkDroopingSpruceTexture(): THREE.CanvasTexture {
+  return createTreeTexture('tove-ink-drooping-spruce', 320, 640, (ctx, w, h) => {
+    const ink = '#24221f';
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Slender slightly organic trunk from bottom to wispy top needle
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.49, h * 0.98);
+    ctx.quadraticCurveTo(w * 0.48, h * 0.65, w * 0.5, h * 0.12);
+    ctx.stroke();
+
+    // Wispy spire tip
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, h * 0.16);
+    ctx.quadraticCurveTo(w * 0.53, h * 0.08, w * 0.52, h * 0.02);
+    ctx.stroke();
+
+    // Dense central tapered pine core
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, h * 0.1);
+    ctx.lineTo(w * 0.34, h * 0.66);
+    ctx.lineTo(w * 0.66, h * 0.66);
+    ctx.closePath();
+    ctx.fill();
+
+    // Organic drooping finger-like ink boughs cascading down both sides (Ref 3)
+    const tiers = 14;
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1);
+      const y = h * (0.16 + t * 0.5);
+      const spread = w * (0.08 + t * 0.36);
+      const droop = h * (0.05 + t * 0.09);
+
+      ctx.lineWidth = 11 + t * 4;
+      // Left bough
+      ctx.beginPath();
+      ctx.moveTo(w * 0.48, y);
+      ctx.quadraticCurveTo(
+        w * 0.48 - spread * 0.65,
+        y + droop * 0.4,
+        w * 0.48 - spread,
+        y + droop
+      );
+      ctx.stroke();
+
+      // Right bough
+      ctx.beginPath();
+      ctx.moveTo(w * 0.52, y + 4);
+      ctx.quadraticCurveTo(
+        w * 0.52 + spread * 0.65,
+        y + droop * 0.45,
+        w * 0.52 + spread,
+        y + droop * 1.05
+      );
+      ctx.stroke();
+    }
+  });
+}
+
+/**
+ * Tree Species 4 (Ref 4):
+ * Hand-Inked Emerald Fir with 4 Tiered Green Boughs, Bold Ink Outlines & Shadow Cross-Hatching
+ */
+export function getHandInkedEmeraldFirTexture(): THREE.CanvasTexture {
+  return createTreeTexture('tove-ink-emerald-fir', 384, 640, (ctx, w, h) => {
+    const ink = '#1f211e';
+    const emerald = '#3f7f54';
+    const emeraldDeep = '#2c5c3c';
+
+    // Straight dark-ink trunk
+    ctx.fillStyle = ink;
+    ctx.fillRect(w * 0.44, h * 0.66, w * 0.12, h * 0.32);
+
+    // 4 layered scalloped emerald fir tiers (bottom to top so upper tiers overlap cleanly)
+    const tiers = [
+      { topY: 0.42, botY: 0.72, halfW: 0.44 },
+      { topY: 0.28, botY: 0.56, halfW: 0.37 },
+      { topY: 0.16, botY: 0.41, halfW: 0.28 },
+      { topY: 0.04, botY: 0.26, halfW: 0.19 },
+    ];
+
+    tiers.forEach((tier) => {
+      const ty = tier.topY * h;
+      const by = tier.botY * h;
+      const hw = tier.halfW * w;
+      const cx = w * 0.5;
+
+      // Tier fill with jagged scalloped bottom edge
+      ctx.fillStyle = emerald;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, ty);
+      ctx.quadraticCurveTo(cx + hw * 0.48, (ty + by) * 0.52, cx + hw, by - 14);
+      // Scalloped bottom jagged fringe (right to left)
+      const teeth = 7;
+      for (let i = 0; i <= teeth; i++) {
+        const frac = i / teeth;
+        const px = cx + hw - frac * hw * 2;
+        const py = by + (i % 2 === 0 ? 12 : -10);
+        ctx.lineTo(px, py);
+      }
+      ctx.quadraticCurveTo(cx - hw * 0.48, (ty + by) * 0.52, cx, ty);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bold Tove Jansson dark-ink shadow hatching strokes near underside of each tier (Ref 4)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 4.5;
+      for (let s = -3; s <= 3; s++) {
+        const sx = cx + s * (hw * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(sx, by - 2);
+        ctx.lineTo(sx + (s < 0 ? 6 : -6), by - 26);
+        ctx.stroke();
+      }
+      ctx.fillStyle = emeraldDeep;
+      ctx.beginPath();
+      ctx.ellipse(cx, by - 8, hw * 0.55, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+}
