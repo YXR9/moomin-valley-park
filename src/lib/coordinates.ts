@@ -511,13 +511,37 @@ export const LANDMARKS: Landmark[] = [
     mapU: 0.855,
     mapV: 0.455,
     triggerRadius: 14,
-    collisionRadius: 6.2,
+    collisionRadius: 6.8,
     accentColor: '#8d5b3e',
-    shortDesc: '充滿北歐木造市集、維京大廳與湖畔划船碼頭的悠閒村落。',
+    shortDesc: '免費入場的北歐生活體驗村！兩層樓木造「Market Hall」匯集北歐美食、埼玉選物與逾百個北歐設計品牌。',
     story:
-      '「Metsä」在芬蘭語中意為「森林」。這裡聚集了北歐風格市集大廳、維京餐廳與湖畔木碼頭，能欣賞色彩繽紛的划船與悠閒時光。',
-    highlight: '可從南側林蔭大道步行抵達，感受與嚕嚕米谷截然不同的北歐小鎮風情。',
-    spawnOffset: [-11, 5],
+      '「Metsä」在芬蘭語中意為「森林」，這片被森林與宮澤湖環抱的區域主打悠閒的北歐慢活美學。指標性的兩層樓深色木造建築「Market Hall」採大面挑高斜屋頂與戶外階梯設計，1 樓匯集北歐與埼玉在地美食伴手禮，2 樓則網羅超過 100 個北歐進口生活品牌，走出門外即是露天咖啡座與湖畔碼頭。',
+    highlight: '梅薩村屬於免費開放區，無論是進入嚕嚕米谷公園前小憩用餐，或離園後採買北歐雜貨都非常方便！',
+    photos: [
+      {
+        src: '/images/landmarks/metsa-village.jpg',
+        caption: '梅薩村 Market Hall 實景：深色燒杉木外觀、暖木色中央立面「metsä village.」標誌、右側大型戶外階梯與露天陽傘座',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '整個園區由兩大主題區構成：體驗北歐生活風格的「梅薩村（Metsä Village）」與以故事為主題的「嚕嚕米谷公園（Moominvalley Park）」。Market Hall 正是梅薩村最熱鬧的美食與選物心臟地帶。',
+      highlights: [
+        '【Market Hall 1F｜北歐與埼玉在地美食】包含北歐肉丸專賣店「Toroli」（提供鹿肉等特色肉丸）、食用花甜甜圈「10+Flowers」、狹山茶名店新井園本店抹茶甜點「武藏利休（Musashi Rikyu）」、50 種果乾與鮮榨果汁「Good Harvest!」、埼玉嚴選伴手禮「Moi saitama」、北歐生活選物「LAAVU」，以及不需門票即可選購的「Moominvalley Park Shop」。',
+        '【Market Hall 2F｜逾 100 個北歐進口設計品牌】匯集北歐布料織品專賣店「LUNE D\'EAU」（擁有多款限定花色）與網羅最新北歐家居雜貨的「Nordic goods」。',
+        '【戶外露台與湖畔碼頭】建築左側設有遮陽傘露天座位區，前方即是可眺望宮澤湖景與體驗划船的悠閒木碼頭。',
+      ],
+      visitorTips: [
+        '梅薩村免費入園（僅停車與各店消費／體驗另計），且全區友善寵物（Pets allowed），非常適合安排在入園前或閉園前順道逛街採買。',
+        '可由建築右側的寬敞黑色戶外階梯直接走上 2 樓陽台進入北歐雜貨區，或從 1 樓中央入口進入美食市集。',
+        '營業時間通常較嚕嚕米谷公園稍早開門、稍晚打烊（實際依季節調整，建議出發前查詢官網）。',
+      ],
+      officialLinks: [
+        { label: '官網：Market Hall 1F 美食與選物', url: 'https://metsa-hanno.com/en/place/32874/' },
+        { label: '官網：Market Hall 2F 北歐雜貨品牌', url: 'https://metsa-hanno.com/en/place/32875/' },
+      ],
+    },
+    spawnOffset: [-12, 6],
   }),
 ];
 

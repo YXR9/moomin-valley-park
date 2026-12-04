@@ -16,6 +16,7 @@ import {
   getInkwellPlaqueTexture,
   getKokemusFacadeTexture,
   getLighthouseMuralTexture,
+  getMetsaMarketSignTexture,
   getMoominhousePlankTexture,
   getScallopedShingleTexture,
   getStorybookToonGradient,
@@ -1853,29 +1854,202 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   );
 }
 
-/** 12. Metsä Village Market Hall & Lakeside Pier */
+/**
+ * 12. Metsä Village Market Hall & Lakeside Plaza (Ref photo)
+ *     - Modern Nordic 2-story wide-gabled barn-style Market Hall
+ *     - Dark charred-cedar (charcoal) side wings + warm cedar central bay with white "metsä village." logo
+ *     - Wide overhanging pitched gable roof with warm wood soffit underside
+ *     - Full-height glass window bays on 1F & 2F, 2F balcony deck with iron railing & wide wooden doors
+ *     - Signature wide black exterior staircase on the right, boardwalk plaza, café umbrellas & flagpole on left
+ */
 function MetsaVillage({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const signTex = useMemo(() => getMetsaMarketSignTexture(), []);
+  const gableGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-6.4, 0);
+    shape.lineTo(6.4, 0);
+    shape.lineTo(0, 2.75);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 8.6, bevelEnabled: false });
+    geo.translate(0, 0, -4.3);
+    return geo;
+  }, []);
+
   return (
-    <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 3.0, 0]} castShadow receiveShadow>
-        <boxGeometry args={[8.5, 6.0, 12.0]} />
-        <meshToonMaterial color="#8c674a" gradientMap={toonGrad} />
+    <group position={[landmark.x, 0, landmark.z]} rotation={[0, -Math.PI / 2, 0]}>
+      {/* Weathered boardwalk entrance decking & plaza */}
+      <mesh position={[0, 0.05, 6.2]} receiveShadow>
+        <boxGeometry args={[9.2, 0.1, 3.8]} />
+        <meshToonMaterial color="#6e655e" gradientMap={toonGrad} />
       </mesh>
-      <mesh position={[0, 7.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[8.6, 4.0, 4]} />
-        <meshToonMaterial color="#57473c" gradientMap={toonGrad} />
+
+      {/* Main 2-story Dark Charred-Cedar Barn Body */}
+      <mesh position={[0, 3.3, 0]} castShadow receiveShadow>
+        <boxGeometry args={[12.8, 6.6, 8.6]} />
+        <meshToonMaterial color="#24272a" gradientMap={toonGrad} />
       </mesh>
-      {[-3.2, 0, 3.2].map((wz, i) => (
-        <mesh key={i} position={[-4.3, 2.2, wz]}>
-          <boxGeometry args={[0.15, 2.2, 1.8]} />
-          <meshStandardMaterial
-            color="#fce7a2"
-            emissive="#f5c65b"
-            emissiveIntensity={0.45}
-          />
+
+      {/* Exact Triangular Gable Wall Fill */}
+      <mesh geometry={gableGeo} position={[0, 6.6, 0]} castShadow>
+        <meshToonMaterial color="#24272a" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Warm Cedar Central Recessed Bay (1F + 2F + Gable Logo, Ref photo) */}
+      <mesh position={[0, 5.2, 4.35]}>
+        <boxGeometry args={[4.4, 4.1, 0.16]} />
+        <meshToonMaterial color="#6b4a30" gradientMap={toonGrad} />
+      </mesh>
+      {/* White "metsä village." pine+house logo panel on upper gable */}
+      <mesh position={[0, 6.45, 4.46]}>
+        <planeGeometry args={[3.9, 2.4]} />
+        <meshStandardMaterial map={signTex} roughness={0.82} />
+      </mesh>
+      {/* 2F Warm Wood Double Sliding Doors */}
+      <mesh position={[0, 4.35, 4.44]}>
+        <boxGeometry args={[3.4, 2.0, 0.12]} />
+        <meshToonMaterial color="#7d5234" gradientMap={toonGrad} />
+      </mesh>
+      {/* 1F Recessed Entrance Doors */}
+      <mesh position={[0, 1.55, 4.34]}>
+        <boxGeometry args={[3.6, 2.65, 0.14]} />
+        <meshToonMaterial color="#2e231c" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Full-Height Dark-Mullioned Glass Window Bays flanking the Center (Ref photo) */}
+      {[-3.05, 3.05].map((wx, i) => (
+        <group key={i} position={[wx, 0, 4.36]}>
+          {/* 1F & 2F Glass panes */}
+          <mesh position={[0, 1.65, 0]}>
+            <boxGeometry args={[1.45, 2.75, 0.08]} />
+            <meshStandardMaterial
+              color="#22353d"
+              emissive="#f5d996"
+              emissiveIntensity={0.32}
+              roughness={0.2}
+            />
+          </mesh>
+          <mesh position={[0, 5.0, 0]}>
+            <boxGeometry args={[1.45, 3.1, 0.08]} />
+            <meshStandardMaterial
+              color="#2c444f"
+              emissive="#f5d996"
+              emissiveIntensity={0.28}
+              roughness={0.2}
+            />
+          </mesh>
+          {/* Black horizontal window transoms */}
+          {[3.8, 5.2, 6.2].map((ty, ti) => (
+            <mesh key={ti} position={[0, ty, 0.06]}>
+              <boxGeometry args={[1.5, 0.08, 0.06]} />
+              <meshStandardMaterial color="#1a1c1e" roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* 2F Black Steel Balcony Deck & Slender Vertical Iron Railing (Ref photo) */}
+      <mesh position={[0, 3.3, 4.85]} castShadow>
+        <boxGeometry args={[8.4, 0.24, 1.25]} />
+        <meshStandardMaterial color="#1d2023" roughness={0.55} />
+      </mesh>
+      {/* Balcony support posts */}
+      {[-2.2, 2.2].map((px, i) => (
+        <mesh key={i} position={[px, 1.65, 5.35]} castShadow>
+          <boxGeometry args={[0.16, 3.3, 0.16]} />
+          <meshStandardMaterial color="#1d2023" roughness={0.55} />
         </mesh>
       ))}
+      <mesh position={[0, 4.35, 5.42]}>
+        <boxGeometry args={[8.4, 0.06, 0.06]} />
+        <meshStandardMaterial color="#1d2023" metalness={0.5} roughness={0.4} />
+      </mesh>
+      {Array.from({ length: 17 }).map((_, i) => (
+        <mesh key={i} position={[-4.0 + i * 0.5, 3.85, 5.42]}>
+          <cylinderGeometry args={[0.02, 0.02, 1.0, 5]} />
+          <meshStandardMaterial color="#1d2023" metalness={0.5} roughness={0.4} />
+        </mesh>
+      ))}
+
+      {/* Wide Overhanging Pitched Gable Roof with Warm Cedar Underside Soffit (Ref photo) */}
+      <group position={[0, 6.65, 0]}>
+        {/* Left roof slope (dark top + warm cedar underside) */}
+        <group position={[-3.55, 1.32, 0.2]} rotation={[0, 0, 0.42]}>
+          <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+            <boxGeometry args={[8.2, 0.18, 10.6]} />
+            <meshToonMaterial color="#2a2d30" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]}>
+            <boxGeometry args={[8.1, 0.12, 10.4]} />
+            <meshToonMaterial color="#bf824e" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+        {/* Right roof slope (dark top + warm cedar underside) */}
+        <group position={[3.55, 1.32, 0.2]} rotation={[0, 0, -0.42]}>
+          <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+            <boxGeometry args={[8.2, 0.18, 10.6]} />
+            <meshToonMaterial color="#2a2d30" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]}>
+            <boxGeometry args={[8.1, 0.12, 10.4]} />
+            <meshToonMaterial color="#bf824e" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Signature Wide Black Exterior Staircase Sweeping Down on the Right (Ref photo) */}
+      <group position={[5.6, 0, 5.2]}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <mesh
+            key={i}
+            position={[0, 0.14 + i * 0.27, 3.6 - i * 0.34]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[3.2, 0.14, 0.38]} />
+            <meshStandardMaterial color="#26292c" roughness={0.65} />
+          </mesh>
+        ))}
+        {/* Diagonal stair side stringers & handrails */}
+        {[-1.58, 1.58].map((sx, i) => (
+          <group key={i} position={[sx, 2.35, 1.75]} rotation={[0.66, 0, 0]}>
+            <mesh>
+              <boxGeometry args={[0.07, 0.08, 4.9]} />
+              <meshStandardMaterial color="#1d2023" metalness={0.5} roughness={0.4} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Dark Grey Wayfinding Directory Sign beside Stairs (Ref photo) */}
+      <mesh position={[3.2, 0.95, 7.8]} castShadow>
+        <boxGeometry args={[0.68, 1.9, 0.16]} />
+        <meshStandardMaterial color="#4a4d50" roughness={0.6} />
+      </mesh>
+
+      {/* Left Outdoor Café Tables with Cream Sun Umbrellas & Tall Silver Flagpole (Ref photo) */}
+      {[-7.2, -9.2].map((ux, i) => (
+        <group key={i} position={[ux, 0, 5.4 + i * 1.4]}>
+          <mesh position={[0, 1.4, 0]} castShadow>
+            <cylinderGeometry args={[0.04, 0.05, 2.8, 6]} />
+            <meshStandardMaterial color="#3c3f42" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 2.65, 0]} castShadow>
+            <coneGeometry args={[1.25, 0.45, 8]} />
+            <meshToonMaterial color="#f5efe0" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 0.72, 0]}>
+            <cylinderGeometry args={[0.55, 0.55, 0.08, 10]} />
+            <meshStandardMaterial color="#2d3033" roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+      {/* Tall Silver Flagpole on Far Left */}
+      <mesh position={[-10.2, 4.6, 6.2]} castShadow>
+        <cylinderGeometry args={[0.05, 0.08, 9.2, 8]} />
+        <meshStandardMaterial color="#cfd4d9" metalness={0.7} roughness={0.25} />
+      </mesh>
+
       <LandmarkBeacon landmark={landmark} height={11.5} />
     </group>
   );

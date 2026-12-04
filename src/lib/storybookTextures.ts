@@ -639,6 +639,61 @@ export function getLighthouseMuralTexture(): THREE.CanvasTexture {
   });
 }
 
+/** Metsä Village Market Hall Warm Wood Center Gable with White Logo (Ref photo) */
+export function getMetsaMarketSignTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('metsa-market-sign-v1', 512, 320, (ctx, w, h) => {
+    // Warm cedar vertical plank background
+    ctx.fillStyle = '#6b4a30';
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 24) {
+      ctx.fillStyle = x % 48 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+      ctx.fillRect(x, 0, 12, h);
+      ctx.strokeStyle = 'rgba(35,20,10,0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+
+    // Minimalist white Nordic pine tree + house icon
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Pine tree on left
+    ctx.beginPath();
+    ctx.moveTo(222, 66);
+    ctx.lineTo(222, 132);
+    ctx.moveTo(222, 72);
+    ctx.lineTo(202, 92);
+    ctx.moveTo(222, 72);
+    ctx.lineTo(242, 92);
+    ctx.moveTo(222, 92);
+    ctx.lineTo(198, 114);
+    ctx.moveTo(222, 92);
+    ctx.lineTo(246, 114);
+    ctx.stroke();
+    // Little Nordic house on right
+    ctx.beginPath();
+    ctx.moveTo(260, 96);
+    ctx.lineTo(286, 70);
+    ctx.lineTo(312, 96);
+    ctx.lineTo(312, 132);
+    ctx.lineTo(260, 132);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.strokeRect(277, 102, 18, 16);
+
+    // "metsä village." typography
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('metsä', w / 2, 186);
+    ctx.fillText('village.', w / 2, 232);
+  });
+}
+
 /** Soft 4-tone cel-shading gradient map for MeshToonMaterial */
 let cachedToonGradient: THREE.DataTexture | null = null;
 export function getStorybookToonGradient(): THREE.DataTexture {
