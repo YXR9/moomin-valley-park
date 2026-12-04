@@ -2716,3 +2716,70 @@ kbd {
   background: var(--accent-pine);
   color: #ffffff;
 }
+
+/* Weather Atmosphere Screen Wash (Overcast Blue-Grey & Rainy Mist) */
+.weather-screen-tint {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.85s ease, background 0.85s ease;
+}
+
+.weather-screen-tint.is-cloudy {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(96, 122, 152, 0.24) 0%,
+    rgba(116, 138, 162, 0.18) 100%
+  );
+  mix-blend-mode: multiply;
+}
+
+.weather-screen-tint.is-rainy {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(66, 92, 122, 0.3) 0%,
+    rgba(82, 108, 136, 0.22) 100%
+  );
+  mix-blend-mode: multiply;
+}
+
+.weather-pill-divider {
+  opacity: 0.42;
+  margin: 0 2px;
+}
+
+.weather-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.weather-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(120, 104, 80, 0.22);
+  color: var(--ink-forest);
+  font-size: 11.5px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.weather-preset-btn:hover {
+  background: #ffffff;
+  border-color: var(--accent-pine);
+}
+
+.weather-preset-btn.is-active {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: #ffffff;
+}

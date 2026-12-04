@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Clock,
+  Cloud,
+  CloudRain,
   LogOut,
   Moon,
   Pause,
@@ -13,6 +15,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Wind,
 } from 'lucide-react';
 import {
   PRESET_TIMES,
@@ -27,6 +30,12 @@ import {
   getSeasonLabelZh,
   type SeasonId,
 } from '@/lib/constellations';
+import {
+  WEATHER_PRESETS,
+  getWeatherLabelZh,
+  type WeatherCondition,
+  type WeatherInfo,
+} from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 function PeriodIcon({ period, size = 15 }: { period: DayPeriodId; size?: number }) {
@@ -43,12 +52,34 @@ function PeriodIcon({ period, size = 15 }: { period: DayPeriodId; size?: number 
   }
 }
 
+function WeatherIcon({
+  condition,
+  size = 14,
+}: {
+  condition: WeatherCondition;
+  size?: number;
+}) {
+  switch (condition) {
+    case 'rainy':
+      return <CloudRain size={size} />;
+    case 'cloudy':
+      return <Cloud size={size} />;
+    case 'windy':
+      return <Wind size={size} />;
+    default:
+      return <Sun size={size} />;
+  }
+}
+
 export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const timeMode = usePlayerStore((s) => s.timeMode);
   const manualHour = usePlayerStore((s) => s.manualHour);
   const seasonMode = usePlayerStore((s) => s.seasonMode);
   const manualSeason = usePlayerStore((s) => s.manualSeason);
+  const weatherMode = usePlayerStore((s) => s.weatherMode);
+  const autoWeather = usePlayerStore((s) => s.autoWeather);
+  const manualWeather = usePlayerStore((s) => s.manualWeather);
   const isTimePanelOpen = usePlayerStore((s) => s.isTimePanelOpen);
   const isTimelapsePlaying = usePlayerStore((s) => s.isTimelapsePlaying);
 
@@ -56,6 +87,9 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const setManualHour = usePlayerStore((s) => s.setManualHour);
   const setSeasonMode = usePlayerStore((s) => s.setSeasonMode);
   const setManualSeason = usePlayerStore((s) => s.setManualSeason);
+  const setWeatherMode = usePlayerStore((s) => s.setWeatherMode);
+  const setAutoWeather = usePlayerStore((s) => s.setAutoWeather);
+  const setManualWeather = usePlayerStore((s) => s.setManualWeather);
   const setTimePanelOpen = usePlayerStore((s) => s.setTimePanelOpen);
   const setTimelapsePlaying = usePlayerStore((s) => s.setTimelapsePlaying);
 
@@ -71,11 +105,60 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     return () => clearInterval(id);
   }, []);
 
-  // Ensure non-admins always stay in auto browser time & season
+  // Fetch user's live location weather via browser geolocation (with IP & park fallback)
   useEffect(() => {
-    if (!isAdmin && (timeMode !== 'auto' || seasonMode !== 'auto')) {
+    let cancelled = false;
+
+    const fetchWeather = async (lat?: number, lon?: number) => {
+      try {
+        const qs =
+          typeof lat === 'number' && typeof lon === 'number'
+            ? `?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
+            : '';
+        const res = await fetch(`/api/weather${qs}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as WeatherInfo;
+        if (!cancelled && data?.condition) {
+          setAutoWeather(data);
+        }
+      } catch {
+        // Keep default sunny weather silently
+      }
+    };
+
+    const detectAndFetch = () => {
+      if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            fetchWeather(pos.coords.latitude, pos.coords.longitude);
+          },
+          () => {
+            fetchWeather();
+          },
+          { timeout: 5500, maximumAge: 600000 }
+        );
+      } else {
+        fetchWeather();
+      }
+    };
+
+    detectAndFetch();
+    const timer = setInterval(detectAndFetch, 15 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [setAutoWeather]);
+
+  // Ensure non-admins always stay in auto browser time, season & live weather
+  useEffect(() => {
+    if (
+      !isAdmin &&
+      (timeMode !== 'auto' || seasonMode !== 'auto' || weatherMode !== 'auto')
+    ) {
       setTimeMode('auto');
       setSeasonMode('auto');
+      setWeatherMode('auto');
       setTimelapsePlaying(false);
       setTimePanelOpen(false);
     }
@@ -83,8 +166,10 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     isAdmin,
     timeMode,
     seasonMode,
+    weatherMode,
     setTimeMode,
     setSeasonMode,
+    setWeatherMode,
     setTimelapsePlaying,
     setTimePanelOpen,
   ]);
@@ -92,26 +177,43 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const displayHour = isAdmin && timeMode === 'manual' ? manualHour : browserHour;
   const displaySeason =
     isAdmin && seasonMode === 'manual' ? manualSeason : browserSeason;
+  const displayWeather: WeatherCondition =
+    isAdmin && weatherMode === 'manual' ? manualWeather : autoWeather.condition;
+
   const { period, labelZh } = getPeriodLabel(displayHour);
   const clockStr = formatHourToClock(displayHour);
   const seasonZh = getSeasonLabelZh(displaySeason);
+  const weatherZh = getWeatherLabelZh(displayWeather);
+  const tempSuffix =
+    weatherMode === 'auto' && autoWeather.temperatureC !== null
+      ? ` ${autoWeather.temperatureC}°C`
+      : '';
 
-  // Regular visitors: clean read-only live time & season badge
+  // Regular visitors: clean read-only live time, season & local weather badge
   if (!isAdmin) {
     return (
       <div
         className="hud-pill-btn time-readonly-pill"
-        title="園區天色與季節星空依瀏覽器當地時間即時變化"
+        title={`依所在位置（${autoWeather.locationLabel}）即時同步天氣與時間`}
       >
         <PeriodIcon period={period} size={15} />
         <span>
           {seasonZh}季・{labelZh} {clockStr}
         </span>
+        <span className="weather-pill-divider" aria-hidden="true">
+          |
+        </span>
+        <WeatherIcon condition={displayWeather} size={14} />
+        <span>
+          {weatherZh}
+          {tempSuffix}
+        </span>
       </div>
     );
   }
 
-  const isManualActive = timeMode === 'manual' || seasonMode === 'manual';
+  const isManualActive =
+    timeMode === 'manual' || seasonMode === 'manual' || weatherMode === 'manual';
 
   const handleSelectPreset = (hour: number) => {
     setTimelapsePlaying(false);
@@ -130,10 +232,16 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setManualSeason(season);
   };
 
+  const handleSelectWeather = (cond: WeatherCondition) => {
+    setWeatherMode('manual');
+    setManualWeather(cond);
+  };
+
   const handleResetToLive = () => {
     setTimelapsePlaying(false);
     setTimeMode('auto');
     setSeasonMode('auto');
+    setWeatherMode('auto');
     setBrowserHour(getBrowserHour());
     setBrowserSeason(getBrowserSeason());
   };
@@ -150,6 +258,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setTimelapsePlaying(false);
     setTimeMode('auto');
     setSeasonMode('auto');
+    setWeatherMode('auto');
     setTimePanelOpen(false);
     await fetch('/api/admin/logout', { method: 'POST' });
     router.refresh();
@@ -164,11 +273,19 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           isManualActive ? 'is-testing' : ''
         }`}
         onClick={() => setTimePanelOpen(!isTimePanelOpen)}
-        title="管理員模式：手動測試園區天色時間與四季星空"
+        title="管理員模式：手動測試園區天色時間、四季星空與天氣"
       >
         <PeriodIcon period={period} size={15} />
         <span>
           {seasonZh}季・{labelZh} {clockStr}
+        </span>
+        <span className="weather-pill-divider" aria-hidden="true">
+          |
+        </span>
+        <WeatherIcon condition={displayWeather} size={14} />
+        <span>
+          {weatherZh}
+          {tempSuffix}
         </span>
         <span className="time-mode-chip">
           {isManualActive ? '測試中' : '管理員'}
@@ -180,19 +297,19 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           id="time-tester-popover"
           className="time-tester-popover"
           role="dialog"
-          aria-label="管理員天色與四季星空測試面板"
+          aria-label="管理員天色、星空與天氣測試面板"
         >
           <div className="time-popover-header">
             <div className="time-popover-title-row">
               <Clock size={15} />
-              <strong>管理員天色與星空測試</strong>
+              <strong>管理員天色・星空・天氣測試</strong>
             </div>
             <div className="time-popover-actions">
               <button
                 type="button"
                 className="hud-small-btn is-subtle"
                 onClick={handleResetToLive}
-                title="恢復跟隨瀏覽器當地時間與季節"
+                title="恢復跟隨當地即時時間、季節與天氣"
               >
                 <RotateCcw size={12} />
                 <span>即時</span>
@@ -212,7 +329,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           <div className="time-readout-row">
             <span className="time-readout-clock">{clockStr}</span>
             <span className="time-readout-period">
-              <PeriodIcon period={period} size={14} /> {seasonZh}季・{labelZh}
+              <PeriodIcon period={period} size={14} /> {seasonZh}季・{labelZh}・{weatherZh}
             </span>
           </div>
 
@@ -257,6 +374,35 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                 </button>
               );
             })}
+          </div>
+
+          {/* Admin Weather Switcher */}
+          <div className="season-tester-section">
+            <div className="season-tester-label">
+              <CloudRain size={13} />
+              <span>
+                天氣效果切換（即時定位：{autoWeather.locationLabel}・
+                {getWeatherLabelZh(autoWeather.condition)}）
+              </span>
+            </div>
+            <div className="weather-presets-grid">
+              {WEATHER_PRESETS.map((w) => {
+                const isActive = displayWeather === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    id={`weather-preset-${w.id}`}
+                    type="button"
+                    className={`weather-preset-btn ${isActive ? 'is-active' : ''}`}
+                    onClick={() => handleSelectWeather(w.id)}
+                    title={w.descZh}
+                  >
+                    <WeatherIcon condition={w.id} size={14} />
+                    <strong>{w.labelZh}</strong>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Admin Seasonal Constellation Switcher */}

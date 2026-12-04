@@ -9,8 +9,10 @@ import { ParkTerrainAndForest } from './ParkTerrainAndForest';
 import { ParkLandmarks } from './ParkLandmarks';
 import { NightConstellations } from './NightConstellations';
 import { MoominhouseGreet } from './MoominhouseGreet';
+import { WeatherEffects } from './WeatherEffects';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
+import { getWeatherAtmosphere } from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 function DynamicAtmosphereAndCelestials() {
@@ -21,6 +23,7 @@ function DynamicAtmosphereAndCelestials() {
   const sunRaysRef = useRef<THREE.Group>(null);
   const moonGroupRef = useRef<THREE.Group>(null);
   const starsRef = useRef<THREE.Group>(null);
+  const tmpColor = useMemo(() => new THREE.Color(), []);
 
   const rayAngles = useMemo(
     () => Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2),
@@ -40,25 +43,53 @@ function DynamicAtmosphereAndCelestials() {
     }
 
     const tod = evaluateTimeOfDay(currentHour);
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const weather = getWeatherAtmosphere(activeWeather);
 
-    // 1. Update Sky Background & Fog
+    // 1. Update Sky Background & Fog (blended with current weather!)
     if (scene.background instanceof THREE.Color) {
       scene.background.copy(tod.skyColor);
+      if (weather.skyBlend > 0) {
+        tmpColor
+          .copy(weather.skyTargetDay)
+          .lerp(weather.skyTargetNight, tod.nightFactor);
+        scene.background.lerp(tmpColor, weather.skyBlend);
+      }
     }
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(tod.fogColor);
+      if (weather.fogBlend > 0) {
+        tmpColor
+          .copy(weather.fogTargetDay)
+          .lerp(weather.fogTargetNight, tod.nightFactor);
+        scene.fog.color.lerp(tmpColor, weather.fogBlend);
+      }
+      scene.fog.near = 68 * weather.fogNearScale;
+      scene.fog.far = 225 * weather.fogFarScale;
     }
 
-    // 2. Update Hemisphere & Directional Lights
+    // 2. Update Hemisphere & Directional Lights (cool blue-grey wash on overcast/rain)
     if (hemiRef.current) {
       hemiRef.current.color.copy(tod.hemiSkyColor);
       hemiRef.current.groundColor.copy(tod.hemiGroundColor);
-      hemiRef.current.intensity = tod.hemiIntensity;
+      if (weather.lightTintAmount > 0) {
+        hemiRef.current.color.lerp(weather.lightTintColor, weather.lightTintAmount);
+        hemiRef.current.groundColor.lerp(
+          weather.lightTintColor,
+          weather.lightTintAmount * 0.55
+        );
+      }
+      hemiRef.current.intensity = tod.hemiIntensity * weather.hemiLightScale;
     }
     if (dirRef.current) {
       dirRef.current.color.copy(tod.dirLightColor);
-      dirRef.current.intensity = tod.dirLightIntensity;
-      // Keep directional shadow caster elevated even at low sun angles
+      if (weather.lightTintAmount > 0) {
+        dirRef.current.color.lerp(weather.lightTintColor, weather.lightTintAmount);
+      }
+      dirRef.current.intensity = tod.dirLightIntensity * weather.dirLightScale;
       dirRef.current.position.set(
         tod.sunPosition[0] * 0.6,
         Math.max(35, tod.sunPosition[1]),
@@ -67,14 +98,15 @@ function DynamicAtmosphereAndCelestials() {
     }
 
     // 3. Update Sun position & visibility
+    const effectiveSunOpacity = tod.sunOpacity * weather.sunOpacityScale;
     if (sunGroupRef.current) {
       sunGroupRef.current.position.set(
         tod.sunPosition[0],
         tod.sunPosition[1],
         tod.sunPosition[2]
       );
-      sunGroupRef.current.visible = tod.sunOpacity > 0.02;
-      const s = 0.75 + tod.sunOpacity * 0.25;
+      sunGroupRef.current.visible = effectiveSunOpacity > 0.04;
+      const s = 0.75 + effectiveSunOpacity * 0.25;
       sunGroupRef.current.scale.setScalar(s);
     }
     if (sunRaysRef.current) {
@@ -88,14 +120,16 @@ function DynamicAtmosphereAndCelestials() {
         tod.moonPosition[1],
         tod.moonPosition[2]
       );
-      moonGroupRef.current.visible = tod.moonOpacity > 0.02;
+      moonGroupRef.current.visible =
+        tod.moonOpacity > 0.02 && activeWeather !== 'rainy';
       const ms = 0.65 + tod.moonOpacity * 0.35;
       moonGroupRef.current.scale.setScalar(ms);
     }
 
-    // 5. Show starry sky & fireflies at twilight/night
+    // 5. Show starry sky & fireflies at twilight/night (dimmed during heavy rain)
     if (starsRef.current) {
-      starsRef.current.visible = tod.nightFactor > 0.22;
+      starsRef.current.visible =
+        tod.nightFactor > 0.22 && activeWeather !== 'rainy';
     }
   });
 
@@ -149,12 +183,10 @@ function DynamicAtmosphereAndCelestials() {
 
       {/* Large Butter-Yellow Storybook Full Moon (Ref 5) */}
       <group ref={moonGroupRef} position={[0, 62, -142]} visible={false}>
-        {/* Soft moon glow halo */}
         <mesh position={[0, 0, -0.2]}>
           <circleGeometry args={[28, 40]} />
           <meshBasicMaterial color="#f7eb79" transparent opacity={0.18} />
         </mesh>
-        {/* Main luminous butter-yellow moon disk */}
         <mesh position={[0, 0, 0]}>
           <circleGeometry args={[21, 40]} />
           <meshBasicMaterial color="#f7eb79" />
@@ -180,10 +212,27 @@ function DynamicAtmosphereAndCelestials() {
 function StorybookClouds() {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const groupRef = useRef<THREE.Group>(null);
+  const cloudMat = useMemo(
+    () =>
+      new THREE.MeshToonMaterial({
+        color: '#fffdf7',
+        gradientMap: toonGrad,
+      }),
+    [toonGrad]
+  );
+
   useFrame((_, delta) => {
+    const state = usePlayerStore.getState();
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const weather = getWeatherAtmosphere(activeWeather);
+
     if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.007;
+      groupRef.current.rotation.y += delta * 0.007 * weather.cloudSpeedScale;
     }
+    cloudMat.color.lerp(weather.cloudColor, Math.min(1, delta * 3));
   });
 
   const clouds = [
@@ -198,17 +247,14 @@ function StorybookClouds() {
     <group ref={groupRef}>
       {clouds.map((c, idx) => (
         <group key={idx} position={c.pos} scale={c.s}>
-          <mesh position={[0, 0, 0]}>
+          <mesh position={[0, 0, 0]} material={cloudMat}>
             <sphereGeometry args={[4.2, 10, 8]} />
-            <meshToonMaterial color="#fffdf7" gradientMap={toonGrad} />
           </mesh>
-          <mesh position={[3.6, -0.6, 0.5]}>
+          <mesh position={[3.6, -0.6, 0.5]} material={cloudMat}>
             <sphereGeometry args={[3.1, 10, 8]} />
-            <meshToonMaterial color="#fffdf7" gradientMap={toonGrad} />
           </mesh>
-          <mesh position={[-3.4, -0.5, -0.4]}>
+          <mesh position={[-3.4, -0.5, -0.4]} material={cloudMat}>
             <sphereGeometry args={[3.3, 10, 8]} />
-            <meshToonMaterial color="#fffdf7" gradientMap={toonGrad} />
           </mesh>
         </group>
       ))}
@@ -217,6 +263,12 @@ function StorybookClouds() {
 }
 
 export function ParkScene() {
+  const weatherMode = usePlayerStore((s) => s.weatherMode);
+  const autoWeather = usePlayerStore((s) => s.autoWeather);
+  const manualWeather = usePlayerStore((s) => s.manualWeather);
+  const activeWeather =
+    weatherMode === 'manual' ? manualWeather : autoWeather.condition;
+
   return (
     <div className="scene-wrapper">
       <Canvas
@@ -234,6 +286,7 @@ export function ParkScene() {
 
         <DynamicAtmosphereAndCelestials />
         <NightConstellations />
+        <WeatherEffects />
 
         <Suspense fallback={null}>
           <StorybookClouds />
@@ -249,9 +302,16 @@ export function ParkScene() {
           <ParkTerrainAndForest />
           <ParkLandmarks />
           <MoominhouseGreet />
-          <FirstPersonController />
         </Suspense>
+
+        <FirstPersonController />
       </Canvas>
+
+      {/* Subtle weather atmosphere wash (blue-grey overcast / rainy mist) */}
+      <div
+        className={`weather-screen-tint is-${activeWeather}`}
+        aria-hidden="true"
+      />
     </div>
   );
 }

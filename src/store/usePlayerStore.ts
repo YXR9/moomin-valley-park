@@ -20,6 +20,11 @@ import {
   type SeasonId,
 } from '@/lib/constellations';
 import type { GreetCharacterMeta } from '@/lib/greetSchedule';
+import {
+  DEFAULT_WEATHER_INFO,
+  type WeatherCondition,
+  type WeatherInfo,
+} from '@/lib/weather';
 import { parkAudio } from '@/lib/audio';
 
 export interface ParkPhoto {
@@ -95,6 +100,11 @@ interface PlayerState {
   isTimePanelOpen: boolean;
   isTimelapsePlaying: boolean;
 
+  // Live Location Weather state (auto geolocation/IP vs admin manual override)
+  weatherMode: 'auto' | 'manual';
+  autoWeather: WeatherInfo;
+  manualWeather: WeatherCondition;
+
   // Cloud conflict resolution modal
   cloudConflict: SavedProgressPayload | null;
 
@@ -138,6 +148,9 @@ interface PlayerState {
   setManualHour: (hour: number) => void;
   setTimePanelOpen: (open: boolean) => void;
   setTimelapsePlaying: (playing: boolean) => void;
+  setWeatherMode: (mode: 'auto' | 'manual') => void;
+  setAutoWeather: (info: WeatherInfo) => void;
+  setManualWeather: (condition: WeatherCondition) => void;
   setCloudConflict: (conflict: SavedProgressPayload | null) => void;
   setMobileMove: (x: number, y: number) => void;
   addMobileLookDelta: (dx: number, dy: number) => void;
@@ -186,6 +199,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   manualHour: 14.5,
   isTimePanelOpen: false,
   isTimelapsePlaying: false,
+
+  weatherMode: 'auto',
+  autoWeather: DEFAULT_WEATHER_INFO,
+  manualWeather: 'sunny',
 
   cloudConflict: null,
 
@@ -355,6 +372,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setManualHour: (hour) => set({ manualHour: ((hour % 24) + 24) % 24 }),
   setTimePanelOpen: (open) => set({ isTimePanelOpen: open }),
   setTimelapsePlaying: (playing) => set({ isTimelapsePlaying: playing }),
+  setWeatherMode: (mode) => set({ weatherMode: mode }),
+  setAutoWeather: (info) => set({ autoWeather: info }),
+  setManualWeather: (condition) => set({ manualWeather: condition }),
 
   setCloudConflict: (conflict) => set({ cloudConflict: conflict }),
 

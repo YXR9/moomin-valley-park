@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   LAKE_ELLIPSES,
@@ -21,6 +22,8 @@ import {
 } from '@/lib/plantTextures';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { setRegisteredFlowers, type WorldFlowerSpot } from '@/lib/flowers';
+import { evaluateWindGust, getWeatherAtmosphere } from '@/lib/weather';
+import { usePlayerStore } from '@/store/usePlayerStore';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -39,9 +42,14 @@ interface FloraSpot {
   rot: number;
 }
 
+const SHARED_FLORA_WIND_UNIFORMS = {
+  uWindTime: { value: 0 },
+  uWindPower: { value: 0.08 },
+};
+
 /**
  * Reusable Crossed-Plane InstancedMesh for painted storybook flowers & ferns.
- * Renders 2 intersecting vertical planes per instance so every plant looks full from 360°.
+ * Includes GPU vertex-shader rolling wind gust sway (一陣一陣的隨風飄逸)!
  */
 function CrossedFloraInstances({
   spots,
@@ -56,6 +64,42 @@ function CrossedFloraInstances({
 }) {
   const planeARef = useRef<THREE.InstancedMesh>(null);
   const planeBRef = useRef<THREE.InstancedMesh>(null);
+
+  const windMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: texture,
+      alphaTest: 0.38,
+      transparent: true,
+      side: THREE.DoubleSide,
+      roughness: 0.92,
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = SHARED_FLORA_WIND_UNIFORMS.uWindTime;
+      shader.uniforms.uWindPower = SHARED_FLORA_WIND_UNIFORMS.uWindPower;
+      shader.vertexShader =
+        `uniform float uWindTime;\nuniform float uWindPower;\n` +
+        shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float bendFactor = pow(clamp(uv.y, 0.0, 1.0), 1.65);
+        #ifdef USE_INSTANCING
+          vec3 instPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+        #else
+          vec3 instPos = vec3(0.0);
+        #endif
+        float gustWave = sin(uWindTime * 2.8 - instPos.x * 0.16 - instPos.z * 0.11);
+        float flutter = sin(uWindTime * 6.4 + instPos.x * 0.55 + instPos.z * 0.43) * 0.25;
+        float sway = (0.35 + gustWave * 0.65 + flutter) * uWindPower * bendFactor;
+        transformed.x += sway;
+        transformed.z += sway * 0.35;
+        transformed.y -= abs(sway) * 0.18;
+        `
+      );
+    };
+    mat.customProgramCacheKey = () => 'storybook-flora-wind-v1';
+    return mat;
+  }, [texture]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -81,30 +125,18 @@ function CrossedFloraInstances({
       <instancedMesh
         ref={planeARef}
         args={[undefined, undefined, spots.length]}
+        material={windMaterial}
         frustumCulled={false}
       >
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial
-          map={texture}
-          alphaTest={0.38}
-          transparent
-          side={THREE.DoubleSide}
-          roughness={0.92}
-        />
+        <planeGeometry args={[width, height, 1, 3]} />
       </instancedMesh>
       <instancedMesh
         ref={planeBRef}
         args={[undefined, undefined, spots.length]}
+        material={windMaterial}
         frustumCulled={false}
       >
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial
-          map={texture}
-          alphaTest={0.38}
-          transparent
-          side={THREE.DoubleSide}
-          roughness={0.92}
-        />
+        <planeGeometry args={[width, height, 1, 3]} />
       </instancedMesh>
     </group>
   );
@@ -116,6 +148,21 @@ export function StorybookFlora({
   trailStrips: Array<{ midX: number; midZ: number; length: number; angle: number }>;
 }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+
+  // Drive GPU wind-gust vertex shader for all flowers & ferns (一陣一陣的隨風飄逸)
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    const state = usePlayerStore.getState();
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const weather = getWeatherAtmosphere(activeWeather);
+    const gust = evaluateWindGust(t);
+    SHARED_FLORA_WIND_UNIFORMS.uWindTime.value = t;
+    SHARED_FLORA_WIND_UNIFORMS.uWindPower.value =
+      0.04 + weather.windStrength * gust * 0.48;
+  });
 
   // Textures from References 1-11
   const texYellowDaisy = useMemo(() => getYellowDaisyTexture(), []);

@@ -11,10 +11,12 @@ import {
   mapToWorld,
 } from '@/lib/coordinates';
 import {
+  getFlowingStreamTexture,
   getStorybookMeadowTexture,
   getStorybookToonGradient,
 } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
+import { evaluateWindGust, getWeatherAtmosphere } from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { StorybookFlora } from '@/components/canvas/StorybookFlora';
 
@@ -367,24 +369,76 @@ export function ParkTerrainAndForest() {
     return { mid, length, quat, end };
   }, []);
 
-  useFrame(({ clock }) => {
+  const lakeWaveTex = useMemo(() => {
+    const base = getFlowingStreamTexture();
+    const cloned = base.clone();
+    cloned.wrapS = THREE.RepeatWrapping;
+    cloned.wrapT = THREE.RepeatWrapping;
+    cloned.repeat.set(5, 5);
+    cloned.needsUpdate = true;
+    return cloned;
+  }, []);
+  const lakeWaveCrestRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+  const tmpWaterCol = useMemo(() => new THREE.Color(), []);
+
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.08);
     const t = clock.getElapsedTime();
-    if (lakeRef.current) {
-      lakeRef.current.position.y = 0.05 + Math.sin(t * 0.9) * 0.025;
-    }
     const state = usePlayerStore.getState();
     const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
     const tod = evaluateTimeOfDay(hour);
-    for (const mat of lakeWaterMatRefs.current) {
-      if (mat) mat.color.copy(tod.waterColor);
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const weather = getWeatherAtmosphere(activeWeather);
+    const gust = evaluateWindGust(t);
+
+    // 1. Lake Miyazawa water surface wave motion & scrolling ripples (水面波動)
+    const wavePower = weather.waveStrength * (0.45 + gust * 0.85);
+    lakeWaveTex.offset.x += delta * (0.04 + wavePower * 0.42);
+    lakeWaveTex.offset.y += delta * (0.02 + wavePower * 0.18);
+
+    if (lakeRef.current) {
+      lakeRef.current.position.y =
+        0.05 + Math.sin(t * (1.1 + wavePower * 2.4)) * (0.02 + wavePower * 0.08);
     }
+
+    tmpWaterCol.copy(tod.waterColor);
+    if (weather.lightTintAmount > 0) {
+      tmpWaterCol.lerp(weather.lightTintColor, weather.lightTintAmount * 0.6);
+    }
+    for (const mat of lakeWaterMatRefs.current) {
+      if (mat) mat.color.copy(tmpWaterCol);
+    }
+    for (const crest of lakeWaveCrestRefs.current) {
+      if (crest) {
+        crest.opacity = 0.08 + wavePower * 0.34;
+      }
+    }
+
+    // 2. Canoes bob & roll dynamically with the lake waves
+    const boatWave = 1 + wavePower * 2.6;
     if (canoe1Ref.current) {
-      canoe1Ref.current.position.y = 0.22 + Math.sin(t * 1.4) * 0.06;
-      canoe1Ref.current.rotation.z = Math.sin(t * 1.1) * 0.04;
+      canoe1Ref.current.position.y = 0.22 + Math.sin(t * 1.6 * boatWave) * (0.05 + wavePower * 0.1);
+      canoe1Ref.current.rotation.z = Math.sin(t * 1.3 * boatWave) * (0.04 + wavePower * 0.14);
+      canoe1Ref.current.rotation.x = Math.cos(t * 1.1 * boatWave) * (0.02 + wavePower * 0.07);
     }
     if (canoe2Ref.current) {
-      canoe2Ref.current.position.y = 0.22 + Math.cos(t * 1.2 + 1.5) * 0.06;
-      canoe2Ref.current.rotation.z = Math.cos(t * 0.95) * 0.04;
+      canoe2Ref.current.position.y =
+        0.22 + Math.cos(t * 1.4 * boatWave + 1.5) * (0.05 + wavePower * 0.1);
+      canoe2Ref.current.rotation.z =
+        Math.cos(t * 1.1 * boatWave + 1.5) * (0.04 + wavePower * 0.14);
+    }
+
+    // 3. Forest canopies & meadow tulips gently sway in rolling wind gusts (一陣一陣的風)
+    const canopySway = Math.sin(t * 2.4) * weather.windStrength * gust * 0.22;
+    if (pineLayer2Ref.current) pineLayer2Ref.current.position.x = canopySway * 0.55;
+    if (pineLayer3Ref.current) pineLayer3Ref.current.position.x = canopySway;
+    if (birchCrown2Ref.current) birchCrown2Ref.current.position.x = canopySway * 0.8;
+    if (tulipBloomRef.current) {
+      tulipBloomRef.current.position.x =
+        Math.sin(t * 3.2) * weather.windStrength * gust * 0.16;
     }
   });
 
@@ -469,6 +523,24 @@ export function ParkTerrainAndForest() {
                 metalness={0.08}
                 transparent
                 opacity={0.92}
+              />
+            </mesh>
+            {/* Shimmering scrolling wave-ripple surface (intensifies when windy/rainy) */}
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.045, 0]}
+              scale={[e.rx * 0.98, e.rz * 0.98, 1]}
+            >
+              <circleGeometry args={[1, 36]} />
+              <meshBasicMaterial
+                ref={(el) => {
+                  lakeWaveCrestRefs.current[idx] = el;
+                }}
+                map={lakeWaveTex}
+                color="#e8f7fc"
+                transparent
+                opacity={0.12}
+                depthWrite={false}
               />
             </mesh>
           </group>
