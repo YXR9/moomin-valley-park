@@ -8,11 +8,10 @@ import { LANDMARKS, type Landmark } from '@/lib/coordinates';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import {
-  getBookGateHeaderTexture,
-  getBookGatePanelTexture,
   getEmmaStageBackdropTexture,
   getEmmaTheatreDrapeTexture,
   getFlowingStreamTexture,
+  getFullBookCoverTexture,
   getInkwellPlaqueTexture,
   getKokemusFacadeTexture,
   getLighthouseMuralTexture,
@@ -64,206 +63,379 @@ function LandmarkBeacon({
 }
 
 /**
- * 1. Welcome Cove — Giant Storybook Archways (Refs 1–5)
- *    - Front-right Navy Inkwell Monument with Moomin, Little My, giant brush & floral pastel-ball arch
- *    - 4 giant hardcover books (front to back):
- *      Book 1: Sage-mint (Mumintrollet & Snorkfröken)
- *      Book 2: Warm cream-linen (Snusmumriken & Lilla My)
- *      Book 3: Dusty rose-pink (Muminmamman & Tofslan・Vifslan)
- *      Book 4: Silver-grey (Muminpappan & Hattifnattar)
+ * Build a 5.6m x 5.6m x 0.56m extruded giant hardcover book with a TRUE 3D
+ * character-silhouette walk-through cutout matching Refs 2–5, with normalized
+ * 0..1 UVs on front/back faces so the 1024x1024 cover art wraps seamlessly!
+ */
+function createSilhouetteBookGeometry(variant: 0 | 1 | 2 | 3): THREE.ExtrudeGeometry {
+  const W = 5.6;
+  const H = 5.6;
+  const depth = 0.56;
+
+  // Normalized (u, v) silhouette cutout points traced clockwise from bottom-left to bottom-right
+  const cutouts: Array<Array<[number, number]>> = [
+    // Book 1 (Ref 2): Snorkmaiden silhouette on left-center
+    [
+      [0.24, 0.0],
+      [0.23, 0.14],
+      [0.19, 0.28],
+      [0.22, 0.44],
+      [0.25, 0.62],
+      [0.26, 0.77], // left ear peak
+      [0.3, 0.71],  // between ears
+      [0.34, 0.77], // right ear peak
+      [0.38, 0.63],
+      [0.44, 0.57], // snout tip
+      [0.45, 0.5],
+      [0.39, 0.45], // under chin
+      [0.43, 0.36],
+      [0.41, 0.2],
+      [0.42, 0.0],
+    ],
+    // Book 2 (Ref 3): Snufkin wide-brimmed pointed hat & cloak silhouette on right-center
+    [
+      [0.59, 0.0],
+      [0.57, 0.12],
+      [0.5, 0.22],
+      [0.55, 0.36],
+      [0.52, 0.47],
+      [0.58, 0.54],
+      [0.49, 0.61], // left hat brim tip
+      [0.61, 0.65],
+      [0.67, 0.83], // tall pointed hat peak
+      [0.73, 0.65],
+      [0.85, 0.6],  // right hat brim tip
+      [0.74, 0.53],
+      [0.79, 0.44],
+      [0.75, 0.31],
+      [0.82, 0.21],
+      [0.74, 0.12],
+      [0.75, 0.0],
+    ],
+    // Book 3 (Ref 4): Moominmamma silhouette in center-right
+    [
+      [0.41, 0.0],
+      [0.39, 0.14],
+      [0.44, 0.28],
+      [0.4, 0.42],
+      [0.45, 0.47],
+      [0.37, 0.55], // snout pointing left
+      [0.38, 0.64],
+      [0.46, 0.7],
+      [0.49, 0.82], // left ear
+      [0.53, 0.76],
+      [0.57, 0.82], // right ear
+      [0.61, 0.66],
+      [0.64, 0.49],
+      [0.71, 0.46],
+      [0.67, 0.35],
+      [0.72, 0.26],
+      [0.64, 0.16],
+      [0.65, 0.0],
+    ],
+    // Book 4 (Ref 5): Moominpappa tall top-hat silhouette on left-center
+    [
+      [0.2, 0.0],
+      [0.18, 0.18],
+      [0.2, 0.38],
+      [0.24, 0.56],
+      [0.21, 0.62], // left hat brim
+      [0.27, 0.65],
+      [0.28, 0.79], // top-hat top-left
+      [0.44, 0.79], // top-hat top-right
+      [0.44, 0.65],
+      [0.5, 0.62],  // right hat brim
+      [0.45, 0.56],
+      [0.51, 0.5],  // snout
+      [0.49, 0.4],
+      [0.51, 0.22],
+      [0.48, 0.0],
+    ],
+  ];
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  for (const [u, v] of cutouts[variant]) {
+    shape.lineTo(u * W, v * H);
+  }
+  shape.lineTo(W, 0);
+  shape.lineTo(W, H);
+  shape.lineTo(0, H);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+
+  // Normalize UVs to 0..1 across W x H so the 1024x1024 full-cover texture maps 1:1
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) / W, uv.getY(i) / H);
+  }
+  uv.needsUpdate = true;
+
+  // Center along X and Z, resting cleanly on ground (y = 0)
+  geo.translate(-W / 2, 0, -depth / 2);
+  return geo;
+}
+
+/**
+ * 1. Welcome Cove — Giant Storybook Archways & Inkwell Monument (Refs 1–5)
  */
 function BookEntrance({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const inkwellPlaque = useMemo(() => getInkwellPlaqueTexture(), []);
 
+  // Extruded rounded-hexagon glossy navy-blue inkwell bottle geometry (Ref 1)
+  const inkwellGeo = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.62, 0);
+    s.lineTo(0.62, 0);
+    s.quadraticCurveTo(1.22, 0.34, 1.22, 0.74);
+    s.quadraticCurveTo(1.22, 1.18, 0.62, 1.46);
+    s.lineTo(-0.62, 1.46);
+    s.quadraticCurveTo(-1.22, 1.18, -1.22, 0.74);
+    s.quadraticCurveTo(-1.22, 0.34, -0.62, 0);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: 0.9,
+      bevelEnabled: true,
+      bevelThickness: 0.14,
+      bevelSize: 0.1,
+      bevelSegments: 4,
+    });
+    g.translate(0, 0, -0.45);
+    return g;
+  }, []);
+
   const books = useMemo(
     () => [
       {
+        variant: 0 as const,
         z: 5.4,
-        x: 0.2,
-        spine: '#386359',
-        cover: '#cce0d6',
-        etch: '#7fa898',
-        titleColor: '#2d453d',
+        x: 0.25,
+        spine: '#355c52',
+        innerWall: '#b5d6c5',
       },
       {
-        z: 1.6,
-        x: -0.35,
-        spine: '#8a6a4d',
-        cover: '#e9dfd0',
-        etch: '#d8c5a3',
-        titleColor: '#4e3b27',
+        variant: 1 as const,
+        z: 1.5,
+        x: -0.45,
+        spine: '#8a6b4f',
+        innerWall: '#e2d0b4',
       },
       {
-        z: -2.2,
-        x: -0.9,
-        spine: '#946373',
-        cover: '#e3cfd4',
-        etch: '#bc8d9a',
-        titleColor: '#563640',
+        variant: 2 as const,
+        z: -2.4,
+        x: -1.15,
+        spine: '#966374',
+        innerWall: '#e3bfc9',
       },
       {
-        z: -6.0,
-        x: -1.45,
+        variant: 3 as const,
+        z: -6.3,
+        x: -1.85,
         spine: '#737c85',
-        cover: '#dadce0',
-        etch: '#b5bac2',
-        titleColor: '#3f4750',
+        innerWall: '#d6d8dc',
       },
     ],
     []
   );
 
-  const bookTextures = useMemo(
+  const bookAssets = useMemo(
     () =>
-      books.map((b, idx) => ({
-        header: getBookGateHeaderTexture(b.cover, b.titleColor),
-        panel: getBookGatePanelTexture(b.cover, b.etch, idx),
+      books.map((b) => ({
+        geo: createSilhouetteBookGeometry(b.variant),
+        coverTex: getFullBookCoverTexture(b.variant),
       })),
     [books]
   );
 
-  const archPastelBalls = [
-    '#f7a3b4',
-    '#f7d77a',
-    '#f8b786',
-    '#f7a3b4',
-    '#f9e294',
-    '#f7a3b4',
-    '#f8b786',
-    '#f7d77a',
-    '#f7a3b4',
+  // Colorful balloons/spheres along both vertical arch pillars & top arch (Ref 1)
+  const archBalloons: Array<[number, number, number, string, number]> = [
+    [-1.46, 0.65, 0.12, '#f5c23b', 0.15],
+    [-1.52, 1.2, 0.14, '#388ee6', 0.16],
+    [-1.4, 1.65, 0.12, '#f59eb8', 0.14],
+    [-1.5, 2.15, 0.14, '#f59eb8', 0.16],
+    [-1.42, 2.6, 0.12, '#34c4cf', 0.14],
+    [-1.18, 3.05, 0.14, '#f59eb8', 0.16],
+    [-0.62, 3.46, 0.14, '#34c4cf', 0.17],
+    [-0.65, 3.22, 0.16, '#388ee6', 0.15],
+    [0.08, 3.54, 0.14, '#f5d43b', 0.17],
+    [0.82, 3.36, 0.14, '#34c4cf', 0.17],
+    [1.36, 2.86, 0.14, '#f5d43b', 0.14],
+    [1.52, 2.38, 0.14, '#54a6f2', 0.16],
+    [1.42, 1.88, 0.12, '#34c4cf', 0.14],
+    [1.5, 1.38, 0.14, '#f59eb8', 0.16],
+    [1.46, 0.85, 0.14, '#34c4cf', 0.16],
+  ];
+
+  // 5 colorful hanging mini umbrellas dangling under the top of the floral arch (Ref 1)
+  const miniUmbrellas: Array<[number, number, string]> = [
+    [-1.08, 2.82, '#e66398'],
+    [-0.6, 3.04, '#e33b84'],
+    [-0.12, 3.16, '#2a7ec9'],
+    [0.38, 3.12, '#4a4e54'],
+    [0.86, 2.94, '#7d4ec2'],
   ];
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      {/* 4 Giant Standing Hardcover Storybook Gates (Refs 2–5) */}
+      {/* 4 Giant Standing Hardcover Storybook Gates with True Silhouette Cutouts (Refs 2–5) */}
       {books.map((b, idx) => (
         <group key={idx} position={[b.x, 0, b.z]}>
           {/* Left thick book spine */}
-          <mesh position={[-2.95, 2.75, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.44, 5.5, 0.74]} />
+          <mesh position={[-2.96, 2.8, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 5.62, 0.72]} />
             <meshToonMaterial color={b.spine} gradientMap={toonGrad} />
           </mesh>
 
-          {/* Left narrow side pillar of the arch */}
-          <mesh position={[-2.15, 2.25, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.18, 4.5, 0.58]} />
-            <meshToonMaterial color={b.cover} gradientMap={toonGrad} />
-          </mesh>
-
-          {/* Top "MOOMINVALLEY PARK" header beam */}
-          <mesh position={[0.1, 4.92, 0]} castShadow receiveShadow>
-            <boxGeometry args={[5.7, 1.16, 0.62]} />
+          {/* Extruded Book Body with True 3D Character-Silhouette Cutout */}
+          <mesh geometry={bookAssets[idx].geo} castShadow receiveShadow>
+            {/* Group 0: Front & Back 1024x1024 full cover art */}
             <meshStandardMaterial
-              map={bookTextures[idx].header}
+              attach="material-0"
+              map={bookAssets[idx].coverTex}
               roughness={0.86}
             />
-          </mesh>
-
-          {/* Right wide illustrated storybook panel */}
-          <mesh position={[1.75, 2.25, 0]} castShadow receiveShadow>
-            <boxGeometry args={[2.4, 4.5, 0.58]} />
-            <meshStandardMaterial
-              map={bookTextures[idx].panel}
-              roughness={0.88}
+            {/* Group 1: Extruded inner silhouette tunnel walls & outer rim */}
+            <meshToonMaterial
+              attach="material-1"
+              color={b.innerWall}
+              gradientMap={toonGrad}
             />
-          </mesh>
-
-          {/* Sculpted inner cutout arch accent */}
-          <mesh position={[-1.42, 2.2, 0]} castShadow>
-            <cylinderGeometry args={[0.18, 0.24, 4.3, 8]} />
-            <meshToonMaterial color={b.etch} gradientMap={toonGrad} />
           </mesh>
         </group>
       ))}
 
       {/* Navy-Blue Inkwell "MOOMIN VALLEY PARK" Welcome Monument (Ref 1, front-right) */}
-      <group position={[4.5, 0, 6.4]} rotation={[0, -0.22, 0]}>
-        {/* Decorative warm pebble bed */}
+      <group position={[4.55, 0, 6.45]} rotation={[0, -0.22, 0]}>
+        {/* Decorative white-tan pebble bed */}
         <mesh position={[0, 0.06, 0]} receiveShadow>
-          <cylinderGeometry args={[1.85, 2.0, 0.12, 18]} />
-          <meshStandardMaterial color="#e6dcc6" roughness={0.95} />
+          <cylinderGeometry args={[1.95, 2.1, 0.12, 20]} />
+          <meshStandardMaterial color="#e8dfd0" roughness={0.95} />
         </mesh>
-        {/* Rounded navy-blue ink bottle body */}
-        <mesh position={[0, 0.85, 0]} scale={[1.15, 0.92, 0.62]} castShadow>
-          <cylinderGeometry args={[1.05, 0.92, 1.55, 16]} />
-          <meshToonMaterial color="#16537e" gradientMap={toonGrad} />
+
+        {/* Glossy Rounded-Hexagon Deep Navy-Blue Inkwell Bottle (Ref 1) */}
+        <mesh geometry={inkwellGeo} position={[0, 0.12, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#0e3e72" roughness={0.28} metalness={0.12} />
         </mesh>
-        {/* Front white plaque */}
-        <mesh position={[0, 0.84, 0.66]}>
-          <planeGeometry args={[1.62, 1.0]} />
-          <meshStandardMaterial map={inkwellPlaque} roughness={0.72} />
+
+        {/* Front Rounded-Hexagon White Plaque ("MOOMIN VALLEY — PARK —") */}
+        <mesh position={[0, 0.85, 0.61]}>
+          <planeGeometry args={[1.9, 1.32]} />
+          <meshStandardMaterial map={inkwellPlaque} transparent roughness={0.65} />
         </mesh>
-        {/* Light-blue bottle cap (Ref 1) */}
-        <mesh position={[0, 1.72, 0]} castShadow>
-          <cylinderGeometry args={[0.66, 0.7, 0.36, 18]} />
-          <meshToonMaterial color="#8ab8d6" gradientMap={toonGrad} />
+
+        {/* Light-Blue Cylindrical Bottle Cap (Ref 1) */}
+        <mesh position={[0, 1.78, 0]} castShadow>
+          <cylinderGeometry args={[0.68, 0.7, 0.42, 20]} />
+          <meshToonMaterial color="#80acd4" gradientMap={toonGrad} />
         </mesh>
-        {/* Giant wooden quill/brush leaning behind Moomin (Ref 1) */}
-        <mesh position={[0.58, 2.42, -0.14]} rotation={[0, 0, -0.45]} castShadow>
-          <capsuleGeometry args={[0.12, 0.95, 6, 10]} />
-          <meshToonMaterial color="#d99a6c" gradientMap={toonGrad} />
+
+        {/* Giant Tan Wooden Paintbrush Handle leaning diagonally behind Moomin (Ref 1) */}
+        <mesh position={[0.6, 2.55, -0.18]} rotation={[0, 0, -0.46]} castShadow>
+          <capsuleGeometry args={[0.14, 1.15, 6, 12]} />
+          <meshToonMaterial color="#d49359" gradientMap={toonGrad} />
         </mesh>
-        {/* White Moomin figurine sitting on cap */}
-        <group position={[0.24, 2.22, 0.05]}>
+
+        {/* Sculpted White Moomin Sitting on Right Side of Cap (Ref 1) */}
+        <group position={[0.25, 2.26, 0.04]}>
           <mesh castShadow>
-            <capsuleGeometry args={[0.25, 0.34, 6, 12]} />
-            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+            <capsuleGeometry args={[0.28, 0.38, 8, 14]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
           </mesh>
-          <mesh position={[-0.14, 0.24, 0.18]} castShadow>
-            <sphereGeometry args={[0.2, 10, 10]} />
-            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          {/* Round snout */}
+          <mesh position={[0.04, 0.24, 0.22]} castShadow>
+            <sphereGeometry args={[0.22, 12, 12]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
           </mesh>
-          <mesh position={[0.08, 0.5, 0]}>
-            <capsuleGeometry args={[0.05, 0.12, 4, 8]} />
-            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          {/* Cute blue dot eyes */}
+          <mesh position={[-0.07, 0.36, 0.26]}>
+            <sphereGeometry args={[0.028, 6, 6]} />
+            <meshBasicMaterial color="#3c8cc9" />
           </mesh>
-          <mesh position={[-0.08, 0.5, 0]}>
-            <capsuleGeometry args={[0.05, 0.12, 4, 8]} />
-            <meshToonMaterial color="#ffffff" gradientMap={toonGrad} />
+          <mesh position={[0.09, 0.36, 0.26]}>
+            <sphereGeometry args={[0.028, 6, 6]} />
+            <meshBasicMaterial color="#3c8cc9" />
+          </mesh>
+          {/* Two upright ears */}
+          <mesh position={[-0.1, 0.56, 0.02]} rotation={[0, 0, 0.14]}>
+            <capsuleGeometry args={[0.055, 0.14, 4, 8]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
+          </mesh>
+          <mesh position={[0.1, 0.56, 0.02]} rotation={[0, 0, -0.14]}>
+            <capsuleGeometry args={[0.055, 0.14, 4, 8]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
+          </mesh>
+          {/* Sitting legs */}
+          <mesh position={[-0.12, -0.22, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+            <capsuleGeometry args={[0.08, 0.14, 4, 8]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
+          </mesh>
+          <mesh position={[0.12, -0.22, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+            <capsuleGeometry args={[0.08, 0.14, 4, 8]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
           </mesh>
         </group>
-        {/* Little My figurine in warm orange dress beside Moomin */}
-        <group position={[-0.3, 2.12, 0.08]}>
+
+        {/* Sculpted Little My in Glossy Orange Dress Sitting beside Moomin (Ref 1) */}
+        <group position={[-0.32, 2.16, 0.08]}>
           <mesh castShadow>
-            <coneGeometry args={[0.22, 0.45, 10]} />
-            <meshToonMaterial color="#e87d2e" gradientMap={toonGrad} />
+            <sphereGeometry args={[0.25, 12, 12]} />
+            <meshStandardMaterial color="#de7326" roughness={0.35} />
           </mesh>
-          <mesh position={[0, 0.34, 0]} castShadow>
-            <sphereGeometry args={[0.17, 10, 10]} />
-            <meshToonMaterial color="#fce6d2" gradientMap={toonGrad} />
+          {/* Round pale face */}
+          <mesh position={[0, 0.33, 0.02]} castShadow>
+            <sphereGeometry args={[0.21, 12, 12]} />
+            <meshStandardMaterial color="#f5e6d8" roughness={0.45} />
           </mesh>
-          <mesh position={[0, 0.55, 0]} castShadow>
-            <coneGeometry args={[0.09, 0.2, 8]} />
-            <meshToonMaterial color="#d97236" gradientMap={toonGrad} />
+          {/* Orange hair & tall bun */}
+          <mesh position={[0, 0.44, -0.02]}>
+            <sphereGeometry args={[0.18, 10, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color="#d4722c" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.62, -0.02]} castShadow>
+            <capsuleGeometry args={[0.075, 0.15, 6, 8]} />
+            <meshStandardMaterial color="#d4722c" roughness={0.45} />
           </mesh>
         </group>
-        {/* Green botanical arch pillars + rounded top arch framing the Inkwell (Ref 1) */}
-        {[-1.42, 1.42].map((ax, i) => (
-          <mesh key={i} position={[ax, 1.05, -0.05]} castShadow>
-            <cylinderGeometry args={[0.11, 0.12, 2.1, 8]} />
-            <meshToonMaterial color="#6aa154" gradientMap={toonGrad} />
+
+        {/* Lush Green Foliage Floral Arch Framing the Inkwell (Ref 1) */}
+        {[-1.46, 1.46].map((ax, i) => (
+          <mesh key={i} position={[ax, 1.15, -0.04]} castShadow>
+            <cylinderGeometry args={[0.13, 0.14, 2.3, 8]} />
+            <meshToonMaterial color="#3c7a36" gradientMap={toonGrad} />
           </mesh>
         ))}
-        <mesh position={[0, 2.1, -0.05]}>
-          <torusGeometry args={[1.42, 0.11, 8, 24, Math.PI]} />
-          <meshToonMaterial color="#6aa154" gradientMap={toonGrad} />
+        <mesh position={[0, 2.25, -0.04]}>
+          <torusGeometry args={[1.46, 0.13, 8, 28, Math.PI]} />
+          <meshToonMaterial color="#3c7a36" gradientMap={toonGrad} />
         </mesh>
-        {/* Pastel pink, yellow & peach floral spheres around the arch (Ref 1) */}
-        {archPastelBalls.map((col, i) => {
-          const angle = 0.08 + (i / (archPastelBalls.length - 1)) * (Math.PI - 0.16);
-          return (
-            <mesh
-              key={i}
-              position={[Math.cos(angle) * 1.44, 2.1 + Math.sin(angle) * 1.44, 0.1]}
-              castShadow
-            >
-              <sphereGeometry args={[0.16, 10, 10]} />
+
+        {/* Colorful Balloons/Spheres climbing both sides & top of the arch (Ref 1) */}
+        {archBalloons.map(([bx, by, bz, col, r], i) => (
+          <mesh key={i} position={[bx, by, bz]} castShadow>
+            <sphereGeometry args={[r, 10, 10]} />
+            <meshStandardMaterial color={col} roughness={0.35} />
+          </mesh>
+        ))}
+
+        {/* 5 Colorful Mini Hanging Umbrellas dangling under the arch (Ref 1!) */}
+        {miniUmbrellas.map(([ux, uy, col], i) => (
+          <group key={i} position={[ux, uy, 0.08]}>
+            <mesh castShadow>
+              <coneGeometry args={[0.22, 0.12, 8]} />
               <meshToonMaterial color={col} gradientMap={toonGrad} />
             </mesh>
-          );
-        })}
+            <mesh position={[0, -0.12, 0]}>
+              <cylinderGeometry args={[0.012, 0.012, 0.24, 5]} />
+              <meshStandardMaterial color="#d9dfe3" metalness={0.5} roughness={0.3} />
+            </mesh>
+          </group>
+        ))}
       </group>
 
       <LandmarkBeacon landmark={landmark} height={7.6} />

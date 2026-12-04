@@ -340,23 +340,369 @@ export function getBookGatePanelTexture(
   });
 }
 
-/** Inkwell Monument Front Plaque Texture ("MOOMIN VALLEY -PARK-") */
-export function getInkwellPlaqueTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('inkwell-plaque', 256, 160, (ctx, w, h) => {
-    ctx.fillStyle = '#fdfaf2';
+/**
+ * Unified 1024x1024 Full Giant Hardcover Book Cover Texture (Refs 2–5)
+ * Mapped 1:1 onto the extruded character-silhouette book geometry.
+ */
+export function getFullBookCoverTexture(variant: 0 | 1 | 2 | 3): THREE.CanvasTexture {
+  return getOrCreateTexture(`book-full-cover-v3-${variant}`, 1024, 1024, (ctx, w, h) => {
+    const configs = [
+      {
+        cover: '#cadbd1',
+        etch: '#6f9c8a',
+        title: '#32404d',
+        sub1: 'Mumintrollet',
+        sub2: '& Snorkfröken',
+      },
+      {
+        cover: '#e5dac6',
+        etch: '#cdb793',
+        title: '#4a3c31',
+        sub1: 'Snusmumriken',
+        sub2: '& Lilla My',
+      },
+      {
+        cover: '#dfd0ce',
+        etch: '#9c6c79',
+        title: '#354859',
+        sub1: 'Muminmamman',
+        sub2: '& Tofslan · Vifslan',
+      },
+      {
+        cover: '#d8dadf',
+        etch: '#b5bac2',
+        title: '#4a5059',
+        sub1: 'Muminpappan',
+        sub2: '& Hattifnattar',
+      },
+    ];
+    const cfg = configs[variant];
+
+    // 1. Linen hardcover base with subtle woven cloth cross-hatch
+    ctx.fillStyle = cfg.cover;
     ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(80, 70, 55, 0.05)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < w; i += 8) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
 
-    ctx.strokeStyle = '#1f5380';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
-
-    ctx.fillStyle = '#1f5380';
-    ctx.font = 'bold 34px Georgia, serif';
+    // 2. Top "MOOMINVALLEY PARK" header with gold floral flourishes
+    ctx.fillStyle = cfg.title;
+    ctx.font = 'bold 48px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('MOOMIN', w / 2, 54);
-    ctx.fillText('VALLEY', w / 2, 92);
-    ctx.font = 'bold 26px Georgia, serif';
-    ctx.fillText('— PARK —', w / 2, 128);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MOOMINVALLEY PARK', w * 0.5, 62);
+    ctx.fillStyle = '#b59254';
+    ctx.font = '28px Georgia, serif';
+    ctx.fillText('❦', w * 0.19, 62);
+    ctx.fillText('❦', w * 0.81, 62);
+
+    // 3. Ornate Antique Bronze Top-Right & Bottom-Right Corner Plates
+    const drawCorner = (cy: number, flipY: number) => {
+      ctx.save();
+      ctx.translate(w, cy);
+      ctx.scale(1, flipY);
+      ctx.fillStyle = '#5e4429';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-105, 0);
+      ctx.quadraticCurveTo(-78, 28, -52, 52);
+      ctx.quadraticCurveTo(-28, 78, 0, 105);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#9c7a46';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawCorner(0, 1);
+    drawCorner(h, -1);
+
+    // 4. Ornate Double-Gold Picture Frame (x: 78..938, y: 118..942)
+    const fx = 78;
+    const fy = 118;
+    const fw = 860;
+    const fh = 824;
+    ctx.fillStyle = '#755326';
+    ctx.fillRect(fx - 18, fy - 18, fw + 36, fh + 36);
+    ctx.strokeStyle = '#d4b168';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(fx - 10, fy - 10, fw + 20, fh + 20);
+    ctx.strokeStyle = '#946d34';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(fx - 2, fy - 2, fw + 4, fh + 4);
+
+    // 5. Illustrated Etching Field Inside Frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fx, fy, fw, fh);
+    ctx.clip();
+
+    ctx.fillStyle = cfg.etch;
+    ctx.fillRect(fx, fy, fw, fh);
+
+    // Delicate Tove Jansson woodcut / ink hatching lines
+    ctx.strokeStyle =
+      variant === 1 || variant === 3
+        ? 'rgba(255, 252, 245, 0.58)'
+        : 'rgba(255, 252, 244, 0.42)';
+    ctx.lineWidth = 2.5;
+    for (let y = fy + 24; y < fy + fh; y += 16) {
+      ctx.beginPath();
+      ctx.moveTo(fx, y);
+      for (let x = fx; x <= fx + fw; x += 48) {
+        ctx.lineTo(x, y + Math.sin(x * 0.02 + y * 0.05 + variant) * 4);
+      }
+      ctx.stroke();
+    }
+
+    if (variant === 0) {
+      // Book 1 (Ref 2): Mumintrollet & Snorkfröken — forest, moon, owl, coral flower & large Moomin on right
+      ctx.fillStyle = 'rgba(232, 242, 236, 0.85)';
+      ctx.beginPath();
+      ctx.arc(520, 325, 118, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vertical etched birch/bamboo reeds on right
+      ctx.strokeStyle = 'rgba(244, 250, 246, 0.72)';
+      ctx.lineWidth = 5;
+      [790, 835, 882, 912].forEach((rx) => {
+        ctx.beginPath();
+        ctx.moveTo(rx, fy + fh);
+        ctx.lineTo(rx - 8, fy + 40);
+        ctx.stroke();
+      });
+
+      // Large Moomintroll silhouette on right side (Ref 2)
+      ctx.fillStyle = '#c4d8ce';
+      ctx.strokeStyle = '#5b8272';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(715, 735, 165, 215, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Moomin round snout facing left toward Snorkmaiden cutout
+      ctx.beginPath();
+      ctx.ellipse(575, 535, 98, 66, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Two upright ears
+      ctx.beginPath();
+      ctx.ellipse(685, 340, 22, 54, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(762, 346, 22, 52, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Coral-peach 5-petal flower right beside the cutout (Ref 2 signature detail!)
+      const flx = 492;
+      const fly = 626;
+      ctx.fillStyle = '#e08963';
+      ctx.strokeStyle = '#3d4f48';
+      ctx.lineWidth = 3;
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(flx + Math.cos(a) * 22, fly + Math.sin(a) * 22, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f5d273';
+      ctx.beginPath();
+      ctx.arc(flx, fly, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny white owl flying upper-right
+      ctx.fillStyle = '#f5f8f5';
+      ctx.beginPath();
+      ctx.ellipse(775, 195, 28, 18, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 1) {
+      // Book 2 (Ref 3): Snusmumriken & Lilla My — Little My floating under umbrella & snow cabin on LEFT
+      ctx.fillStyle = '#f5efe2';
+      ctx.fillRect(fx, fy, fw, fh * 0.45);
+
+      // Etched ochre pine tree band in background
+      ctx.fillStyle = '#bfa67e';
+      for (let tx = fx; tx < fx + fw; tx += 22) {
+        const th = 220 + ((tx * 17) % 120);
+        ctx.beginPath();
+        ctx.moveTo(tx, fy + fh);
+        ctx.lineTo(tx + 11, fy + fh - th);
+        ctx.lineTo(tx + 22, fy + fh);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Scalloped Umbrella + Little My silhouette on upper-left (Ref 3)
+      ctx.fillStyle = '#dfd0b8';
+      ctx.strokeStyle = '#6e573b';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(335, 430, 148, Math.PI * 1.05, Math.PI * -0.05, false);
+      ctx.quadraticCurveTo(420, 405, 365, 438);
+      ctx.quadraticCurveTo(315, 405, 260, 438);
+      ctx.quadraticCurveTo(215, 405, 188, 425);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Umbrella handle & Little My silhouette hanging below
+      ctx.beginPath();
+      ctx.moveTo(335, 430);
+      ctx.lineTo(312, 540);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(348, 565, 58, 72, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cozy Snow-Roofed Cabin on lower-left (Ref 3)
+      ctx.fillStyle = '#f8f5ec';
+      ctx.strokeStyle = '#9e8868';
+      ctx.lineWidth = 4;
+      ctx.fillRect(195, 755, 295, 148);
+      ctx.strokeRect(195, 755, 295, 148);
+      ctx.beginPath();
+      ctx.moveTo(168, 762);
+      ctx.lineTo(342, 650);
+      ctx.lineTo(516, 762);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Cabin door & windows
+      ctx.strokeRect(318, 815, 48, 88);
+      ctx.strokeRect(230, 815, 58, 44);
+      ctx.strokeRect(398, 815, 58, 44);
+    } else if (variant === 2) {
+      // Book 3 (Ref 4): Muminmamman & Tofslan・Vifslan — crescent moon, tower, handbag & Thingumy/Bob on LEFT
+      // Full white moon upper-left
+      ctx.fillStyle = '#faf4f4';
+      ctx.beginPath();
+      ctx.arc(325, 318, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Moominhouse spire tower etched on left
+      ctx.fillStyle = '#855866';
+      ctx.strokeStyle = 'rgba(255,245,245,0.6)';
+      ctx.lineWidth = 3;
+      ctx.fillRect(228, 520, 62, 220);
+      ctx.beginPath();
+      ctx.moveTo(216, 520);
+      ctx.lineTo(259, 415);
+      ctx.lineTo(302, 520);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Moominmamma's handbag hanging left of center cutout (Ref 4)
+      ctx.fillStyle = '#d9b8c1';
+      ctx.strokeStyle = '#734a56';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(285, 610, 148, 138, 34);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thingumy & Bob silhouettes at bottom-left (Ref 4)
+      ctx.fillStyle = '#e5ccd2';
+      ctx.beginPath();
+      ctx.ellipse(158, 865, 56, 78, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(275, 872, 56, 74, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Book 4 (Ref 5): Muminpappan & Hattifnattar — rocky lighthouse island & 3 Hattifatteners on RIGHT
+      ctx.fillStyle = '#e8eaed';
+      ctx.fillRect(fx, fy + fh * 0.35, fw, fh * 0.65);
+
+      // Rocky island + tall lighthouse in right-center (Ref 5)
+      ctx.fillStyle = '#d2d5da';
+      ctx.strokeStyle = '#7b828c';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(715, 695, 165, 95, 0, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eef0f2';
+      ctx.fillRect(692, 365, 48, 240);
+      ctx.strokeRect(692, 365, 48, 240);
+      ctx.beginPath();
+      ctx.arc(716, 365, 26, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3 Hattifatteners rising at bottom-right (Ref 5)
+      ctx.fillStyle = '#c8ccd2';
+      ctx.strokeStyle = '#6e747d';
+      ctx.lineWidth = 6;
+      [615, 725, 835].forEach((hx, i) => {
+        const hh = i === 1 ? 245 : 205;
+        ctx.beginPath();
+        ctx.roundRect(hx - 32, fy + fh - hh, 64, hh + 10, 32);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // 6. Swedish cursive character title inside top of frame
+    ctx.font = 'italic bold 44px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = variant === 1 || variant === 3 ? '#7c6a52' : '#fffdf8';
+    ctx.strokeStyle = variant === 1 || variant === 3 ? 'rgba(255,255,255,0.6)' : 'rgba(60,55,50,0.45)';
+    ctx.lineWidth = 5;
+    const tx1 = variant === 3 ? 470 : 120;
+    const tx2 = variant === 3 ? 550 : 250;
+    ctx.strokeText(cfg.sub1, tx1, 188);
+    ctx.fillText(cfg.sub1, tx1, 188);
+    ctx.strokeText(cfg.sub2, tx2, 246);
+    ctx.fillText(cfg.sub2, tx2, 246);
+
+    ctx.restore();
+  });
+}
+
+/** Inkwell Monument Front Rounded-Hexagon Plaque Texture (Ref 1) */
+export function getInkwellPlaqueTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('inkwell-plaque-v2', 320, 224, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer rounded-hexagon white shield
+    const drawHex = (pad: number) => {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.24, pad);
+      ctx.lineTo(w * 0.76, pad);
+      ctx.quadraticCurveTo(w - pad, h * 0.22, w - pad, h * 0.5);
+      ctx.quadraticCurveTo(w - pad, h * 0.78, w * 0.76, h - pad);
+      ctx.lineTo(w * 0.24, h - pad);
+      ctx.quadraticCurveTo(pad, h * 0.78, pad, h * 0.5);
+      ctx.quadraticCurveTo(pad, h * 0.22, w * 0.24, pad);
+      ctx.closePath();
+    };
+
+    ctx.fillStyle = '#fbfaf5';
+    drawHex(4);
+    ctx.fill();
+
+    ctx.strokeStyle = '#154e8a';
+    ctx.lineWidth = 6;
+    drawHex(18);
+    ctx.stroke();
+
+    ctx.fillStyle = '#154e8a';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MOOMIN', w / 2, 74);
+    ctx.fillText('VALLEY', w / 2, 118);
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('— PARK —', w / 2, 162);
   });
 }
 
