@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Anchor,
   Award,
   BookOpen,
   CalendarDays,
@@ -41,6 +42,8 @@ export function StoryModals() {
   const nearbyGreetCharacter = usePlayerStore((s) => s.nearbyGreetCharacter);
   const isNearNoticeBoard = usePlayerStore((s) => s.isNearNoticeBoard);
   const isNoticeBoardOpen = usePlayerStore((s) => s.isNoticeBoardOpen);
+  const nearbyBoatDock = usePlayerStore((s) => s.nearbyBoatDock);
+  const boatRide = usePlayerStore((s) => s.boatRide);
   const cameraFlash = usePlayerStore((s) => s.cameraFlash);
   const timeMode = usePlayerStore((s) => s.timeMode);
   const manualHour = usePlayerStore((s) => s.manualHour);
@@ -141,8 +144,40 @@ export function StoryModals() {
           nearbyFlower ||
           spottedConstellation ||
           nearbyGreetCharacter ||
-          isNearNoticeBoard) && (
+          isNearNoticeBoard ||
+          nearbyBoatDock ||
+          boatRide?.active) && (
           <div className="nearby-prompts-stack">
+            {boatRide?.active && (
+              <div className="nearby-prompt-btn is-boat is-sailing" role="status">
+                <Anchor size={15} />
+                <span>
+                  正在乘船航向{' '}
+                  <strong>
+                    {boatRide.direction === 'to-island' ? '溜溜們的島' : '本島海岸碼頭'}
+                  </strong>
+                  …（可拖曳滑鼠環顧海景）
+                </span>
+              </div>
+            )}
+            {nearbyBoatDock && !boatRide?.active && (
+              <button
+                id="board-boat-btn"
+                type="button"
+                className="nearby-prompt-btn is-boat"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent('moomin:board-boat'))
+                }
+              >
+                <Anchor size={15} />
+                <span>
+                  {nearbyBoatDock === 'mainland'
+                    ? '搭乘木船前往 溜溜們的島'
+                    : '搭乘木船返回 本島海岸碼頭'}{' '}
+                  · 按 <kbd>B</kbd> 或點擊登船
+                </span>
+              </button>
+            )}
             {nearbyGreetCharacter && (
               <button
                 id="take-greet-photo-btn"

@@ -110,6 +110,18 @@ export function FirstPersonController() {
           }
           state.setActiveLandmark(state.nearbyLandmark);
         }
+      } else if (e.code === 'KeyB') {
+        const state = usePlayerStore.getState();
+        if (
+          state.nearbyBoatDock &&
+          !state.boatRide?.active &&
+          !state.activeLandmark &&
+          !state.isMapExpanded &&
+          !state.isCollectionOpen &&
+          !state.isNoticeBoardOpen
+        ) {
+          window.dispatchEvent(new CustomEvent('moomin:board-boat'));
+        }
       } else if (e.code === 'KeyM') {
         const state = usePlayerStore.getState();
         if (!state.isMapExpanded && document.pointerLockElement === domElement) {
@@ -246,6 +258,15 @@ export function FirstPersonController() {
         -0.65,
         Math.min(1.15, pitchRef.current - mobileLook.dy * 0.0038)
       );
+    }
+
+    // If riding the wooden sailboat across the Western Sea, lock position to boat deck while keeping look-around!
+    if (state.boatRide?.active) {
+      posRef.current.set(state.boatRide.x, EYE_HEIGHT + 0.72, state.boatRide.z);
+      camera.position.set(state.boatRide.x, EYE_HEIGHT + 0.72, state.boatRide.z);
+      euler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler.current);
+      return;
     }
 
     const keys = keysRef.current;

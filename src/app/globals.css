@@ -2783,3 +2783,20 @@ kbd {
   border-color: var(--accent-pine);
   color: #ffffff;
 }
+
+.nearby-prompt-btn.is-boat {
+  background: linear-gradient(135deg, #1d5773 0%, #2d7696 100%);
+  border-color: rgba(186, 231, 250, 0.55);
+  color: #ffffff;
+}
+
+.nearby-prompt-btn.is-boat kbd {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+.nearby-prompt-btn.is-boat.is-sailing {
+  cursor: default;
+  pointer-events: none;
+}

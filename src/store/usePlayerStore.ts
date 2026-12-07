@@ -105,6 +105,16 @@ interface PlayerState {
   autoWeather: WeatherInfo;
   manualWeather: WeatherCondition;
 
+  // Boat ride to/from Hattifatteners' Island
+  nearbyBoatDock: 'mainland' | 'island' | null;
+  boatRide: {
+    active: boolean;
+    direction: 'to-island' | 'to-mainland';
+    progress: number;
+    x: number;
+    z: number;
+  } | null;
+
   // Cloud conflict resolution modal
   cloudConflict: SavedProgressPayload | null;
 
@@ -151,6 +161,10 @@ interface PlayerState {
   setWeatherMode: (mode: 'auto' | 'manual') => void;
   setAutoWeather: (info: WeatherInfo) => void;
   setManualWeather: (condition: WeatherCondition) => void;
+  setNearbyBoatDock: (dock: 'mainland' | 'island' | null) => void;
+  startBoatRide: (direction: 'to-island' | 'to-mainland', startX: number, startZ: number) => void;
+  updateBoatRide: (progress: number, x: number, z: number) => void;
+  finishBoatRide: () => void;
   setCloudConflict: (conflict: SavedProgressPayload | null) => void;
   setMobileMove: (x: number, y: number) => void;
   addMobileLookDelta: (dx: number, dy: number) => void;
@@ -203,6 +217,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   weatherMode: 'auto',
   autoWeather: DEFAULT_WEATHER_INFO,
   manualWeather: 'sunny',
+
+  nearbyBoatDock: null,
+  boatRide: null,
 
   cloudConflict: null,
 
@@ -375,6 +392,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setWeatherMode: (mode) => set({ weatherMode: mode }),
   setAutoWeather: (info) => set({ autoWeather: info }),
   setManualWeather: (condition) => set({ manualWeather: condition }),
+  setNearbyBoatDock: (dock) => set({ nearbyBoatDock: dock }),
+  startBoatRide: (direction, startX, startZ) =>
+    set({
+      boatRide: { active: true, direction, progress: 0, x: startX, z: startZ },
+    }),
+  updateBoatRide: (progress, x, z) =>
+    set((state) =>
+      state.boatRide
+        ? { boatRide: { ...state.boatRide, progress, x, z } }
+        : state
+    ),
+  finishBoatRide: () => set({ boatRide: null }),
 
   setCloudConflict: (conflict) => set({ cloudConflict: conflict }),
 

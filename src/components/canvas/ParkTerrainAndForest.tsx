@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {
   LAKE_ELLIPSES,
   LANDMARKS,
+  WESTERN_SEA_SHORE_X,
   WORLD_BOUNDS,
   isPointInLake,
   mapToWorld,
@@ -68,6 +69,18 @@ const TRAIL_SEGMENTS: Array<Array<[number, number]>> = [
     [0.68, 0.52],
     [0.78, 0.48],
     [0.855, 0.455],
+  ],
+  // Trail from Moominhouse/Kokemus west to Western Sea Boat Pier (Issue #14)
+  [
+    [0.175, 0.545],
+    [0.11, 0.49],
+    [0.068, 0.425],
+  ],
+  // Trail south-east from Metsä Village to The Lonely Mountains & The Groke (Issue #14)
+  [
+    [0.855, 0.455],
+    [0.90, 0.56],
+    [0.93, 0.65],
   ],
 ];
 
@@ -160,6 +173,7 @@ export function ParkTerrainAndForest() {
       const z =
         WORLD_BOUNDS.minZ + 5 + rand() * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ - 10);
 
+      if (x < WESTERN_SEA_SHORE_X + 3.5) continue;
       if (isPointInLake(x, z, 4.0)) continue;
       if (isNearTrail(x, z, 5.2)) continue;
 
@@ -445,26 +459,28 @@ export function ParkTerrainAndForest() {
   const canoe1Pos = mapToWorld(0.53, 0.42);
   const canoe2Pos = mapToWorld(0.67, 0.32);
 
-  // Iconic Tove Jansson jagged pastel-lavender & dusty-rose distant mountains (Ref 5 & 6)
+  // Iconic Tove Jansson Horizon Mountains + Towering Eastern Lonely Mountains (Issue #14)
   const storybookMountains = [
-    { pos: [-115, 22, -108] as [number, number, number], r: 44, h: 48, color: '#c4c9d4' },
-    { pos: [-62, 27, -118] as [number, number, number], r: 50, h: 58, color: '#cfd3dc' },
-    { pos: [-8, 24, -122] as [number, number, number], r: 48, h: 52, color: '#c6cbd6' },
-    { pos: [52, 26, -115] as [number, number, number], r: 52, h: 56, color: '#edd0d3' },
-    { pos: [112, 21, -102] as [number, number, number], r: 46, h: 46, color: '#e6c8cc' },
-    { pos: [-142, 19, -35] as [number, number, number], r: 42, h: 42, color: '#ccd0d9' },
-    { pos: [145, 20, -20] as [number, number, number], r: 45, h: 44, color: '#ebd0d2' },
+    { pos: [-82, 22, -112] as [number, number, number], r: 40, h: 46, color: '#c4c9d4' },
+    { pos: [-26, 26, -120] as [number, number, number], r: 48, h: 56, color: '#cfd3dc' },
+    { pos: [34, 25, -116] as [number, number, number], r: 50, h: 54, color: '#d8ccd4' },
+    { pos: [94, 24, -104] as [number, number, number], r: 46, h: 50, color: '#c4b8c7' },
+    // Towering Eastern Lonely Mountains (環繞山谷東側的高聳山脈)
+    { pos: [134, 28, -62] as [number, number, number], r: 40, h: 60, color: '#7a8399' },
+    { pos: [142, 34, -15] as [number, number, number], r: 46, h: 72, color: '#6b758c' },
+    { pos: [132, 31, 32] as [number, number, number], r: 42, h: 66, color: '#737d94' },
+    { pos: [124, 24, 78] as [number, number, number], r: 38, h: 50, color: '#838da3' },
   ];
 
   return (
     <group>
       {/* Watercolor Gouache Storybook Meadow Ground */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[380, 300]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[25, 0, 0]} receiveShadow>
+        <planeGeometry args={[280, 300]} />
         <meshStandardMaterial map={meadowTex} roughness={0.97} />
       </mesh>
 
-      {/* Painterly Jagged Storybook Horizon Mountains (Ref 5 & 6) */}
+      {/* Painterly Jagged Storybook Horizon & Eastern Lonely Mountains */}
       {storybookMountains.map((m, idx) => (
         <group key={idx} position={m.pos}>
           <mesh>
@@ -492,6 +508,54 @@ export function ParkTerrainAndForest() {
             <meshStandardMaterial color="#f5ebd6" roughness={0.96} />
           </mesh>
         ))}
+      </group>
+
+      {/* === WESTERN SEA (西側外海 — Issue #14) === */}
+      <group position={[0, 0.04, 0]}>
+        {/* Sandy coastal beach strip along x = WESTERN_SEA_SHORE_X */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[WESTERN_SEA_SHORE_X + 1.8, -0.015, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[8.5, 260]} />
+          <meshStandardMaterial color="#e8dcbe" roughness={0.96} />
+        </mesh>
+        {/* Vast Western Sea water plane */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[WESTERN_SEA_SHORE_X - 130, 0.015, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[260, 320]} />
+          <meshStandardMaterial
+            ref={(el) => {
+              lakeWaterMatRefs.current[10] = el;
+            }}
+            color="#6ca8ba"
+            roughness={0.26}
+            metalness={0.1}
+            transparent
+            opacity={0.94}
+          />
+        </mesh>
+        {/* Western Sea animated wave-crest ripples */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[WESTERN_SEA_SHORE_X - 130, 0.04, 0]}
+        >
+          <planeGeometry args={[258, 318]} />
+          <meshBasicMaterial
+            ref={(el) => {
+              lakeWaveCrestRefs.current[10] = el;
+            }}
+            map={lakeWaveTex}
+            color="#e8f7fc"
+            transparent
+            opacity={0.14}
+            depthWrite={false}
+          />
+        </mesh>
       </group>
 
       {/* Lake Miyazawa (pastel Nordic teal-blue water) */}

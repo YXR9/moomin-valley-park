@@ -2100,6 +2100,37 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         <pointLight position={[0, 1.1, 0]} color="#ff9d42" intensity={3.8} distance={10} />
       </group>
 
+      {/* Storybook Wooden Footbridge & Northern Stream beside Snufkin's Tent (Issue #14) */}
+      <group position={[5.8, 0, 1.4]} rotation={[0, -0.3, 0]}>
+        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[2.8, 16]} />
+          <meshStandardMaterial color="#68a7ba" roughness={0.2} transparent opacity={0.88} />
+        </mesh>
+        {[-1.5, -0.75, 0, 0.75, 1.5].map((bx, i) => {
+          const archY = 0.28 + Math.cos((bx / 1.8) * (Math.PI / 2)) * 0.36;
+          return (
+            <mesh key={i} position={[bx, archY, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.62, 0.16, 2.4]} />
+              <meshToonMaterial color="#8f6b47" gradientMap={toonGrad} />
+            </mesh>
+          );
+        })}
+        {[-1.08, 1.08].map((rz, side) => (
+          <group key={side}>
+            {[-1.3, 0, 1.3].map((px, pi) => (
+              <mesh key={pi} position={[px, 0.78, rz]} castShadow>
+                <cylinderGeometry args={[0.06, 0.08, 1.05, 6]} />
+                <meshToonMaterial color="#735539" gradientMap={toonGrad} />
+              </mesh>
+            ))}
+            <mesh position={[0, 1.24, rz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.065, 0.065, 3.2, 7]} />
+              <meshToonMaterial color="#8c6844" gradientMap={toonGrad} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
       <LandmarkBeacon landmark={landmark} height={6.2} />
     </group>
   );
@@ -2306,6 +2337,214 @@ function MetsaVillage({ landmark }: { landmark: Landmark }) {
   );
 }
 
+/**
+ * 13. Hattifatteners' Island (溜溜們的島 — Issue #14)
+ *     - Sandy-rocky uninhabited island out in the Western Sea
+ *     - Brass barometer post + lightning-scarred gnarled tree
+ *     - 14 swaying glowing white Hattifatteners (intensifying at night & during rainstorms)
+ */
+function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
+  const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const groupRef = useRef<THREE.Group>(null);
+  const hattiMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const hattifatteners = useMemo(
+    () => [
+      { x: -3.2, z: -2.6, h: 1.45, phase: 0.1 },
+      { x: -2.4, z: -3.1, h: 1.2, phase: 0.8 },
+      { x: -1.6, z: -2.4, h: 1.55, phase: 1.5 },
+      { x: -4.8, z: 1.2, h: 1.35, phase: 2.1 },
+      { x: -4.0, z: 1.9, h: 1.15, phase: 2.8 },
+      { x: -3.3, z: 1.1, h: 1.48, phase: 3.5 },
+      { x: 1.8, z: -3.8, h: 1.52, phase: 0.5 },
+      { x: 2.6, z: -3.2, h: 1.25, phase: 1.3 },
+      { x: 3.3, z: -4.0, h: 1.4, phase: 2.4 },
+      { x: 2.2, z: 3.4, h: 1.3, phase: 3.1 },
+      { x: 3.0, z: 3.9, h: 1.55, phase: 3.9 },
+      { x: 1.4, z: 4.1, h: 1.18, phase: 4.6 },
+      { x: -0.4, z: 0.6, h: 1.58, phase: 1.9 },
+      { x: 0.5, z: -0.4, h: 1.32, phase: 2.7 },
+    ],
+    []
+  );
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (groupRef.current) {
+      groupRef.current.children.forEach((child, idx) => {
+        const p = hattifatteners[idx]?.phase ?? 0;
+        child.rotation.z = Math.sin(t * 2.4 + p) * 0.09;
+      });
+    }
+    const state = usePlayerStore.getState();
+    const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
+    const tod = evaluateTimeOfDay(hour);
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const stormGlow = activeWeather === 'rainy' ? 0.55 : 0;
+    if (hattiMatRef.current) {
+      hattiMatRef.current.emissiveIntensity =
+        0.22 + tod.nightFactor * 0.75 + stormGlow + Math.sin(t * 3.5) * 0.08;
+    }
+  });
+
+  return (
+    <group position={[landmark.x, 0, landmark.z]}>
+      {/* Raised Sandy-Gravel Island Mound in the Western Sea */}
+      <mesh position={[0, 0.35, 0]} receiveShadow>
+        <cylinderGeometry args={[12.8, 15.2, 0.9, 28]} />
+        <meshToonMaterial color="#e5d7b3" gradientMap={toonGrad} />
+      </mesh>
+      <mesh position={[0, 0.85, 0]} receiveShadow>
+        <cylinderGeometry args={[9.2, 11.4, 0.45, 24]} />
+        <meshToonMaterial color="#b5c98f" gradientMap={toonGrad} />
+      </mesh>
+
+      {/* Coastal Reef Rocks around the Island */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        return (
+          <mesh
+            key={i}
+            position={[Math.cos(a) * 13.6, 0.35, Math.sin(a) * 13.6]}
+            castShadow
+          >
+            <dodecahedronGeometry args={[0.9 + (i % 3) * 0.35, 0]} />
+            <meshToonMaterial color="#878d94" gradientMap={toonGrad} />
+          </mesh>
+        );
+      })}
+
+      {/* Windswept Lightning-Scarred Driftwood Tree & Brass Barometer Post */}
+      <group position={[-1.2, 1.0, -0.8]}>
+        <mesh position={[0, 2.1, 0]} rotation={[0.08, 0, 0.14]} castShadow>
+          <cylinderGeometry args={[0.16, 0.32, 4.4, 8]} />
+          <meshToonMaterial color="#6e645b" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0.7, 3.6, 0]} rotation={[0, 0, -0.85]} castShadow>
+          <cylinderGeometry args={[0.07, 0.13, 1.9, 6]} />
+          <meshToonMaterial color="#6e645b" gradientMap={toonGrad} />
+        </mesh>
+      </group>
+      {/* Brass Barometer Column */}
+      <group position={[1.4, 1.0, 0.6]}>
+        <mesh position={[0, 1.0, 0]} castShadow>
+          <cylinderGeometry args={[0.1, 0.14, 2.0, 8]} />
+          <meshToonMaterial color="#6b4e38" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 2.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.32, 0.32, 0.14, 14]} />
+          <meshStandardMaterial color="#d9b25f" metalness={0.65} roughness={0.3} />
+        </mesh>
+      </group>
+
+      {/* Group of 14 Glowing White Hattifatteners */}
+      <group ref={groupRef} position={[0, 1.05, 0]}>
+        {hattifatteners.map((hf, idx) => (
+          <group key={idx} position={[hf.x, 0, hf.z]}>
+            <mesh position={[0, hf.h * 0.5, 0]} castShadow>
+              <capsuleGeometry args={[0.21, hf.h * 0.65, 6, 12]} />
+              <meshStandardMaterial
+                ref={idx === 0 ? hattiMatRef : undefined}
+                color="#f7fbff"
+                emissive="#cce8ff"
+                emissiveIntensity={0.35}
+                roughness={0.35}
+              />
+            </mesh>
+            {/* Tiny dark eyes */}
+            <mesh position={[-0.07, hf.h * 0.78, 0.18]}>
+              <sphereGeometry args={[0.025, 5, 5]} />
+              <meshBasicMaterial color="#1f2a36" />
+            </mesh>
+            <mesh position={[0.07, hf.h * 0.78, 0.18]}>
+              <sphereGeometry args={[0.025, 5, 5]} />
+              <meshBasicMaterial color="#1f2a36" />
+            </mesh>
+          </group>
+        ))}
+      </group>
+      <pointLight position={[0, 3.2, 0]} color="#cbe7ff" intensity={2.6} distance={14} />
+
+      <LandmarkBeacon landmark={landmark} height={7.2} />
+    </group>
+  );
+}
+
+/**
+ * 14. The Lonely Mountains & The Groke (孤山山脈・莫拉的邊界 — Issue #14)
+ *     - Craggy eastern mountain foothills with icy-blue frost aura
+ *     - Sculpted 3D Groke (wide slate-purple cloak, round grey face, solemn eyes)
+ */
+function LonelyMountainsGroke({ landmark }: { landmark: Landmark }) {
+  const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  return (
+    <group position={[landmark.x, 0, landmark.z]}>
+      {/* Frosty Icy Ground Aura underneath The Groke */}
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[4.4, 24]} />
+        <meshStandardMaterial
+          color="#c5e6f7"
+          emissive="#8bc4e3"
+          emissiveIntensity={0.28}
+          transparent
+          opacity={0.78}
+        />
+      </mesh>
+
+      {/* Dark Craggy Lonely Mountain Foothill Boulders behind The Groke */}
+      {[
+        [3.4, 1.4, -2.2, 2.2],
+        [4.2, 2.4, 1.4, 2.8],
+        [2.2, 1.1, 3.2, 1.7],
+      ].map(([rx, ry, rz, rr], i) => (
+        <mesh key={i} position={[rx, ry, rz]} scale={[1.1, 1.35, 1.0]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[rr, 1]} />
+          <meshToonMaterial color="#586478" gradientMap={toonGrad} />
+        </mesh>
+      ))}
+
+      {/* Sculpted 3D Groke (莫拉) facing West toward the valley */}
+      <group position={[0, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        {/* Wide conical slate-purple body cloak */}
+        <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+          <coneGeometry args={[1.65, 3.1, 16]} />
+          <meshToonMaterial color="#5c5f7d" gradientMap={toonGrad} />
+        </mesh>
+        {/* Rounded shoulders & head */}
+        <mesh position={[0, 2.65, 0]} castShadow>
+          <sphereGeometry args={[0.96, 14, 14]} />
+          <meshToonMaterial color="#676a8a" gradientMap={toonGrad} />
+        </mesh>
+        {/* Pale grey-lavender face */}
+        <mesh position={[0, 2.7, 0.56]}>
+          <sphereGeometry args={[0.64, 12, 12]} />
+          <meshToonMaterial color="#b9bed1" gradientMap={toonGrad} />
+        </mesh>
+        {/* Big solemn eyes */}
+        {[-0.22, 0.22].map((ex, i) => (
+          <group key={i} position={[ex, 2.86, 1.1]}>
+            <mesh>
+              <sphereGeometry args={[0.12, 8, 8]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+            <mesh position={[0, 0, 0.08]}>
+              <sphereGeometry args={[0.055, 6, 6]} />
+              <meshBasicMaterial color="#1d2230" />
+            </mesh>
+          </group>
+        ))}
+        {/* Subtle cold icy glow */}
+        <pointLight position={[0, 2.4, 1.2]} color="#9fd4f5" intensity={2.2} distance={9} />
+      </group>
+
+      <LandmarkBeacon landmark={landmark} height={6.8} />
+    </group>
+  );
+}
+
 export function ParkLandmarks() {
   return (
     <group>
@@ -2335,6 +2574,10 @@ export function ParkLandmarks() {
             return <SnufkinsTent key={lm.id} landmark={lm} />;
           case 'metsa-village':
             return <MetsaVillage key={lm.id} landmark={lm} />;
+          case 'hattifatteners-island':
+            return <HattifattenersIsland key={lm.id} landmark={lm} />;
+          case 'lonely-mountains-groke':
+            return <LonelyMountainsGroke key={lm.id} landmark={lm} />;
           default:
             return null;
         }

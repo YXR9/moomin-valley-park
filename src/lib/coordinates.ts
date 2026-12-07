@@ -531,6 +531,62 @@ export const LANDMARKS: Landmark[] = [
     },
     spawnOffset: [-12, 6],
   }),
+  createLandmark({
+    id: 'hattifatteners-island',
+    nameZh: '溜溜們的島',
+    nameEn: "Hattifatteners' Island",
+    area: 'Lonely Mountain',
+    mapU: 0.04,
+    mapV: 0.28,
+    triggerRadius: 15,
+    collisionRadius: 0, // Walkable island!
+    accentColor: '#6d99ba',
+    shortDesc: '位於西側外海的無人孤島，須從海岸碼頭搭乘木船前往，島上聚集著渴望雷電、微微發光的白色「溜溜」。',
+    story:
+      '出自原著小說《魔法師的帽子》中的經典外海秘境。這座無人小島上豎立著觀測氣壓的神秘晴雨計，每當暴風雨或雷電即將來臨時，成群結隊的白色精靈「溜溜們（Hattifatteners）」就會從各地划船聚集於此，在雷雨交加的夜晚吸收靜電並發出神秘的銀白螢光！',
+    highlight: '從西側海岸碼頭搭乘木船即可航行登島！島上可近距離觀賞成群搖曳發光的溜溜們，並隨時再搭船返回本島。',
+    travelGuide: {
+      originStory:
+        '在朵貝・楊笙筆下的《魔法師的帽子》裡，嚕嚕米一家乘船航向這座外海孤島過夜，遇見了成百上千沉默卻渴望雷電的溜溜們，甚至在島上拾獲了珍貴寶物。',
+      highlights: [
+        '【外海航行體驗】從西岸碼頭搭上木船，乘風破浪穿越西側外海即可登島。',
+        '【發光的溜溜們】成群白色身影在島上輕輕搖曳，天色漸暗或雨天時會散發更明顯的神秘螢光。',
+        '【雷電晴雨計】島中央還原了原作中溜溜們守護的晴雨計柱與被雷電劈過的枯樹。',
+      ],
+      visitorTips: [
+        '沿著 KOKEMUS 與嚕嚕米之家西側草原往海邊走，就能看到伸向西側大海的木造小碼頭與停泊木船。',
+        '登島後可自由繞行整座小島，返回島嶼東側碼頭按下 B 鍵或點擊按鈕即可乘船回到本島。',
+      ],
+    },
+    spawnOffset: [9, 4],
+  }),
+  createLandmark({
+    id: 'lonely-mountains-groke',
+    nameZh: '孤山山脈・莫拉的邊界',
+    nameEn: 'The Lonely Mountains & The Groke',
+    area: 'Lonely Mountain',
+    mapU: 0.94,
+    mapV: 0.66,
+    triggerRadius: 13,
+    collisionRadius: 3.6,
+    accentColor: '#5c6b8a',
+    shortDesc: '環繞山谷東側的高聳灰藍山脈，山腳寒霧繚繞處正佇立著孤單又神秘的「莫拉（The Groke）」。',
+    story:
+      '在朵貝・楊笙的原著地圖與小說裡，高聳險峻的「孤山（The Lonely Mountains）」是守護嚕嚕米谷東側的天然邊界，也是神秘生物「莫拉（The Groke）」出沒的地方。凡是莫拉所經過與駐足的草地都會瞬間凝結成冰霜，她其實只是渴望溫暖與光亮，卻總是令人敬畏地站在山影之中。',
+    highlight: '走近東側孤山山腳即可看見散發冷藍寒氣與冰霜光暈的莫拉，並仰望壯闊的東方山脊。',
+    travelGuide: {
+      originStory:
+        '在《魔法師的帽子》與《嚕嚕米爸爸與海》中，莫拉總是沉默地追尋著燈光與溫暖。直到後來嚕嚕米明白她的孤單，才用一盞空提燈與真心陪伴化解了她的冰冷。',
+      highlights: [
+        '【東側孤山群峰】層層疊疊的灰紫與石板藍鋸齒山脈，構成嚕嚕米谷東方的壯麗天際線。',
+        '【冰霜莫拉】站在孤山山腳的岩石旁，腳下凝結著淡淡冰藍霜環，周圍飄著微弱寒霧。',
+      ],
+      visitorTips: [
+        '位於梅薩村南側、東側山腳的林間高地，與山谷西側的蔚藍外海遙遙相望，呈現原作「東山、西海、中央溪流」的經典地理格局。',
+      ],
+    },
+    spawnOffset: [-8, 3],
+  }),
 ];
 
 /** Default guest spawn position right in front of the 4 giant Book Archways */
@@ -544,6 +600,20 @@ export const DEFAULT_SPAWN = (() => {
   };
 })();
 
+/** Western Sea & Hattifatteners' Island geometry constants */
+export const WESTERN_SEA_SHORE_X = -102;
+export const HATTIFATTENERS_ISLAND_POS = { x: -154, z: -34, radius: 13.5 };
+export const BOAT_MAINLAND_PIER = { x: -102, z: -12 };
+export const BOAT_ISLAND_DOCK = { x: -140, z: -29 };
+
+/** Extended playable bounds allowing exploration to Western Sea Island & Eastern Lonely Mountains */
+export const PLAYABLE_BOUNDS = {
+  minX: -178,
+  maxX: 112,
+  minZ: -74,
+  maxZ: 74,
+};
+
 /**
  * Lake Miyazawa ellipses calibrated to official HD map (image_3.png: u ~ 0.44..0.82, v ~ 0.08..0.52)
  */
@@ -553,7 +623,7 @@ export const LAKE_ELLIPSES = [
   { ...mapToWorld(0.62, 0.36), rx: 24, rz: 15 },
 ];
 
-/** Wooden piers where players CAN walk over Lake Miyazawa */
+/** Wooden piers where players CAN walk over Lake Miyazawa & Western Sea */
 export const WALKABLE_PIERS = (() => {
   const bh = mapToWorld(0.415, 0.605);
   return [
@@ -561,6 +631,10 @@ export const WALKABLE_PIERS = (() => {
     { minX: bh.x - 16, maxX: bh.x + 6, minZ: bh.z - 5, maxZ: bh.z + 5 },
     // Boat Rental / Metsä Pier
     { minX: 14, maxX: 34, minZ: -8, maxZ: 6 },
+    // Western Sea Mainland Boat Pier
+    { minX: -108, maxX: -94, minZ: -15.5, maxZ: -8.5 },
+    // Hattifatteners' Island Boat Dock
+    { minX: -146, maxX: -136, minZ: -32.5, maxZ: -25.5 },
   ];
 })();
 
@@ -569,6 +643,17 @@ export function isPointInLake(x: number, z: number, margin = 1.6): boolean {
     if (x >= pier.minX && x <= pier.maxX && z >= pier.minZ && z <= pier.maxZ) {
       return false;
     }
+  }
+  // Western Sea (with walkable Hattifatteners' Island!)
+  if (x < WESTERN_SEA_SHORE_X - margin * 0.4) {
+    const distIsland = Math.hypot(
+      x - HATTIFATTENERS_ISLAND_POS.x,
+      z - HATTIFATTENERS_ISLAND_POS.z
+    );
+    if (distIsland <= HATTIFATTENERS_ISLAND_POS.radius - margin) {
+      return false;
+    }
+    return true;
   }
   for (const e of LAKE_ELLIPSES) {
     const dx = (x - e.x) / (e.rx + margin);
@@ -586,8 +671,8 @@ export function resolveCollision(
   prevX: number,
   prevZ: number
 ): { x: number; z: number } {
-  let x = Math.max(WORLD_BOUNDS.minX + 8, Math.min(WORLD_BOUNDS.maxX - 8, nextX));
-  let z = Math.max(WORLD_BOUNDS.minZ + 8, Math.min(WORLD_BOUNDS.maxZ - 8, nextZ));
+  let x = Math.max(PLAYABLE_BOUNDS.minX, Math.min(PLAYABLE_BOUNDS.maxX, nextX));
+  let z = Math.max(PLAYABLE_BOUNDS.minZ, Math.min(PLAYABLE_BOUNDS.maxZ, nextZ));
 
   for (const lm of LANDMARKS) {
     if (lm.collisionRadius <= 0) continue;

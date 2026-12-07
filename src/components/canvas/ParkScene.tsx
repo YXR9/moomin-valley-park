@@ -9,6 +9,7 @@ import { ParkTerrainAndForest } from './ParkTerrainAndForest';
 import { ParkLandmarks } from './ParkLandmarks';
 import { NightConstellations } from './NightConstellations';
 import { MoominhouseGreet } from './MoominhouseGreet';
+import { BoatRideSystem } from './BoatRideSystem';
 import { WeatherEffects } from './WeatherEffects';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
@@ -302,6 +303,7 @@ export function ParkScene() {
           <ParkTerrainAndForest />
           <ParkLandmarks />
           <MoominhouseGreet />
+          <BoatRideSystem />
         </Suspense>
 
         <FirstPersonController />
