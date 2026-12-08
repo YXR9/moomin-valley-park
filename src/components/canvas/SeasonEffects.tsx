@@ -83,18 +83,122 @@ export function SeasonEffects() {
     []
   );
 
-  const bubbleSeeds = useMemo(
+  const bubbleSeeds = useMemo(() => {
+    const seeds = makeSeeds(
+      BUBBLE_COUNT,
+      ['#ffffff'],
+      0.5,
+      14,
+      0.65,
+      1.45,
+      0.16,
+      0.38
+    );
+    // Mix of tiny, medium, and large hero bubbles like the reference illustration
+    seeds.forEach((s, i) => {
+      if (i % 7 === 0) {
+        s.scale = 0.56 + Math.random() * 0.24; // Large hero bubbles
+        s.speed *= 0.78;
+      } else if (i % 3 === 0) {
+        s.scale = 0.11 + Math.random() * 0.08; // Cute tiny bubbles
+        s.speed *= 1.15;
+      }
+    });
+    return seeds;
+  }, []);
+
+  // Custom iridescent soap-bubble shader: crystal-clear center, pastel cyan/pink/gold Fresnel rim,
+  // crisp upper-left curved crescent highlight + dot matching the reference illustration
+  const bubbleMaterial = useMemo(
     () =>
-      makeSeeds(
-        BUBBLE_COUNT,
-        ['#d9f4ff', '#ffe3f6', '#e2fff4', '#fff5d9', '#e5e0ff'],
-        0.5,
-        14,
-        0.75,
-        1.55,
-        0.16,
-        0.42
-      ),
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vViewNormal;
+          varying vec3 vViewPos;
+          varying float vPhase;
+
+          void main() {
+            vec4 localPos = vec4(position, 1.0);
+            vec3 transformedNormal = normal;
+            #ifdef USE_INSTANCING
+              localPos = instanceMatrix * localPos;
+              transformedNormal = mat3(instanceMatrix) * transformedNormal;
+              vPhase = instanceMatrix[3][0] * 0.19 + instanceMatrix[3][2] * 0.13;
+            #else
+              vPhase = 0.0;
+            #endif
+            vec4 mvPosition = modelViewMatrix * localPos;
+            vViewPos = mvPosition.xyz;
+            vViewNormal = normalize(normalMatrix * transformedNormal);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          varying vec3 vViewNormal;
+          varying vec3 vViewPos;
+          varying float vPhase;
+
+          void main() {
+            vec3 N = normalize(vViewNormal);
+            vec3 V = normalize(-vViewPos);
+            float ndotv = clamp(dot(N, V), 0.0, 1.0);
+            float edge = 1.0 - ndotv;
+
+            // Gentle iridescent color shimmer around the bubble rim
+            float shift = sin(uTime * 0.85 + vPhase) * 0.22;
+            float cs = cos(shift);
+            float sn = sin(shift);
+            vec2 rn = vec2(N.x * cs - N.y * sn, N.x * sn + N.y * cs);
+
+            // Pastel rainbow zones: mint-cyan top, lavender-pink left, warm peach-gold bottom-right
+            float wTop = clamp(rn.y * 0.90 + 0.32, 0.0, 1.0);
+            float wLeft = clamp(-rn.x * 0.90 + 0.32, 0.0, 1.0);
+            float wRightBot = clamp(rn.x * 0.78 - rn.y * 0.68 + 0.28, 0.0, 1.0);
+            float wSum = wTop + wLeft + wRightBot + 0.001;
+
+            vec3 colCyan = vec3(0.46, 0.93, 0.90);
+            vec3 colPink = vec3(0.89, 0.49, 0.96);
+            vec3 colWarm = vec3(1.00, 0.84, 0.56);
+            vec3 rainbow = (colCyan * wTop + colPink * wLeft + colWarm * wRightBot) / wSum;
+
+            // Translucent rainbow rim + crisp pastel outer edge outline
+            float rimFill = pow(edge, 1.7);
+            float rimLine = smoothstep(0.76, 0.97, edge);
+            vec3 rimTint = mix(rainbow, vec3(0.84, 0.52, 0.95), rimLine * 0.42);
+
+            // Signature upper-left curved crescent highlight + tiny companion dot
+            float r2d = length(N.xy);
+            float ang = atan(N.y, N.x);
+            float arcRadial = smoothstep(0.55, 0.68, r2d) * (1.0 - smoothstep(0.73, 0.84, r2d));
+            float arcAng = smoothstep(1.52, 1.82, ang) * (1.0 - smoothstep(2.38, 2.60, ang));
+            float crescent = arcRadial * arcAng;
+
+            float dotDist = length(N.xy - vec2(-0.62, 0.30));
+            float smallDot = 1.0 - smoothstep(0.045, 0.105, dotDist);
+
+            // Soft white pearlescent inner sheen
+            float innerGlow = (1.0 - smoothstep(0.0, 0.62, length(N.xy - vec2(-0.12, 0.16)))) * 0.30;
+
+            float highlight = clamp(crescent * 0.96 + smallDot * 0.88, 0.0, 1.0);
+            vec3 finalColor = mix(rimTint, vec3(1.0), clamp(innerGlow * 0.82 + highlight, 0.0, 1.0));
+            finalColor = mix(finalColor, vec3(1.0), 0.10);
+
+            float alpha = clamp(
+              0.05 + innerGlow * 0.36 + rimFill * 0.64 + rimLine * 0.32 + highlight * 0.90,
+              0.0,
+              0.96
+            );
+
+            gl_FragColor = vec4(finalColor, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+      }),
     []
   );
 
@@ -192,6 +296,7 @@ export function SeasonEffects() {
       }
       sakuraRef.current.instanceMatrix.needsUpdate = true;
     } else if (activeSeason === 'summer' && bubbleRef.current) {
+      bubbleMaterial.uniforms.uTime.value = t;
       for (let i = 0; i < BUBBLE_COUNT; i++) {
         const s = bubbleSeeds[i];
         s.y += s.speed * delta;
@@ -204,7 +309,7 @@ export function SeasonEffects() {
           s.z = (Math.random() - 0.5) * 48;
         }
 
-        const pulse = 1 + Math.sin(t * 2.8 + s.phase) * 0.08;
+        const pulse = 1 + Math.sin(t * 2.4 + s.phase) * 0.05;
         dummy.position.set(s.x, s.y, s.z);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(s.scale * pulse);
@@ -284,19 +389,10 @@ export function SeasonEffects() {
         <instancedMesh
           ref={bubbleRef}
           args={[undefined, undefined, BUBBLE_COUNT]}
+          material={bubbleMaterial}
           frustumCulled={false}
         >
-          <sphereGeometry args={[0.55, 14, 12]} />
-          <meshPhysicalMaterial
-            color="#ffffff"
-            transparent
-            opacity={0.42}
-            roughness={0.05}
-            metalness={0.15}
-            clearcoat={1}
-            clearcoatRoughness={0.05}
-            depthWrite={false}
-          />
+          <sphereGeometry args={[0.55, 24, 18]} />
         </instancedMesh>
       )}
 
