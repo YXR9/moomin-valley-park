@@ -25,6 +25,7 @@ import {
 } from '@/lib/plantTextures';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { setRegisteredFlowers, type WorldFlowerSpot } from '@/lib/flowers';
+import { getBrowserSeason } from '@/lib/constellations';
 import { evaluateWindGust, getWeatherAtmosphere } from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -154,11 +155,13 @@ function StorybookTreeInstances({
   texture,
   width = 5.2,
   height = 6.2,
+  tintColor = '#ffffff',
 }: {
   spots: FloraSpot[];
   texture: THREE.Texture;
   width?: number;
   height?: number;
+  tintColor?: string;
 }) {
   const planeARef = useRef<THREE.InstancedMesh>(null);
   const planeBRef = useRef<THREE.InstancedMesh>(null);
@@ -197,6 +200,10 @@ function StorybookTreeInstances({
     mat.customProgramCacheKey = () => 'storybook-tree-wind-v1';
     return mat;
   }, [texture]);
+
+  useEffect(() => {
+    windMaterial.color.set(tintColor);
+  }, [windMaterial, tintColor]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -259,6 +266,12 @@ export function StorybookFlora({
   trailStrips: Array<{ midX: number; midZ: number; length: number; angle: number }>;
 }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+  const seasonMode = usePlayerStore((s) => s.seasonMode);
+  const manualSeason = usePlayerStore((s) => s.manualSeason);
+  const activeSeason = seasonMode === 'manual' ? manualSeason : getBrowserSeason();
+  const isSpring = activeSeason === 'spring';
+  const isAutumn = activeSeason === 'autumn';
+  const isWinter = activeSeason === 'winter';
 
   // Drive GPU wind-gust vertex shader for all flowers & ferns (一陣一陣的隨風飄逸)
   useFrame(({ clock }) => {
@@ -302,6 +315,7 @@ export function StorybookFlora({
 
   const blossomTrunkRef = useRef<THREE.InstancedMesh>(null);
   const blossomChestnutRef = useRef<THREE.InstancedMesh>(null);
+  const winterBareBranchRef = useRef<THREE.InstancedMesh>(null);
 
   // Helper to check trail & wooden pier proximity
   const isOnTrail = (x: number, z: number, margin = 2.85) => {
@@ -653,6 +667,28 @@ export function StorybookFlora({
     });
     if (blossomTrunkRef.current) blossomTrunkRef.current.instanceMatrix.needsUpdate = true;
     if (blossomChestnutRef.current) blossomChestnutRef.current.instanceMatrix.needsUpdate = true;
+
+    // 5. Bare forked winter branches for deciduous pinkTrees & chestnutTrees
+    const bareDeciduous = [...pinkTrees, ...chestnutTrees];
+    bareDeciduous.forEach((t, idx) => {
+      for (let b = 0; b < 3; b++) {
+        const yaw = t.rot + (b * Math.PI * 2) / 3 + 0.35;
+        const tilt = 0.52 + (b % 2) * 0.22;
+        const bh = (3.4 + b * 0.45) * t.scale;
+        dummy.position.set(
+          t.x + Math.cos(yaw) * 0.62 * t.scale,
+          bh,
+          t.z + Math.sin(yaw) * 0.62 * t.scale
+        );
+        dummy.rotation.set(Math.sin(yaw) * tilt, yaw, -Math.cos(yaw) * tilt);
+        dummy.scale.set(t.scale * 0.78, t.scale * (0.95 + (b % 2) * 0.28), t.scale * 0.78);
+        dummy.updateMatrix();
+        winterBareBranchRef.current?.setMatrixAt(idx * 3 + b, dummy.matrix);
+      }
+    });
+    if (winterBareBranchRef.current) {
+      winterBareBranchRef.current.instanceMatrix.needsUpdate = true;
+    }
   }, [
     stones,
     berryBushes,
@@ -660,41 +696,81 @@ export function StorybookFlora({
     chestnutTrees,
   ]);
 
+  const pinkCanopyColor = isSpring
+    ? '#f9acc6'
+    : isAutumn
+      ? '#d4692c'
+      : '#629a5b';
+
+  const berryBushColor = isAutumn ? '#a65a2e' : '#588a54';
+  const chestnutCanopyColor = isAutumn ? '#d9874c' : '#ffffff';
+
+  const yellowTreeTint = isAutumn ? '#e08b4a' : '#ffffff';
+  const whiteTreeTint = isAutumn
+    ? '#c77542'
+    : isSpring
+      ? '#ffdce8'
+      : '#ffffff';
+  const spruceTint = isAutumn
+    ? '#c97d46'
+    : isWinter
+      ? '#cfe0ee'
+      : '#ffffff';
+  const firTint = isAutumn
+    ? '#b86e3b'
+    : isWinter
+      ? '#d8e6f2'
+      : '#ffffff';
+
+  const bareBranchCount = (pinkTrees.length + chestnutTrees.length) * 3;
+
   return (
     <group>
-      {/* 7 Hand-Drawn Storybook Flower & Fern Species */}
-      <CrossedFloraInstances spots={yellowDaisies} texture={texYellowDaisy} width={1.1} height={1.1} />
-      <CrossedFloraInstances spots={hostaUmbels} texture={texHostaUmbel} width={1.25} height={1.35} />
-      <CrossedFloraInstances spots={whiteDaisies} texture={texWhiteDaisy} width={0.95} height={0.95} />
-      <CrossedFloraInstances spots={starLilies} texture={texStarLily} width={1.15} height={1.15} />
-      <CrossedFloraInstances spots={crownTulips} texture={texCrownTulip} width={0.95} height={1.0} />
-      <CrossedFloraInstances spots={blueBells} texture={texBlueBell} width={1.0} height={1.05} />
-      <CrossedFloraInstances spots={ferns} texture={texFern} width={1.35} height={1.15} />
+      {/* 7 Hand-Drawn Storybook Flower & Fern Species (buried under snow in winter) */}
+      {!isWinter && (
+        <>
+          <CrossedFloraInstances spots={yellowDaisies} texture={texYellowDaisy} width={1.1} height={1.1} />
+          <CrossedFloraInstances spots={hostaUmbels} texture={texHostaUmbel} width={1.25} height={1.35} />
+          <CrossedFloraInstances spots={whiteDaisies} texture={texWhiteDaisy} width={0.95} height={0.95} />
+          <CrossedFloraInstances spots={starLilies} texture={texStarLily} width={1.15} height={1.15} />
+          <CrossedFloraInstances spots={crownTulips} texture={texCrownTulip} width={0.95} height={1.0} />
+          <CrossedFloraInstances spots={blueBells} texture={texBlueBell} width={1.0} height={1.05} />
+          <CrossedFloraInstances spots={ferns} texture={texFern} width={1.35} height={1.15} />
+        </>
+      )}
 
       {/* 4 Hand-Inked Tove Jansson Tree Species (Refs 1–4, 3-plane 360° volumetric + wind sway!) */}
-      <StorybookTreeInstances
-        spots={yellowBlossomTrees}
-        texture={texInkYellowTree}
-        width={5.6}
-        height={6.3}
-      />
-      <StorybookTreeInstances
-        spots={whiteBlossomTrees}
-        texture={texInkWhiteTree}
-        width={5.6}
-        height={6.3}
-      />
+      {!isWinter && (
+        <>
+          <StorybookTreeInstances
+            spots={yellowBlossomTrees}
+            texture={texInkYellowTree}
+            width={5.6}
+            height={6.3}
+            tintColor={yellowTreeTint}
+          />
+          <StorybookTreeInstances
+            spots={whiteBlossomTrees}
+            texture={texInkWhiteTree}
+            width={5.6}
+            height={6.3}
+            tintColor={whiteTreeTint}
+          />
+        </>
+      )}
       <StorybookTreeInstances
         spots={inkSpruces}
         texture={texInkSpruce}
         width={4.2}
         height={8.4}
+        tintColor={spruceTint}
       />
       <StorybookTreeInstances
         spots={inkFirs}
         texture={texInkFir}
         width={4.8}
         height={7.8}
+        tintColor={firTint}
       />
 
       {/* Smooth Lakeside & Meadow Stones */}
@@ -708,24 +784,26 @@ export function StorybookFlora({
         <meshToonMaterial gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Red Berry Bushes */}
+      {/* Red Berry Bushes (tucked under snow in winter) */}
       <instancedMesh
         ref={berryBushLeafRef}
         args={[undefined, undefined, berryBushes.length]}
         castShadow
+        visible={!isWinter}
       >
         <dodecahedronGeometry args={[0.95, 1]} />
-        <meshToonMaterial color="#588a54" gradientMap={toonGrad} />
+        <meshToonMaterial color={berryBushColor} gradientMap={toonGrad} />
       </instancedMesh>
       <instancedMesh
         ref={berryDotRef}
         args={[undefined, undefined, berryBushes.length * 5]}
+        visible={!isWinter}
       >
         <sphereGeometry args={[1, 7, 7]} />
         <meshToonMaterial color="#e04338" gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Airy Pink Blossom Trees */}
+      {/* Airy Blossom Trees (Spring Sakura / Summer Green / Autumn Orange / Winter Bare) */}
       <instancedMesh
         ref={pinkTreeTrunkRef}
         args={[undefined, undefined, pinkTrees.length]}
@@ -738,12 +816,13 @@ export function StorybookFlora({
         ref={pinkTreeCanopyRef}
         args={[undefined, undefined, pinkTrees.length * 3]}
         castShadow
+        visible={!isWinter}
       >
         <dodecahedronGeometry args={[1.45, 1]} />
-        <meshToonMaterial color="#f2a2b6" gradientMap={toonGrad} />
+        <meshToonMaterial color={pinkCanopyColor} gradientMap={toonGrad} />
       </instancedMesh>
 
-      {/* Horse-Chestnut Cone Blossom Trees */}
+      {/* Horse-Chestnut Cone Blossom Trees (bare in winter) */}
       <instancedMesh
         ref={blossomTrunkRef}
         args={[undefined, undefined, chestnutTrees.length]}
@@ -756,9 +835,25 @@ export function StorybookFlora({
         ref={blossomChestnutRef}
         args={[undefined, undefined, chestnutTrees.length]}
         castShadow
+        visible={!isWinter}
       >
         <sphereGeometry args={[1.85, 14, 10]} />
-        <meshStandardMaterial map={texCanopyChestnut} roughness={0.9} />
+        <meshStandardMaterial
+          map={texCanopyChestnut}
+          color={chestnutCanopyColor}
+          roughness={0.9}
+        />
+      </instancedMesh>
+
+      {/* Bare Forked Winter Branches on Deciduous Trees */}
+      <instancedMesh
+        ref={winterBareBranchRef}
+        args={[undefined, undefined, bareBranchCount]}
+        castShadow
+        visible={isWinter}
+      >
+        <cylinderGeometry args={[0.04, 0.11, 2.1, 6]} />
+        <meshToonMaterial color="#4e463f" gradientMap={toonGrad} />
       </instancedMesh>
     </group>
   );

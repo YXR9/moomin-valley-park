@@ -17,6 +17,7 @@ import {
   getStorybookToonGradient,
 } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
+import { getBrowserSeason, type SeasonId } from '@/lib/constellations';
 import { evaluateWindGust, getWeatherAtmosphere } from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { StorybookFlora } from '@/components/canvas/StorybookFlora';
@@ -112,9 +113,15 @@ export function ParkTerrainAndForest() {
   const pineLayer2Ref = useRef<THREE.InstancedMesh>(null);
   const pineLayer3Ref = useRef<THREE.InstancedMesh>(null);
 
+  const seasonMode = usePlayerStore((s) => s.seasonMode);
+  const manualSeason = usePlayerStore((s) => s.manualSeason);
+  const activeSeason: SeasonId =
+    seasonMode === 'manual' ? manualSeason : getBrowserSeason();
+
   const birchTrunkRef = useRef<THREE.InstancedMesh>(null);
   const birchCrown1Ref = useRef<THREE.InstancedMesh>(null);
   const birchCrown2Ref = useRef<THREE.InstancedMesh>(null);
+  const winterBranchRef = useRef<THREE.InstancedMesh>(null);
 
   const tulipLeafRef = useRef<THREE.InstancedMesh>(null);
   const tulipBloomRef = useRef<THREE.InstancedMesh>(null);
@@ -237,10 +244,22 @@ export function ParkTerrainAndForest() {
     return { pines: pineList, pastelTrees: pastelList, tulips: tulipList };
   }, []);
 
-  // Populate InstancedMeshes once
+  // Populate InstancedMeshes dynamically for the active season (Spring/Summer/Autumn/Winter)
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
+
+    const springSakura = ['#f9b9cd', '#f59eb9', '#ffdbe7', '#f7aec5'];
+    const summerGreens = ['#4f8f5c', '#63a36a', '#7ab576', '#4a8556', '#83b87a'];
+    const autumnPalette = [
+      '#d96b27', // vibrant autumn orange
+      '#c74f24', // burnt sienna
+      '#e38f30', // warm amber-orange
+      '#8f512c', // rich coffee brown
+      '#754224', // deep coffee brown
+      '#b35c2a', // russet orange-brown
+    ];
+    const winterFrostedPine = ['#b8ccd9', '#d2e0eb', '#8fa5b3', '#c4d5e0'];
 
     pines.forEach((t, i) => {
       dummy.position.set(t.x, 1.35 * t.scale, t.z);
@@ -249,26 +268,49 @@ export function ParkTerrainAndForest() {
       dummy.updateMatrix();
       pineTrunkRef.current?.setMatrixAt(i, dummy.matrix);
 
-      // 3 Soft layered storybook pine tiers
+      const baseCol =
+        activeSeason === 'autumn'
+          ? autumnPalette[i % autumnPalette.length]
+          : activeSeason === 'winter'
+          ? winterFrostedPine[i % winterFrostedPine.length]
+          : activeSeason === 'summer'
+          ? summerGreens[i % summerGreens.length]
+          : t.color;
+
+      // In winter, pines shed most lower needles leaving sparse frosted tops
+      const winterThin = activeSeason === 'winter' ? 0.42 : 1;
+
       dummy.position.set(t.x, 3.1 * t.scale, t.z);
-      dummy.scale.set(t.scale * 1.05, t.scale * 0.9, t.scale * 1.05);
+      dummy.scale.set(
+        t.scale * 1.05 * winterThin,
+        t.scale * 0.9 * winterThin,
+        t.scale * 1.05 * winterThin
+      );
       dummy.updateMatrix();
       pineLayer1Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.color);
+      color.set(baseCol);
       pineLayer1Ref.current?.setColorAt(i, color);
 
       dummy.position.set(t.x, 4.7 * t.scale, t.z);
-      dummy.scale.set(t.scale * 0.82, t.scale * 0.85, t.scale * 0.82);
+      dummy.scale.set(
+        t.scale * 0.82 * (activeSeason === 'winter' ? 0.55 : 1),
+        t.scale * 0.85 * (activeSeason === 'winter' ? 0.55 : 1),
+        t.scale * 0.82 * (activeSeason === 'winter' ? 0.55 : 1)
+      );
       dummy.updateMatrix();
       pineLayer2Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.color).offsetHSL(0.01, 0.02, 0.04);
+      color.set(baseCol).offsetHSL(0.01, 0.02, 0.04);
       pineLayer2Ref.current?.setColorAt(i, color);
 
       dummy.position.set(t.x, 6.1 * t.scale, t.z);
-      dummy.scale.set(t.scale * 0.58, t.scale * 0.75, t.scale * 0.58);
+      dummy.scale.set(
+        t.scale * 0.58 * (activeSeason === 'winter' ? 0.65 : 1),
+        t.scale * 0.75 * (activeSeason === 'winter' ? 0.65 : 1),
+        t.scale * 0.58 * (activeSeason === 'winter' ? 0.65 : 1)
+      );
       dummy.updateMatrix();
       pineLayer3Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.color).offsetHSL(0.01, 0.03, 0.08);
+      color.set(baseCol).offsetHSL(0.01, 0.03, 0.08);
       pineLayer3Ref.current?.setColorAt(i, color);
     });
 
@@ -285,15 +327,49 @@ export function ParkTerrainAndForest() {
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
       birchTrunkRef.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.trunkColor);
+      color.set(activeSeason === 'winter' ? '#5e544d' : t.trunkColor);
       birchTrunkRef.current?.setColorAt(i, color);
 
-      // Billowy storybook rounded cloud-like canopy (Reference Image 6!)
+      // Bare forked winter branches (visible in winter when leaves shed!)
+      const bScale = activeSeason === 'winter' ? t.scale : 0;
+      for (let b = 0; b < 3; b++) {
+        const ang = t.rot + (b * Math.PI * 2) / 3;
+        dummy.position.set(
+          t.x + Math.cos(ang) * 0.52 * t.scale,
+          3.85 * t.scale + (b % 2) * 0.45 * t.scale,
+          t.z + Math.sin(ang) * 0.52 * t.scale
+        );
+        dummy.rotation.set(Math.sin(ang) * 0.62, ang, -Math.cos(ang) * 0.62);
+        dummy.scale.set(bScale, bScale, bScale);
+        dummy.updateMatrix();
+        winterBranchRef.current?.setMatrixAt(i * 3 + b, dummy.matrix);
+      }
+
+      // Seasonal canopy color & shedding
+      let crownCol = t.crownColor;
+      let crownMult = 1;
+      if (activeSeason === 'spring') {
+        // ~35% of deciduous trees burst into blooming cherry blossoms!
+        crownCol = i % 3 === 0 ? springSakura[i % springSakura.length] : t.crownColor;
+      } else if (activeSeason === 'summer') {
+        crownCol = summerGreens[i % summerGreens.length];
+      } else if (activeSeason === 'autumn') {
+        crownCol = autumnPalette[i % autumnPalette.length];
+      } else if (activeSeason === 'winter') {
+        // Almost all leaves shed in winter (leaving bare trunks & branches!)
+        crownMult = 0;
+      }
+
       dummy.position.set(t.x, 4.8 * t.scale, t.z);
-      dummy.scale.set(t.scale * 1.15, t.scale * 1.4, t.scale * 1.15);
+      dummy.rotation.set(0, t.rot, 0);
+      dummy.scale.set(
+        t.scale * 1.15 * crownMult,
+        t.scale * 1.4 * crownMult,
+        t.scale * 1.15 * crownMult
+      );
       dummy.updateMatrix();
       birchCrown1Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.crownColor);
+      color.set(crownCol);
       birchCrown1Ref.current?.setColorAt(i, color);
 
       dummy.position.set(
@@ -301,31 +377,40 @@ export function ParkTerrainAndForest() {
         4.2 * t.scale,
         t.z + Math.sin(t.rot) * 0.85 * t.scale
       );
-      dummy.scale.set(t.scale * 0.88, t.scale * 0.95, t.scale * 0.88);
+      dummy.scale.set(
+        t.scale * 0.88 * crownMult,
+        t.scale * 0.95 * crownMult,
+        t.scale * 0.88 * crownMult
+      );
       dummy.updateMatrix();
       birchCrown2Ref.current?.setMatrixAt(i, dummy.matrix);
-      color.set(t.crownColor).offsetHSL(0, 0.02, 0.04);
+      color.set(crownCol).offsetHSL(0, 0.02, 0.04);
       birchCrown2Ref.current?.setColorAt(i, color);
     });
 
-    [birchTrunkRef, birchCrown1Ref, birchCrown2Ref].forEach((r) => {
+    [birchTrunkRef, birchCrown1Ref, birchCrown2Ref, winterBranchRef].forEach((r) => {
       if (r.current) {
         r.current.instanceMatrix.needsUpdate = true;
         if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
       }
     });
 
-    // Tove Jansson upright tulip flowers & leafy stems
+    // Meadow tulips (buried under snow in winter)
+    const tulipMult = activeSeason === 'winter' ? 0 : 1;
     tulips.forEach((f, i) => {
       dummy.position.set(f.x, 0.22 * f.scale, f.z);
       dummy.rotation.set(0, f.rot, 0);
-      dummy.scale.set(f.scale, f.scale, f.scale);
+      dummy.scale.set(f.scale * tulipMult, f.scale * tulipMult, f.scale * tulipMult);
       dummy.updateMatrix();
       tulipLeafRef.current?.setMatrixAt(i, dummy.matrix);
 
       dummy.position.set(f.x, 0.56 * f.scale, f.z);
       dummy.rotation.set(0, f.rot, 0);
-      dummy.scale.set(f.scale, f.scale * 1.2, f.scale);
+      dummy.scale.set(
+        f.scale * tulipMult,
+        f.scale * 1.2 * tulipMult,
+        f.scale * tulipMult
+      );
       dummy.updateMatrix();
       tulipBloomRef.current?.setMatrixAt(i, dummy.matrix);
       color.set(f.color);
@@ -338,7 +423,7 @@ export function ParkTerrainAndForest() {
         if (r.current.instanceColor) r.current.instanceColor.needsUpdate = true;
       }
     });
-  }, [pines, pastelTrees, tulips]);
+  }, [pines, pastelTrees, tulips, activeSeason]);
 
   const trailStrips = useMemo(() => {
     const strips: Array<{
@@ -474,10 +559,23 @@ export function ParkTerrainAndForest() {
 
   return (
     <group>
-      {/* Watercolor Gouache Storybook Meadow Ground */}
+      {/* Watercolor Gouache Storybook Meadow Ground (snow-covered in Winter!) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[25, 0, 0]} receiveShadow>
         <planeGeometry args={[280, 300]} />
-        <meshStandardMaterial map={meadowTex} roughness={0.97} />
+        <meshStandardMaterial
+          key={`ground-${activeSeason === 'winter' ? 'snow' : 'meadow'}`}
+          map={activeSeason === 'winter' ? null : meadowTex}
+          color={
+            activeSeason === 'winter'
+              ? '#eef5fc'
+              : activeSeason === 'autumn'
+              ? '#e3c794'
+              : activeSeason === 'summer'
+              ? '#edf7e4'
+              : '#ffffff'
+          }
+          roughness={activeSeason === 'winter' ? 0.85 : 0.97}
+        />
       </mesh>
 
       {/* Painterly Jagged Storybook Horizon & Eastern Lonely Mountains */}
@@ -495,7 +593,7 @@ export function ParkTerrainAndForest() {
         </group>
       ))}
 
-      {/* Warm Cream-Sand Storybook Walking Paths */}
+      {/* Warm Cream-Sand Storybook Walking Paths (frosted with snow in Winter) */}
       <group position={[0, 0.03, 0]}>
         {trailStrips.map((strip) => (
           <mesh
@@ -505,7 +603,16 @@ export function ParkTerrainAndForest() {
             receiveShadow
           >
             <planeGeometry args={[3.5, strip.length]} />
-            <meshStandardMaterial color="#f5ebd6" roughness={0.96} />
+            <meshStandardMaterial
+              color={
+                activeSeason === 'winter'
+                  ? '#dce7f2'
+                  : activeSeason === 'autumn'
+                  ? '#e6d3b3'
+                  : '#f5ebd6'
+              }
+              roughness={0.94}
+            />
           </mesh>
         ))}
       </group>
@@ -708,6 +815,15 @@ export function ParkTerrainAndForest() {
       >
         <dodecahedronGeometry args={[1.25, 1]} />
         <meshToonMaterial gradientMap={toonGrad} />
+      </instancedMesh>
+      {/* Bare forked winter branches revealed when deciduous leaves shed in Winter */}
+      <instancedMesh
+        ref={winterBranchRef}
+        args={[undefined, undefined, pastelTrees.length * 3]}
+        castShadow
+      >
+        <cylinderGeometry args={[0.045, 0.09, 1.9, 5]} />
+        <meshToonMaterial color="#594f48" gradientMap={toonGrad} />
       </instancedMesh>
 
       {/* Instanced Tove Jansson Tulip & Wildflower Meadows (Ref 5!) */}

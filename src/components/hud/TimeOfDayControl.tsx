@@ -405,11 +405,11 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
             </div>
           </div>
 
-          {/* Admin Seasonal Constellation Switcher */}
+          {/* Admin Seasonal Landscape & Constellation Switcher */}
           <div className="season-tester-section">
             <div className="season-tester-label">
               <Sparkles size={13} />
-              <span>季節星空切換（每季 3 座角色星座）</span>
+              <span>四季景觀與星空切換（春櫻／夏泡／秋楓／冬雪）</span>
             </div>
             <div className="season-presets-grid">
               {SEASONS.map((s) => {

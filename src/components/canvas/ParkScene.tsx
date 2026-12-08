@@ -11,6 +11,7 @@ import { NightConstellations } from './NightConstellations';
 import { MoominhouseGreet } from './MoominhouseGreet';
 import { BoatRideSystem } from './BoatRideSystem';
 import { WeatherEffects } from './WeatherEffects';
+import { SeasonEffects } from './SeasonEffects';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getWeatherAtmosphere } from '@/lib/weather';
@@ -288,6 +289,7 @@ export function ParkScene() {
         <DynamicAtmosphereAndCelestials />
         <NightConstellations />
         <WeatherEffects />
+        <SeasonEffects />
 
         <Suspense fallback={null}>
           <StorybookClouds />
