@@ -2800,3 +2800,67 @@ kbd {
   cursor: default;
   pointer-events: none;
 }
+
+/* Multi-language Switcher (Issue #15) */
+.lang-switcher-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.lang-switcher-btn.is-open {
+  background: var(--accent-pine);
+  border-color: var(--accent-pine);
+  color: #ffffff;
+}
+
+.lang-switcher-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 65;
+  min-width: 152px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(251, 245, 230, 0.98);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 14px 32px rgba(24, 38, 30, 0.22);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lang-switcher-popover.align-right {
+  left: auto;
+  right: 0;
+}
+
+.lang-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-forest);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.lang-option-btn:hover {
+  background: rgba(45, 90, 71, 0.1);
+}
+
+.lang-option-btn.is-active {
+  background: var(--accent-pine);
+  color: #ffffff;
+}
+
+.lang-option-check {
+  flex-shrink: 0;
+}
+

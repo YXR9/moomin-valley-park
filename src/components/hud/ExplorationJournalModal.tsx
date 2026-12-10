@@ -34,6 +34,15 @@ import {
   getYellowDaisyTexture,
 } from '@/lib/plantTextures';
 import { parkAudio } from '@/lib/audio';
+import {
+  getCharacterLocalized,
+  getConstellationNameLocalized,
+  getFlowerNameLocalized,
+  getLocalizedLandmark,
+  getSeasonLocalized,
+  getUi,
+  type Locale,
+} from '@/lib/i18n';
 import { usePlayerStore, type ParkPhoto } from '@/store/usePlayerStore';
 
 function getFlowerPreviewDataUrl(id: FlowerSpeciesId): string {
@@ -83,7 +92,7 @@ function ConstellationMiniChart({
     <svg
       viewBox="0 0 100 100"
       className="constellation-mini-svg"
-      aria-label={constellation.nameZh}
+      aria-label={constellation.nameEn}
     >
       {constellation.strokes.map((stroke, sIdx) => {
         const points = stroke
@@ -123,18 +132,26 @@ function ConstellationMiniChart({
 
 /** Landscape Photo Card with Optional Pressed-Flower Decorative Border */
 function LandscapePhotoFrame({
+  locale,
   photo,
   flowerPreviews,
   onEdit,
   onDelete,
   large = false,
 }: {
+  locale: Locale;
   photo: ParkPhoto;
   flowerPreviews: Record<FlowerSpeciesId, string>;
   onEdit?: () => void;
   onDelete?: () => void;
   large?: boolean;
 }) {
+  const ui = getUi(locale);
+  const charName = getCharacterLocalized(
+    locale,
+    photo.characterId,
+    photo.characterNameZh
+  ).name;
   const borderSrc = photo.borderFlowerId
     ? flowerPreviews[photo.borderFlowerId]
     : null;
@@ -156,7 +173,7 @@ function LandscapePhotoFrame({
       <div className="album-photo-stage">
         <img
           src={photo.imageDataUrl}
-          alt={`與${photo.characterNameZh}合照`}
+          alt={ui.photoWithCaption(charName)}
           className="album-photo-img"
         />
         {/* Decorative Pressed-Flower Border around the 4 corners & top/bottom edges */}
@@ -173,7 +190,7 @@ function LandscapePhotoFrame({
       </div>
       <div className="album-photo-meta">
         <div className="album-photo-caption">
-          <strong>與 {photo.characterNameZh} 合照</strong>
+          <strong>{ui.photoWithCaption(charName)}</strong>
           <span>{dateLabel}</span>
         </div>
         {onEdit && (
@@ -182,17 +199,17 @@ function LandscapePhotoFrame({
               type="button"
               className="album-action-btn"
               onClick={onEdit}
-              title="編輯壓花相框"
+              title={ui.editFrameTitle}
             >
               <Palette size={12} />
-              <span>花邊</span>
+              <span>{ui.editFrameBtn}</span>
             </button>
             {onDelete && (
               <button
                 type="button"
                 className="album-action-btn is-danger"
                 onClick={onDelete}
-                title="刪除照片"
+                title={ui.deletePhotoTitle}
               >
                 <Trash2 size={12} />
               </button>
@@ -391,6 +408,7 @@ function MoominStarryBadge({ unlocked }: { unlocked: boolean }) {
 }
 
 export function ExplorationJournalModal() {
+  const locale = usePlayerStore((s) => s.locale);
   const isCollectionOpen = usePlayerStore((s) => s.isCollectionOpen);
   const visitedLandmarks = usePlayerStore((s) => s.visitedLandmarks);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
@@ -400,6 +418,8 @@ export function ExplorationJournalModal() {
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
   const updatePhotoBorder = usePlayerStore((s) => s.updatePhotoBorder);
   const deletePhoto = usePlayerStore((s) => s.deletePhoto);
+
+  const ui = getUi(locale);
 
   // Spreads:
   // 0: Landmarks | 1: Pressed Flowers | 2: Constellations | 3: Badges | 4+: Photo Album (2 per page = 4 per spread)
@@ -468,18 +488,18 @@ export function ExplorationJournalModal() {
 
   const renderSeasonBlock = (seasonId: SeasonId) => {
     const meta = SEASONS.find((s) => s.id === seasonId)!;
+    const sLoc = getSeasonLocalized(locale, seasonId);
     const list = getConstellationsBySeason(seasonId);
     return (
       <div key={seasonId} className="season-constellation-group">
         <div className="season-group-header">
           <span className="season-dot" style={{ background: meta.color }} />
-          <strong>
-            {meta.labelZh}季星空（{meta.monthsLabel}）
-          </strong>
+          <strong>{ui.seasonSkyHeader(sLoc.name, sLoc.months)}</strong>
         </div>
         <div className="constellation-cards-row">
           {list.map((c) => {
             const owned = collectedConstellations.includes(c.id);
+            const cName = getConstellationNameLocalized(locale, c.id, c.nameZh);
             return (
               <div
                 key={c.id}
@@ -487,7 +507,7 @@ export function ExplorationJournalModal() {
               >
                 <ConstellationMiniChart constellation={c} collected={owned} />
                 <strong className="constellation-card-name">
-                  {owned ? c.nameZh : '？？？'}
+                  {owned ? cName : '？？？'}
                 </strong>
                 <span className="constellation-card-en">{c.nameEn}</span>
               </div>
@@ -515,7 +535,7 @@ export function ExplorationJournalModal() {
       onClick={() => setCollectionOpen(false)}
       role="dialog"
       aria-modal="true"
-      aria-label="嚕嚕米谷探索手札"
+      aria-label={ui.journalAria}
     >
       <div
         className="journal-book-outer"
@@ -532,7 +552,7 @@ export function ExplorationJournalModal() {
             >
               <MapPin size={14} />
               <span>
-                地標印章 ({visitedLandmarks.length}/{LANDMARKS.length})
+                {ui.tabLandmarks} ({visitedLandmarks.length}/{LANDMARKS.length})
               </span>
             </button>
             <button
@@ -543,7 +563,7 @@ export function ExplorationJournalModal() {
             >
               <Flower2 size={14} />
               <span>
-                壓花標本 ({collectedFlowers.length}/{FLOWER_SPECIES.length})
+                {ui.tabFlowers} ({collectedFlowers.length}/{FLOWER_SPECIES.length})
               </span>
             </button>
             <button
@@ -554,7 +574,7 @@ export function ExplorationJournalModal() {
             >
               <Sparkles size={14} />
               <span>
-                四季星座 ({collectedConstellations.length}/
+                {ui.tabConstellations} ({collectedConstellations.length}/
                 {CHARACTER_CONSTELLATIONS.length})
               </span>
             </button>
@@ -565,7 +585,9 @@ export function ExplorationJournalModal() {
               onClick={() => turnPage(3)}
             >
               <Award size={14} />
-              <span>榮譽勳章 ({earnedBadgesCount}/2)</span>
+              <span>
+                {ui.tabBadges} ({earnedBadgesCount}/2)
+              </span>
             </button>
             <button
               id="journal-tab-photos"
@@ -574,7 +596,9 @@ export function ExplorationJournalModal() {
               onClick={() => turnPage(4)}
             >
               <Camera size={14} />
-              <span>合照相簿 ({savedPhotos.length})</span>
+              <span>
+                {ui.tabPhotos} ({savedPhotos.length})
+              </span>
             </button>
           </div>
           <button
@@ -582,7 +606,7 @@ export function ExplorationJournalModal() {
             type="button"
             className="icon-close-btn light"
             onClick={() => setCollectionOpen(false)}
-            aria-label="闔上探索手札"
+            aria-label={ui.closeJournalAria}
           >
             <X size={18} />
           </button>
@@ -607,7 +631,9 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-left">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Chapter I · Landmarks</span>
-                    <h2 className="journal-heading">嚕嚕米谷地標印章</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalLandmarksLeftHeading}
+                    </h2>
                   </div>
                   <div className="collection-progress-track">
                     <div
@@ -622,6 +648,7 @@ export function ExplorationJournalModal() {
                   <div className="journal-landmark-list">
                     {LANDMARKS.slice(0, 6).map((lm) => {
                       const visited = visitedLandmarks.includes(lm.id);
+                      const loc = getLocalizedLandmark(locale, lm);
                       return (
                         <button
                           key={lm.id}
@@ -637,8 +664,8 @@ export function ExplorationJournalModal() {
                             style={{ background: lm.accentColor }}
                           />
                           <div className="journal-stamp-info">
-                            <strong>{lm.nameZh}</strong>
-                            <span>{lm.nameEn}</span>
+                            <strong>{loc.name}</strong>
+                            <span>{loc.subtitle}</span>
                           </div>
                           {visited && (
                             <CheckCircle2 size={16} className="collection-check" />
@@ -653,11 +680,14 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-right">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Moominvalley & Metsä</span>
-                    <h2 className="journal-heading">孤獨山與梅薩村</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalLandmarksRightHeading}
+                    </h2>
                   </div>
                   <div className="journal-landmark-list">
                     {LANDMARKS.slice(6).map((lm) => {
                       const visited = visitedLandmarks.includes(lm.id);
+                      const loc = getLocalizedLandmark(locale, lm);
                       return (
                         <button
                           key={lm.id}
@@ -673,8 +703,8 @@ export function ExplorationJournalModal() {
                             style={{ background: lm.accentColor }}
                           />
                           <div className="journal-stamp-info">
-                            <strong>{lm.nameZh}</strong>
-                            <span>{lm.nameEn}</span>
+                            <strong>{loc.name}</strong>
+                            <span>{loc.subtitle}</span>
                           </div>
                           {visited && (
                             <CheckCircle2 size={16} className="collection-check" />
@@ -684,7 +714,7 @@ export function ExplorationJournalModal() {
                     })}
                   </div>
                   <p className="journal-footnote">
-                    <BookOpen size={13} /> 翻至後方可查看壓花、四季星座、勳章與合照相簿
+                    <BookOpen size={13} /> {ui.journalLandmarksFootnote}
                   </p>
                   <span className="journal-page-num">2</span>
                 </section>
@@ -697,14 +727,18 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-left">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Chapter II · Herbarium</span>
-                    <h2 className="journal-heading">草地壓花標本冊</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalFlowersLeftHeading}
+                    </h2>
                   </div>
                   <p className="journal-intro">
-                    漫步園區草地靠近花叢時，按 <kbd>F</kbd> 或點擊採花提示即可夾入本頁收藏。
+                    {ui.journalFlowersIntroPrefix} <kbd>F</kbd>{' '}
+                    {ui.journalFlowersIntroSuffix}
                   </p>
                   <div className="herbarium-grid">
                     {FLOWER_SPECIES.slice(0, 4).map((fl) => {
                       const collected = collectedFlowers.includes(fl.id);
+                      const fName = getFlowerNameLocalized(locale, fl.id);
                       return (
                         <div
                           key={fl.id}
@@ -720,13 +754,13 @@ export function ExplorationJournalModal() {
                             {flowerPreviews[fl.id] && (
                               <img
                                 src={flowerPreviews[fl.id]}
-                                alt={fl.nameZh}
+                                alt={fName}
                                 className="specimen-img"
                               />
                             )}
                           </div>
                           <strong className="specimen-name">
-                            {collected ? fl.nameZh : '？？？'}
+                            {collected ? fName : '？？？'}
                           </strong>
                           <span className="specimen-en">{fl.nameEn}</span>
                         </div>
@@ -739,11 +773,14 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-right">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Pressed Flowers</span>
-                    <h2 className="journal-heading">林間珍藏標本</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalFlowersRightHeading}
+                    </h2>
                   </div>
                   <div className="herbarium-grid">
                     {FLOWER_SPECIES.slice(4).map((fl) => {
                       const collected = collectedFlowers.includes(fl.id);
+                      const fName = getFlowerNameLocalized(locale, fl.id);
                       return (
                         <div
                           key={fl.id}
@@ -759,13 +796,13 @@ export function ExplorationJournalModal() {
                             {flowerPreviews[fl.id] && (
                               <img
                                 src={flowerPreviews[fl.id]}
-                                alt={fl.nameZh}
+                                alt={fName}
                                 className="specimen-img"
                               />
                             )}
                           </div>
                           <strong className="specimen-name">
-                            {collected ? fl.nameZh : '？？？'}
+                            {collected ? fName : '？？？'}
                           </strong>
                           <span className="specimen-en">{fl.nameEn}</span>
                         </div>
@@ -773,8 +810,10 @@ export function ExplorationJournalModal() {
                     })}
                   </div>
                   <div className="herbarium-status-note">
-                    已收集 <strong>{collectedFlowers.length}</strong> /{' '}
-                    {FLOWER_SPECIES.length} 種壓花，還可於「合照相簿」中將收集到的壓花設為照片花邊！
+                    {ui.journalFlowersStatus(
+                      collectedFlowers.length,
+                      FLOWER_SPECIES.length
+                    )}
                   </div>
                   <span className="journal-page-num">4</span>
                 </section>
@@ -789,10 +828,13 @@ export function ExplorationJournalModal() {
                     <span className="journal-chapter">
                       Chapter III · Constellations
                     </span>
-                    <h2 className="journal-heading">春夏夜空星座圖鑑</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalConstellationsLeftHeading}
+                    </h2>
                   </div>
                   <p className="journal-intro">
-                    夜晚抬頭仰望星空對準角色星座，按 <kbd>G</kbd> 或點擊收錄（每季出現 3 座不同星座）。
+                    {ui.journalConstellationsIntroPrefix} <kbd>G</kbd>{' '}
+                    {ui.journalConstellationsIntroSuffix}
                   </p>
                   {renderSeasonBlock('spring')}
                   {renderSeasonBlock('summer')}
@@ -802,7 +844,9 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-right">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Autumn & Winter Sky</span>
-                    <h2 className="journal-heading">秋冬夜空星座圖鑑</h2>
+                    <h2 className="journal-heading">
+                      {ui.journalConstellationsRightHeading}
+                    </h2>
                   </div>
                   <div className="collection-progress-track">
                     <div
@@ -829,26 +873,25 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-left journal-badge-page">
                   <div className="journal-page-header center">
                     <span className="journal-chapter">Keepsake I · Herbarium</span>
-                    <h2 className="journal-heading">嚕嚕米谷壓花勳章</h2>
+                    <h2 className="journal-heading">{ui.badgeFlowerHeading}</h2>
                   </div>
 
                   <MoominFloralBadge unlocked={flowerBadgeUnlocked} />
 
                   {flowerBadgeUnlocked ? (
                     <div className="badge-earned-banner">
-                      <strong>★ 已獲得壓花大師勳章 ★</strong>
-                      <p>
-                        已收集全部 {FLOWER_SPECIES.length} 種北歐花草壓花，將四季芬芳珍藏於手札中。
-                      </p>
+                      <strong>{ui.badgeFlowerEarnedTitle}</strong>
+                      <p>{ui.badgeFlowerEarnedDesc(FLOWER_SPECIES.length)}</p>
                     </div>
                   ) : (
                     <div className="badge-locked-note">
                       <strong>
-                        壓花進度：{collectedFlowers.length} / {FLOWER_SPECIES.length}
+                        {ui.badgeFlowerProgress(
+                          collectedFlowers.length,
+                          FLOWER_SPECIES.length
+                        )}
                       </strong>
-                      <p>
-                        漫步草地收集全部 {FLOWER_SPECIES.length} 種壓花即可點亮圓形花環勳章！
-                      </p>
+                      <p>{ui.badgeFlowerLockedDesc(FLOWER_SPECIES.length)}</p>
                     </div>
                   )}
                   <span className="journal-page-num">7</span>
@@ -857,26 +900,28 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-right journal-badge-page">
                   <div className="journal-page-header center">
                     <span className="journal-chapter">Keepsake II · Starry Sky</span>
-                    <h2 className="journal-heading">嚕嚕米谷星空勳章</h2>
+                    <h2 className="journal-heading">{ui.badgeStarHeading}</h2>
                   </div>
 
                   <MoominStarryBadge unlocked={starBadgeUnlocked} />
 
                   {starBadgeUnlocked ? (
                     <div className="badge-earned-banner is-starry">
-                      <strong>★ 已獲得星空觀測勳章 ★</strong>
+                      <strong>{ui.badgeStarEarnedTitle}</strong>
                       <p>
-                        已集滿春夏秋冬全部 {CHARACTER_CONSTELLATIONS.length} 座角色星座，漫天星斗圍繞著嚕嚕米閃耀！
+                        {ui.badgeStarEarnedDesc(CHARACTER_CONSTELLATIONS.length)}
                       </p>
                     </div>
                   ) : (
                     <div className="badge-locked-note">
                       <strong>
-                        星座進度：{collectedConstellations.length} /{' '}
-                        {CHARACTER_CONSTELLATIONS.length}
+                        {ui.badgeStarProgress(
+                          collectedConstellations.length,
+                          CHARACTER_CONSTELLATIONS.length
+                        )}
                       </strong>
                       <p>
-                        於夜晚仰望四季星空，收錄全部 {CHARACTER_CONSTELLATIONS.length} 座角色星座即可點亮星環勳章！
+                        {ui.badgeStarLockedDesc(CHARACTER_CONSTELLATIONS.length)}
                       </p>
                     </div>
                   )}
@@ -894,17 +939,16 @@ export function ExplorationJournalModal() {
                       Chapter IV · Photo Album ({albumSpreadIndex + 1}/
                       {albumSpreadCount})
                     </span>
-                    <h2 className="journal-heading">嚕嚕米之家合照相簿</h2>
+                    <h2 className="journal-heading">{ui.albumLeftHeading}</h2>
                   </div>
 
                   {savedPhotos.length === 0 ? (
                     <div className="album-empty-state">
                       <Camera size={34} />
-                      <strong>尚未收藏任何合照</strong>
+                      <strong>{ui.albumEmptyTitle}</strong>
                       <p>
-                        上午 09:00～下午 17:00 每小時整點，角色們會走出「嚕嚕米之家」停留
-                        10 分鐘！可先到屋前木製公告欄查看今日班表，再按 <kbd>P</kbd>{' '}
-                        一起拍下橫式紀念照。
+                        {ui.albumEmptyDescPrefix} <kbd>P</kbd>{' '}
+                        {ui.albumEmptyDescSuffix}
                       </p>
                     </div>
                   ) : (
@@ -912,6 +956,7 @@ export function ExplorationJournalModal() {
                       {leftPhotos.map((photo) => (
                         <LandscapePhotoFrame
                           key={photo.id}
+                          locale={locale}
                           photo={photo}
                           flowerPreviews={flowerPreviews}
                           onEdit={() => setEditingPhotoId(photo.id)}
@@ -928,9 +973,7 @@ export function ExplorationJournalModal() {
                 <section className="journal-page journal-page-right">
                   <div className="journal-page-header">
                     <span className="journal-chapter">Memories & Pressed Frames</span>
-                    <h2 className="journal-heading">
-                      壓花相框收藏頁
-                    </h2>
+                    <h2 className="journal-heading">{ui.albumRightHeading}</h2>
                   </div>
 
                   {rightPhotos.length > 0 ? (
@@ -938,6 +981,7 @@ export function ExplorationJournalModal() {
                       {rightPhotos.map((photo) => (
                         <LandscapePhotoFrame
                           key={photo.id}
+                          locale={locale}
                           photo={photo}
                           flowerPreviews={flowerPreviews}
                           onEdit={() => setEditingPhotoId(photo.id)}
@@ -948,10 +992,8 @@ export function ExplorationJournalModal() {
                   ) : (
                     <div className="album-empty-state subtle">
                       <Flower2 size={28} />
-                      <strong>留白相簿頁</strong>
-                      <p>
-                        每頁可珍藏 2 張橫式合照；拍完照片後點擊「花邊」按鈕，就能用目前收集到的壓花標本裝飾相框！
-                      </p>
+                      <strong>{ui.albumBlankTitle}</strong>
+                      <p>{ui.albumBlankDesc}</p>
                     </div>
                   )}
                   <span className="journal-page-num">
@@ -972,10 +1014,10 @@ export function ExplorationJournalModal() {
               onClick={() => turnPage(spread - 1)}
             >
               <ChevronLeft size={16} />
-              <span>翻回上一頁</span>
+              <span>{ui.prevSpreadBtn}</span>
             </button>
             <span className="journal-spread-indicator">
-              第 {spread + 1} / {totalSpreads} 跨頁（可使用鍵盤 ← → 翻頁）
+              {ui.spreadIndicator(spread + 1, totalSpreads)}
             </span>
             <button
               id="journal-next-page-btn"
@@ -984,7 +1026,7 @@ export function ExplorationJournalModal() {
               disabled={spread === maxSpread}
               onClick={() => turnPage(spread + 1)}
             >
-              <span>翻至下一頁</span>
+              <span>{ui.nextSpreadBtn}</span>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -998,7 +1040,7 @@ export function ExplorationJournalModal() {
           onClick={() => setEditingPhotoId(null)}
           role="dialog"
           aria-modal="true"
-          aria-label="編輯照片壓花花邊"
+          aria-label={ui.photoEditorTitle}
         >
           <div
             className="photo-editor-modal"
@@ -1006,22 +1048,29 @@ export function ExplorationJournalModal() {
           >
             <div className="modal-header">
               <div>
-                <h3 className="modal-title">編輯照片壓花花邊</h3>
+                <h3 className="modal-title">{ui.photoEditorTitle}</h3>
                 <p className="modal-subtitle">
-                  選擇已收集的壓花標本，為與「{editingPhoto.characterNameZh}」的合照加上專屬花邊
+                  {ui.photoEditorSubtitle(
+                    getCharacterLocalized(
+                      locale,
+                      editingPhoto.characterId,
+                      editingPhoto.characterNameZh
+                    ).name
+                  )}
                 </p>
               </div>
               <button
                 type="button"
                 className="icon-close-btn"
                 onClick={() => setEditingPhotoId(null)}
-                aria-label="關閉編輯器"
+                aria-label={ui.photoEditorCloseAria}
               >
                 <X size={18} />
               </button>
             </div>
 
             <LandscapePhotoFrame
+              locale={locale}
               photo={editingPhoto}
               flowerPreviews={flowerPreviews}
               large
@@ -1035,12 +1084,13 @@ export function ExplorationJournalModal() {
                 }`}
                 onClick={() => updatePhotoBorder(editingPhoto.id, null)}
               >
-                <span>無花邊</span>
+                <span>{ui.noBorderBtn}</span>
               </button>
 
               {FLOWER_SPECIES.map((fl) => {
                 const isCollected = collectedFlowers.includes(fl.id);
                 const isSelected = editingPhoto.borderFlowerId === fl.id;
+                const fName = getFlowerNameLocalized(locale, fl.id);
                 return (
                   <button
                     key={fl.id}
@@ -1052,19 +1102,19 @@ export function ExplorationJournalModal() {
                     onClick={() => updatePhotoBorder(editingPhoto.id, fl.id)}
                     title={
                       isCollected
-                        ? `套用「${fl.nameZh}」花邊`
-                        : '尚未於園區採集此壓花'
+                        ? ui.applyBorderTitle(fName)
+                        : ui.uncollectedFlowerTitle
                     }
                   >
                     {flowerPreviews[fl.id] && (
                       <img
                         src={flowerPreviews[fl.id]}
-                        alt={fl.nameZh}
+                        alt={fName}
                         width={26}
                         height={26}
                       />
                     )}
-                    <span>{isCollected ? fl.nameZh : '未採集'}</span>
+                    <span>{isCollected ? fName : ui.uncollectedFlowerLabel}</span>
                   </button>
                 );
               })}
@@ -1076,7 +1126,7 @@ export function ExplorationJournalModal() {
                 className="primary-storybook-btn"
                 onClick={() => setEditingPhotoId(null)}
               >
-                完成套用
+                {ui.doneApplyBtn}
               </button>
             </div>
           </div>

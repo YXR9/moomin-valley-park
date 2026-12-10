@@ -26,16 +26,25 @@ import {
   type Landmark,
 } from '@/lib/coordinates';
 import { GUEST_STORAGE_KEY, usePlayerStore } from '@/store/usePlayerStore';
-import { getSeasonLabelZh } from '@/lib/constellations';
 import {
   evaluateActiveGreet,
   getDailyGreetSchedule,
   getTodayDateKey,
 } from '@/lib/greetSchedule';
 import { getBrowserHour } from '@/lib/timeOfDay';
+import {
+  getCharacterLocalized,
+  getConstellationNameLocalized,
+  getFlowerNameLocalized,
+  getLocalizedLandmark,
+  getSeasonLocalized,
+  getUi,
+  type Locale,
+} from '@/lib/i18n';
 import { ExplorationJournalModal } from '@/components/hud/ExplorationJournalModal';
 
 export function StoryModals() {
+  const locale = usePlayerStore((s) => s.locale);
   const nearbyLandmark = usePlayerStore((s) => s.nearbyLandmark);
   const nearbyFlower = usePlayerStore((s) => s.nearbyFlower);
   const spottedConstellation = usePlayerStore((s) => s.spottedConstellation);
@@ -66,6 +75,8 @@ export function StoryModals() {
   const collectConstellation = usePlayerStore((s) => s.collectConstellation);
   const clearFlowerToast = usePlayerStore((s) => s.clearFlowerToast);
   const teleportTo = usePlayerStore((s) => s.teleportTo);
+
+  const ui = getUi(locale);
 
   // Auto-dismiss flower/constellation/photo toast after 4.2s
   useEffect(() => {
@@ -127,13 +138,13 @@ export function StoryModals() {
           <div className="loading-card">
             <img
               src="/images/moomin-marker.png"
-              alt="嚕嚕米"
+              alt="Moomin"
               width={64}
               height={64}
               className="loading-moomin"
             />
-            <h2>正在翻開嚕嚕米谷繪本…</h2>
-            <p>準備北歐松林、宮澤湖波光與園區步道</p>
+            <h2>{ui.loadingTitle}</h2>
+            <p>{ui.loadingSubtitle}</p>
           </div>
         </div>
       )}
@@ -152,11 +163,11 @@ export function StoryModals() {
               <div className="nearby-prompt-btn is-boat is-sailing" role="status">
                 <Anchor size={15} />
                 <span>
-                  正在乘船航向{' '}
-                  <strong>
-                    {boatRide.direction === 'to-island' ? '溜溜們的島' : '本島海岸碼頭'}
-                  </strong>
-                  …（可拖曳滑鼠環顧海景）
+                  {ui.sailingTo(
+                    boatRide.direction === 'to-island'
+                      ? ui.sailingDestIsland
+                      : ui.sailingDestMainland
+                  )}
                 </span>
               </div>
             )}
@@ -172,9 +183,9 @@ export function StoryModals() {
                 <Anchor size={15} />
                 <span>
                   {nearbyBoatDock === 'mainland'
-                    ? '搭乘木船前往 溜溜們的島'
-                    : '搭乘木船返回 本島海岸碼頭'}{' '}
-                  · 按 <kbd>B</kbd> 或點擊登船
+                    ? ui.boardToIsland
+                    : ui.boardToMainland}{' '}
+                  · <kbd>B</kbd> {ui.pressKeyOrClickBoard}
                 </span>
               </button>
             )}
@@ -189,8 +200,14 @@ export function StoryModals() {
               >
                 <Camera size={15} />
                 <span>
-                  與 <strong>{nearbyGreetCharacter.nameZh}</strong> 合照（橫式）· 按{' '}
-                  <kbd>P</kbd> 或點擊拍照
+                  {ui.photoWithChar(
+                    getCharacterLocalized(
+                      locale,
+                      nearbyGreetCharacter.id,
+                      nearbyGreetCharacter.nameZh
+                    ).name
+                  )}{' '}
+                  · <kbd>P</kbd> {ui.pressKeyOrClickPhoto}
                 </span>
               </button>
             )}
@@ -203,8 +220,8 @@ export function StoryModals() {
               >
                 <CalendarDays size={15} />
                 <span>
-                  查看 <strong>嚕嚕米之家每日角色見面會班表</strong> · 按{' '}
-                  <kbd>E</kbd> 或點擊查看
+                  {ui.viewNoticeBoardPrefix} <strong>{ui.noticeBoardName}</strong> ·{' '}
+                  <kbd>E</kbd> {ui.pressKeyOrClickView}
                 </span>
               </button>
             )}
@@ -222,9 +239,23 @@ export function StoryModals() {
                 <Sparkles size={15} />
                 <span>
                   {collectedConstellations.includes(spottedConstellation.id)
-                    ? `已收錄「${getSeasonLabelZh(spottedConstellation.season)}季・${spottedConstellation.nameZh}」· 按 `
-                    : `觀測到「${getSeasonLabelZh(spottedConstellation.season)}季・${spottedConstellation.nameZh}」· 按 `}
-                  <kbd>G</kbd> 或點擊收錄星座
+                    ? ui.constellationOwned(
+                        getSeasonLocalized(locale, spottedConstellation.season).name,
+                        getConstellationNameLocalized(
+                          locale,
+                          spottedConstellation.id,
+                          spottedConstellation.nameZh
+                        )
+                      )
+                    : ui.constellationSpotted(
+                        getSeasonLocalized(locale, spottedConstellation.season).name,
+                        getConstellationNameLocalized(
+                          locale,
+                          spottedConstellation.id,
+                          spottedConstellation.nameZh
+                        )
+                      )}{' '}
+                  · <kbd>G</kbd> {ui.pressKeyOrClickConstellation}
                 </span>
               </button>
             )}
@@ -240,9 +271,9 @@ export function StoryModals() {
                 <Flower2 size={15} />
                 <span>
                   {collectedFlowers.includes(nearbyFlower.id)
-                    ? `已收藏「${nearbyFlower.nameZh}」· 按 `
-                    : `發現「${nearbyFlower.nameZh}」· 按 `}
-                  <kbd>F</kbd> 或點擊採摘壓花
+                    ? ui.flowerOwned(getFlowerNameLocalized(locale, nearbyFlower.id))
+                    : ui.flowerSpotted(getFlowerNameLocalized(locale, nearbyFlower.id))}{' '}
+                  · <kbd>F</kbd> {ui.pressKeyOrClickFlower}
                 </span>
               </button>
             )}
@@ -255,8 +286,10 @@ export function StoryModals() {
               >
                 <Sparkles size={15} />
                 <span>
-                  抵達 <strong>{nearbyLandmark.nameZh}</strong> · 按 <kbd>E</kbd>{' '}
-                  或點擊查看故事
+                  {ui.arrivedAtLandmark(
+                    getLocalizedLandmark(locale, nearbyLandmark).name
+                  )}{' '}
+                  · <kbd>E</kbd> {ui.pressKeyOrClickStory}
                 </span>
               </button>
             )}
@@ -270,7 +303,7 @@ export function StoryModals() {
           onClick={() => setNoticeBoardOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="嚕嚕米之家每日角色見面會班表"
+          aria-label={ui.noticeBoardModalTitle}
         >
           <div
             className="notice-board-modal"
@@ -281,17 +314,15 @@ export function StoryModals() {
                 <span className="notice-board-eyebrow">
                   Moominhouse Meet & Greet · {getTodayDateKey()}
                 </span>
-                <h2 className="modal-title">嚕嚕米之家・今日角色見面會班表</h2>
-                <p className="modal-subtitle">
-                  09:00～17:00 每小時整點於屋前登場 10 分鐘（每日順序皆會變換，嚕嚕米共登場 3 場）
-                </p>
+                <h2 className="modal-title">{ui.noticeBoardModalTitle}</h2>
+                <p className="modal-subtitle">{ui.noticeBoardModalSubtitle}</p>
               </div>
               <button
                 id="close-notice-board-btn"
                 type="button"
                 className="icon-close-btn"
                 onClick={() => setNoticeBoardOpen(false)}
-                aria-label="關閉公告欄"
+                aria-label={ui.noticeBoardCloseAria}
               >
                 <X size={18} />
               </button>
@@ -301,6 +332,11 @@ export function StoryModals() {
               {schedule.map((slot) => {
                 const isLive = activeGreet?.slot.hour === slot.hour;
                 const isMoomin = slot.character.id === 'moomintroll';
+                const charLoc = getCharacterLocalized(
+                  locale,
+                  slot.character.id,
+                  slot.character.nameZh
+                );
                 return (
                   <div
                     key={slot.hour}
@@ -314,10 +350,12 @@ export function StoryModals() {
                         className="collection-color-dot"
                         style={{ background: slot.character.accentColor }}
                       />
-                      <strong>{slot.character.nameZh}</strong>
+                      <strong>{charLoc.name}</strong>
                       <span className="notice-slot-en">{slot.character.nameEn}</span>
                     </div>
-                    {isLive && <span className="notice-live-pill">現在登場中！</span>}
+                    {isLive && (
+                      <span className="notice-live-pill">{ui.noticeLiveNow}</span>
+                    )}
                   </div>
                 );
               })}
@@ -350,31 +388,32 @@ export function StoryModals() {
           <div className="onboarding-header">
             <div className="onboarding-title-row">
               <Footprints size={16} />
-              <strong>歡迎以第一人稱漫步嚕嚕米主題公園</strong>
+              <strong>{ui.onboardingTitle}</strong>
             </div>
             <button
               type="button"
               className="icon-close-btn small"
               onClick={() => setControlsHintVisible(false)}
-              aria-label="關閉操作提示"
+              aria-label={ui.onboardingCloseAria}
             >
               <X size={15} />
             </button>
           </div>
           <ul className="onboarding-list">
             <li>
-              <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向鍵步行探索（按住{' '}
-              <kbd>Shift</kbd> 快步）
+              <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {ui.onboardingWalk}{' '}
+              <kbd>Shift</kbd> {ui.onboardingSprint}
             </li>
             <li>
               <MousePointerClick
                 size={13}
                 style={{ display: 'inline', verticalAlign: '-2px' }}
               />{' '}
-              <strong>按住滑鼠拖曳</strong>旋轉視角（雙擊畫面可鎖定滑鼠，<kbd>ESC</kbd> 解除）
+              <strong>{ui.onboardingLookStrong}</strong> {ui.onboardingLookRest}
             </li>
             <li>
-              靠近草地花朵按 <kbd>F</kbd> 可<strong>採摘壓花</strong>夾入探索手札，集滿可獲得嚕嚕米花環勳章！
+              {ui.onboardingFlowerPrefix} <kbd>F</kbd>{' '}
+              <strong>{ui.onboardingFlowerStrong}</strong> {ui.onboardingFlowerSuffix}
             </li>
           </ul>
           <button
@@ -383,7 +422,7 @@ export function StoryModals() {
             className="primary-storybook-btn"
             onClick={() => setControlsHintVisible(false)}
           >
-            開始散步探索
+            {ui.startExploringBtn}
           </button>
         </div>
       )}
@@ -391,6 +430,7 @@ export function StoryModals() {
       {/* 4. Landmark Storybook & Travel Guide Modal */}
       {activeLandmark && (
         <LandmarkStoryGuideModal
+          locale={locale}
           landmark={activeLandmark}
           visited={visitedLandmarks.includes(activeLandmark.id)}
           onClose={() => setActiveLandmark(null)}
@@ -407,21 +447,23 @@ export function StoryModals() {
           <div className="conflict-modal">
             <img
               src="/images/moomin-marker.png"
-              alt="嚕嚕米"
+              alt="Moomin"
               width={56}
               height={56}
             />
-            <h2 className="modal-title">發現先前的雲端探索紀錄</h2>
+            <h2 className="modal-title">{ui.cloudConflictTitle}</h2>
             <p className="story-paragraph">
-              您的 Google 帳號上次停留在{' '}
+              {ui.cloudConflictBodyBefore}
               <strong>
-                {
-                  findNearestLandmark(cloudConflict.posX, cloudConflict.posZ)
-                    .landmark.nameZh
-                }
-                附近
+                {ui.nearLandmark(
+                  getLocalizedLandmark(
+                    locale,
+                    findNearestLandmark(cloudConflict.posX, cloudConflict.posZ)
+                      .landmark
+                  ).name
+                )}
               </strong>
-              。您希望回到上次儲存的位置繼續探索，還是以目前所在位置覆蓋雲端紀錄？
+              {ui.cloudConflictBodyAfter}
             </p>
             <div className="story-modal-actions">
               <button
@@ -430,7 +472,7 @@ export function StoryModals() {
                 className="secondary-storybook-btn"
                 onClick={handleOverwriteCloud}
               >
-                保留目前位置並覆蓋
+                {ui.overwriteCloudBtn}
               </button>
               <button
                 id="resume-cloud-btn"
@@ -438,7 +480,7 @@ export function StoryModals() {
                 className="primary-storybook-btn"
                 onClick={handleResumeCloud}
               >
-                回到上次停留位置
+                {ui.resumeCloudBtn}
               </button>
             </div>
           </div>
@@ -449,11 +491,13 @@ export function StoryModals() {
 }
 
 function LandmarkStoryGuideModal({
+  locale,
   landmark,
   visited,
   onClose,
   onTeleport,
 }: {
+  locale: Locale;
   landmark: Landmark;
   visited: boolean;
   onClose: () => void;
@@ -462,6 +506,8 @@ function LandmarkStoryGuideModal({
   const [photoIdx, setPhotoIdx] = useState(0);
   const photos = landmark.photos ?? [];
   const guide = landmark.travelGuide;
+  const ui = getUi(locale);
+  const loc = getLocalizedLandmark(locale, landmark);
 
   useEffect(() => {
     setPhotoIdx(0);
@@ -484,12 +530,12 @@ function LandmarkStoryGuideModal({
           className="story-modal-banner"
           style={{ background: landmark.accentColor }}
         >
-          <span className="story-area-pill">{landmark.area}</span>
+          <span className="story-area-pill">{loc.area}</span>
           <button
             type="button"
             className="icon-close-btn light"
             onClick={onClose}
-            aria-label="關閉景點導覽"
+            aria-label={ui.closeGuideAria}
           >
             <X size={18} />
           </button>
@@ -499,12 +545,12 @@ function LandmarkStoryGuideModal({
           <div className="story-modal-body">
             <div className="story-heading-row">
               <div>
-                <h2 className="modal-title">{landmark.nameZh}</h2>
-                <p className="modal-subtitle">{landmark.nameEn}</p>
+                <h2 className="modal-title">{loc.name}</h2>
+                <p className="modal-subtitle">{loc.subtitle}</p>
               </div>
               {visited && (
                 <span className="visited-stamp">
-                  <CheckCircle2 size={14} /> 已造訪
+                  <CheckCircle2 size={14} /> {ui.visitedStamp}
                 </span>
               )}
             </div>
@@ -518,7 +564,7 @@ function LandmarkStoryGuideModal({
                     alt={currentPhoto.caption}
                     className="story-photo-main"
                   />
-                  <span className="story-photo-badge">園區實景照片</span>
+                  <span className="story-photo-badge">{ui.realPhotoBadge}</span>
                   {photos.length > 1 && (
                     <>
                       <button
@@ -527,7 +573,7 @@ function LandmarkStoryGuideModal({
                         onClick={() =>
                           setPhotoIdx((i) => (i - 1 + photos.length) % photos.length)
                         }
-                        aria-label="上一張照片"
+                        aria-label={ui.prevPhotoAria}
                       >
                         <ChevronLeft size={18} />
                       </button>
@@ -535,7 +581,7 @@ function LandmarkStoryGuideModal({
                         type="button"
                         className="story-photo-nav next"
                         onClick={() => setPhotoIdx((i) => (i + 1) % photos.length)}
-                        aria-label="下一張照片"
+                        aria-label={ui.nextPhotoAria}
                       >
                         <ChevronRight size={18} />
                       </button>
@@ -556,7 +602,7 @@ function LandmarkStoryGuideModal({
                           idx === photoIdx ? 'is-active' : ''
                         }`}
                         onClick={() => setPhotoIdx(idx)}
-                        aria-label={`查看第 ${idx + 1} 張照片`}
+                        aria-label={`${idx + 1} / ${photos.length}`}
                       >
                         <img src={ph.src} alt={ph.caption} />
                       </button>
@@ -566,45 +612,49 @@ function LandmarkStoryGuideModal({
               </div>
             )}
 
-            <p className="story-lead">{landmark.shortDesc}</p>
-            <p className="story-paragraph">{landmark.story}</p>
+            <p className="story-lead">{loc.shortDesc}</p>
+            <p className="story-paragraph">{loc.story}</p>
 
             {guide && (
               <div className="story-guide-sections">
-                <section className="story-guide-card">
-                  <h3 className="story-guide-heading">
-                    <BookOpen size={15} />
-                    <span>原著故事與建築背景</span>
-                  </h3>
-                  <p className="story-guide-text">{guide.originStory}</p>
-                </section>
+                {locale === 'zh-TW' && (
+                  <>
+                    <section className="story-guide-card">
+                      <h3 className="story-guide-heading">
+                        <BookOpen size={15} />
+                        <span>{ui.guideOriginHeading}</span>
+                      </h3>
+                      <p className="story-guide-text">{guide.originStory}</p>
+                    </section>
 
-                {guide.highlights.length > 0 && (
-                  <section className="story-guide-card">
-                    <h3 className="story-guide-heading">
-                      <Sparkles size={15} />
-                      <span>必看亮點與設施導覽</span>
-                    </h3>
-                    <ul className="story-guide-list">
-                      {guide.highlights.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                    {guide.highlights.length > 0 && (
+                      <section className="story-guide-card">
+                        <h3 className="story-guide-heading">
+                          <Sparkles size={15} />
+                          <span>{ui.guideHighlightsHeading}</span>
+                        </h3>
+                        <ul className="story-guide-list">
+                          {guide.highlights.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
 
-                {guide.visitorTips.length > 0 && (
-                  <section className="story-guide-card is-tips">
-                    <h3 className="story-guide-heading">
-                      <Info size={15} />
-                      <span>旅遊實用資訊（行前／園內攻略）</span>
-                    </h3>
-                    <ul className="story-guide-list">
-                      {guide.visitorTips.map((tip, idx) => (
-                        <li key={idx}>{tip}</li>
-                      ))}
-                    </ul>
-                  </section>
+                    {guide.visitorTips.length > 0 && (
+                      <section className="story-guide-card is-tips">
+                        <h3 className="story-guide-heading">
+                          <Info size={15} />
+                          <span>{ui.guideTipsHeading}</span>
+                        </h3>
+                        <ul className="story-guide-list">
+                          {guide.visitorTips.map((tip, idx) => (
+                            <li key={idx}>{tip}</li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </>
                 )}
 
                 {guide.officialLinks && guide.officialLinks.length > 0 && (
@@ -628,7 +678,7 @@ function LandmarkStoryGuideModal({
 
             <div className="story-highlight-box">
               <Compass size={16} />
-              <span>{landmark.highlight}</span>
+              <span>{loc.highlight}</span>
             </div>
 
             <div className="story-modal-actions">
@@ -638,14 +688,14 @@ function LandmarkStoryGuideModal({
                 onClick={onTeleport}
               >
                 <MapPin size={15} />
-                <span>走到此景點前方</span>
+                <span>{ui.walkToLandmarkBtn}</span>
               </button>
               <button
                 type="button"
                 className="primary-storybook-btn"
                 onClick={onClose}
               >
-                繼續漫步
+                {ui.continueWalkingBtn}
               </button>
             </div>
           </div>

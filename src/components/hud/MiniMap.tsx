@@ -8,6 +8,7 @@ import {
   worldToMap,
   type Landmark,
 } from '@/lib/coordinates';
+import { getLocalizedLandmark, getUi } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 function MoominMarker({
@@ -48,7 +49,7 @@ function MoominMarker({
       {/* Cutout Moomin character marker */}
       <img
         src="/images/moomin-marker.png"
-        alt="目前位置：嚕嚕米"
+        alt="Moomin"
         width={size}
         height={size}
         className="moomin-marker-img"
@@ -59,6 +60,7 @@ function MoominMarker({
 }
 
 export function MiniMap() {
+  const locale = usePlayerStore((s) => s.locale);
   const x = usePlayerStore((s) => s.x);
   const z = usePlayerStore((s) => s.z);
   const yaw = usePlayerStore((s) => s.yaw);
@@ -69,8 +71,10 @@ export function MiniMap() {
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
   const teleportTo = usePlayerStore((s) => s.teleportTo);
 
+  const ui = getUi(locale);
   const { u, v } = worldToMap(x, z);
   const { landmark: nearest } = findNearestLandmark(x, z);
+  const nearestName = getLocalizedLandmark(locale, nearest).name;
 
   const handleTeleport = (lm: Landmark) => {
     const targetX = lm.x + lm.spawnOffset[0];
@@ -87,19 +91,19 @@ export function MiniMap() {
       <aside
         id="minimap-hud"
         className="minimap-card"
-        aria-label="園區即時定位小地圖"
+        aria-label={ui.minimapAria}
       >
         <div className="minimap-header">
           <div className="minimap-location-label">
             <Compass size={14} className="minimap-compass-icon" />
-            <span>{nearest.nameZh}附近</span>
+            <span>{ui.nearLandmark(nearestName)}</span>
           </div>
           <button
             id="expand-map-btn"
             type="button"
             className="minimap-icon-btn"
             onClick={() => setMapExpanded(true)}
-            title="放大查看園區全圖 (M)"
+            title={ui.expandMapTitle}
           >
             <Maximize2 size={14} />
           </button>
@@ -116,12 +120,13 @@ export function MiniMap() {
         >
           <img
             src="/images/park-map.png"
-            alt="日本嚕嚕米主題公園導覽地圖"
+            alt={ui.fullMapTitle}
             className="minimap-image"
             draggable={false}
           />
           {LANDMARKS.map((lm) => {
             const visited = visitedLandmarks.includes(lm.id);
+            const loc = getLocalizedLandmark(locale, lm);
             return (
               <span
                 key={lm.id}
@@ -130,7 +135,7 @@ export function MiniMap() {
                   left: `${lm.mapU * 100}%`,
                   top: `${lm.mapV * 100}%`,
                 }}
-                title={lm.nameZh}
+                title={loc.name}
               />
             );
           })}
@@ -138,10 +143,8 @@ export function MiniMap() {
         </div>
 
         <div className="minimap-footer">
-          <span>點擊放大全圖 (M)</span>
-          <span>
-            已探索 {visitedLandmarks.length}/{LANDMARKS.length}
-          </span>
+          <span>{ui.clickExpandMap}</span>
+          <span>{ui.exploredCount(visitedLandmarks.length, LANDMARKS.length)}</span>
         </div>
       </aside>
 
@@ -152,7 +155,7 @@ export function MiniMap() {
           onClick={() => setMapExpanded(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="嚕嚕米主題公園全區導覽地圖"
+          aria-label={ui.fullMapAria}
         >
           <div
             className="expanded-map-modal"
@@ -160,17 +163,15 @@ export function MiniMap() {
           >
             <div className="modal-header">
               <div>
-                <h2 className="modal-title">metsä 嚕嚕米主題公園全區地圖</h2>
-                <p className="modal-subtitle">
-                  點擊任意地標圖釘可查看故事介紹或快速步行前往
-                </p>
+                <h2 className="modal-title">{ui.fullMapTitle}</h2>
+                <p className="modal-subtitle">{ui.fullMapSubtitle}</p>
               </div>
               <button
                 id="close-expanded-map-btn"
                 type="button"
                 className="icon-close-btn"
                 onClick={() => setMapExpanded(false)}
-                aria-label="關閉全區地圖"
+                aria-label={ui.closeFullMapAria}
               >
                 <Minimize2 size={18} />
               </button>
@@ -179,13 +180,14 @@ export function MiniMap() {
             <div className="expanded-map-stage">
               <img
                 src="/images/park-map.png"
-                alt="日本嚕嚕米主題公園全區導覽圖"
+                alt={ui.fullMapTitle}
                 className="expanded-map-image"
                 draggable={false}
               />
 
               {LANDMARKS.map((lm) => {
                 const visited = visitedLandmarks.includes(lm.id);
+                const loc = getLocalizedLandmark(locale, lm);
                 return (
                   <button
                     key={lm.id}
@@ -199,13 +201,13 @@ export function MiniMap() {
                       setMapExpanded(false);
                       setActiveLandmark(lm);
                     }}
-                    title={`${lm.nameZh} (${lm.nameEn})`}
+                    title={`${loc.name} (${loc.subtitle})`}
                   >
                     <span
                       className="expanded-pin-dot"
                       style={{ background: lm.accentColor }}
                     />
-                    <span className="expanded-pin-label">{lm.nameZh}</span>
+                    <span className="expanded-pin-label">{loc.name}</span>
                   </button>
                 );
               })}
@@ -218,22 +220,22 @@ export function MiniMap() {
                 <span className="legend-item">
                   <img
                     src="/images/moomin-marker.png"
-                    alt="嚕嚕米"
+                    alt="Moomin"
                     width={24}
                     height={24}
                   />
-                  目前所在位置（{nearest.nameZh}附近）
+                  {ui.currentPosLegend(nearestName)}
                 </span>
                 <span className="legend-item">
-                  <span className="legend-dot visited" /> 已造訪地標
+                  <span className="legend-dot visited" /> {ui.visitedLegend}
                 </span>
                 <span className="legend-item">
-                  <span className="legend-dot unvisited" /> 尚未探索
+                  <span className="legend-dot unvisited" /> {ui.unvisitedLegend}
                 </span>
               </div>
               <div className="quick-jump-bar">
                 <span className="quick-jump-label">
-                  <Navigation size={13} /> 快速前往：
+                  <Navigation size={13} /> {ui.quickJumpLabel}
                 </span>
                 {LANDMARKS.slice(0, 5).map((lm) => (
                   <button
@@ -242,7 +244,7 @@ export function MiniMap() {
                     className="quick-jump-chip"
                     onClick={() => handleTeleport(lm)}
                   >
-                    {lm.nameZh}
+                    {getLocalizedLandmark(locale, lm).name}
                   </button>
                 ))}
               </div>

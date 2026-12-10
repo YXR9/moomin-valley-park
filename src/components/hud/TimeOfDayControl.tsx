@@ -27,15 +27,19 @@ import {
 import {
   SEASONS,
   getBrowserSeason,
-  getSeasonLabelZh,
   type SeasonId,
 } from '@/lib/constellations';
 import {
   WEATHER_PRESETS,
-  getWeatherLabelZh,
   type WeatherCondition,
   type WeatherInfo,
 } from '@/lib/weather';
+import {
+  getPeriodLabelLocalized,
+  getSeasonLocalized,
+  getUi,
+  getWeatherLocalized,
+} from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 function PeriodIcon({ period, size = 15 }: { period: DayPeriodId; size?: number }) {
@@ -73,6 +77,7 @@ function WeatherIcon({
 
 export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
+  const locale = usePlayerStore((s) => s.locale);
   const timeMode = usePlayerStore((s) => s.timeMode);
   const manualHour = usePlayerStore((s) => s.manualHour);
   const seasonMode = usePlayerStore((s) => s.seasonMode);
@@ -174,16 +179,20 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setTimePanelOpen,
   ]);
 
+  const ui = getUi(locale);
+
   const displayHour = isAdmin && timeMode === 'manual' ? manualHour : browserHour;
   const displaySeason =
     isAdmin && seasonMode === 'manual' ? manualSeason : browserSeason;
   const displayWeather: WeatherCondition =
     isAdmin && weatherMode === 'manual' ? manualWeather : autoWeather.condition;
 
-  const { period, labelZh } = getPeriodLabel(displayHour);
+  const { period } = getPeriodLabel(displayHour);
+  const periodLabel = getPeriodLabelLocalized(locale, period);
   const clockStr = formatHourToClock(displayHour);
-  const seasonZh = getSeasonLabelZh(displaySeason);
-  const weatherZh = getWeatherLabelZh(displayWeather);
+  const seasonLabel = getSeasonLocalized(locale, displaySeason).name;
+  const weatherLabel = getWeatherLocalized(locale, displayWeather).label;
+  const autoWeatherLabel = getWeatherLocalized(locale, autoWeather.condition).label;
   const tempSuffix =
     weatherMode === 'auto' && autoWeather.temperatureC !== null
       ? ` ${autoWeather.temperatureC}°C`
@@ -194,18 +203,18 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     return (
       <div
         className="hud-pill-btn time-readonly-pill"
-        title={`依所在位置（${autoWeather.locationLabel}）即時同步天氣與時間`}
+        title={ui.liveWeatherTooltip(autoWeather.locationLabel)}
       >
         <PeriodIcon period={period} size={15} />
         <span>
-          {seasonZh}季・{labelZh} {clockStr}
+          {seasonLabel}・{periodLabel} {clockStr}
         </span>
         <span className="weather-pill-divider" aria-hidden="true">
           |
         </span>
         <WeatherIcon condition={displayWeather} size={14} />
         <span>
-          {weatherZh}
+          {weatherLabel}
           {tempSuffix}
         </span>
       </div>
@@ -273,22 +282,22 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           isManualActive ? 'is-testing' : ''
         }`}
         onClick={() => setTimePanelOpen(!isTimePanelOpen)}
-        title="管理員模式：手動測試園區天色時間、四季星空與天氣"
+        title={ui.adminTimeTooltip}
       >
         <PeriodIcon period={period} size={15} />
         <span>
-          {seasonZh}季・{labelZh} {clockStr}
+          {seasonLabel}・{periodLabel} {clockStr}
         </span>
         <span className="weather-pill-divider" aria-hidden="true">
           |
         </span>
         <WeatherIcon condition={displayWeather} size={14} />
         <span>
-          {weatherZh}
+          {weatherLabel}
           {tempSuffix}
         </span>
         <span className="time-mode-chip">
-          {isManualActive ? '測試中' : '管理員'}
+          {isManualActive ? ui.testingChip : ui.adminChip}
         </span>
       </button>
 
@@ -297,29 +306,29 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           id="time-tester-popover"
           className="time-tester-popover"
           role="dialog"
-          aria-label="管理員天色、星空與天氣測試面板"
+          aria-label={ui.adminPanelTitle}
         >
           <div className="time-popover-header">
             <div className="time-popover-title-row">
               <Clock size={15} />
-              <strong>管理員天色・星空・天氣測試</strong>
+              <strong>{ui.adminPanelTitle}</strong>
             </div>
             <div className="time-popover-actions">
               <button
                 type="button"
                 className="hud-small-btn is-subtle"
                 onClick={handleResetToLive}
-                title="恢復跟隨當地即時時間、季節與天氣"
+                title={ui.resetLiveTitle}
               >
                 <RotateCcw size={12} />
-                <span>即時</span>
+                <span>{ui.resetLiveBtn}</span>
               </button>
               <button
                 id="admin-logout-btn"
                 type="button"
                 className="hud-small-btn is-subtle"
                 onClick={handleAdminLogout}
-                title="登出管理員模式"
+                title={ui.adminLogoutTitle}
               >
                 <LogOut size={12} />
               </button>
@@ -329,7 +338,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           <div className="time-readout-row">
             <span className="time-readout-clock">{clockStr}</span>
             <span className="time-readout-period">
-              <PeriodIcon period={period} size={14} /> {seasonZh}季・{labelZh}・{weatherZh}
+              <PeriodIcon period={period} size={14} /> {seasonLabel}・{periodLabel}・{weatherLabel}
             </span>
           </div>
 
@@ -343,7 +352,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
               value={displayHour}
               onChange={(e) => handleSliderChange(parseFloat(e.target.value))}
               className="time-slider-input"
-              aria-label="調整測試時間"
+              aria-label={ui.adjustTimeAria}
             />
             <div className="time-slider-ticks">
               <span>00:00</span>
@@ -370,7 +379,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                     className="time-preset-swatch"
                     style={{ background: preset.swatch }}
                   />
-                  <span>{preset.labelZh}</span>
+                  <span>{getPeriodLabelLocalized(locale, preset.period)}</span>
                 </button>
               );
             })}
@@ -381,13 +390,13 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
             <div className="season-tester-label">
               <CloudRain size={13} />
               <span>
-                天氣效果切換（即時定位：{autoWeather.locationLabel}・
-                {getWeatherLabelZh(autoWeather.condition)}）
+                {ui.weatherSectionLabel(autoWeather.locationLabel, autoWeatherLabel)}
               </span>
             </div>
             <div className="weather-presets-grid">
               {WEATHER_PRESETS.map((w) => {
                 const isActive = displayWeather === w.id;
+                const wLoc = getWeatherLocalized(locale, w.id);
                 return (
                   <button
                     key={w.id}
@@ -395,10 +404,10 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                     type="button"
                     className={`weather-preset-btn ${isActive ? 'is-active' : ''}`}
                     onClick={() => handleSelectWeather(w.id)}
-                    title={w.descZh}
+                    title={wLoc.desc}
                   >
                     <WeatherIcon condition={w.id} size={14} />
-                    <strong>{w.labelZh}</strong>
+                    <strong>{wLoc.label}</strong>
                   </button>
                 );
               })}
@@ -409,11 +418,12 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           <div className="season-tester-section">
             <div className="season-tester-label">
               <Sparkles size={13} />
-              <span>四季景觀與星空切換（春櫻／夏泡／秋楓／冬雪）</span>
+              <span>{ui.seasonSectionLabel}</span>
             </div>
             <div className="season-presets-grid">
               {SEASONS.map((s) => {
                 const isActive = displaySeason === s.id;
+                const sLoc = getSeasonLocalized(locale, s.id);
                 return (
                   <button
                     key={s.id}
@@ -426,8 +436,8 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                       className="season-dot"
                       style={{ background: s.color }}
                     />
-                    <strong>{s.labelZh}季</strong>
-                    <span>{s.monthsLabel}</span>
+                    <strong>{sLoc.name}</strong>
+                    <span>{sLoc.months}</span>
                   </button>
                 );
               })}
@@ -442,11 +452,11 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           >
             {isTimelapsePlaying ? (
               <>
-                <Pause size={14} /> 暫停 24 小時快轉預覽
+                <Pause size={14} /> {ui.timelapsePause}
               </>
             ) : (
               <>
-                <Play size={14} /> 播放 24 小時天色漸變預覽
+                <Play size={14} /> {ui.timelapsePlay}
               </>
             )}
           </button>

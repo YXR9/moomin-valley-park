@@ -25,6 +25,17 @@ import {
   type WeatherCondition,
   type WeatherInfo,
 } from '@/lib/weather';
+import {
+  LOCALE_STORAGE_KEY,
+  detectInitialLocale,
+  getCharacterLocalized,
+  getConstellationNameLocalized,
+  getFlowerNameLocalized,
+  getLocaleMeta,
+  getSeasonLocalized,
+  getUi,
+  type Locale,
+} from '@/lib/i18n';
 import { parkAudio } from '@/lib/audio';
 
 export interface ParkPhoto {
@@ -86,6 +97,7 @@ interface PlayerState {
   cameraFlash: boolean;
 
   // UI state
+  locale: Locale;
   isMapExpanded: boolean;
   isCollectionOpen: boolean;
   isControlsHintVisible: boolean;
@@ -148,6 +160,8 @@ interface PlayerState {
   deletePhoto: (photoId: string) => void;
   setSavedPhotos: (photos: ParkPhoto[]) => void;
   setCameraFlash: (flash: boolean) => void;
+  setLocale: (locale: Locale) => void;
+  hydrateLocale: () => void;
   setMapExpanded: (expanded: boolean) => void;
   setCollectionOpen: (open: boolean) => void;
   setControlsHintVisible: (visible: boolean) => void;
@@ -201,6 +215,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   savedPhotos: [],
   cameraFlash: false,
 
+  locale: 'zh-TW',
   isMapExpanded: false,
   isCollectionOpen: false,
   isControlsHintVisible: true,
@@ -258,13 +273,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setNearbyFlower: (flower) => set({ nearbyFlower: flower }),
 
   collectFlower: (flower) => {
+    const locale = get().locale;
+    const ui = getUi(locale);
+    const flowerName = getFlowerNameLocalized(locale, flower.id);
     const current = get().collectedFlowers;
     if (current.includes(flower.id)) {
       parkAudio.playPickFlower();
       set({
         flowerToast: {
-          title: `已收藏過「${flower.nameZh}」`,
-          subtitle: '可以在探索手札的壓花頁欣賞它喔！',
+          title: ui.toastFlowerAlreadyTitle(flowerName),
+          subtitle: ui.toastFlowerAlreadySub,
         },
       });
       return;
@@ -283,13 +301,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       collectedFlowers: next,
       flowerToast: earnedBadge
         ? {
-            title: '恭喜獲得「嚕嚕米谷壓花勳章」！',
-            subtitle: `已收集全部 ${FLOWER_SPECIES.length} 種壓花，快打開探索手札的勳章分頁查看！`,
+            title: ui.toastFlowerBadgeTitle,
+            subtitle: ui.toastFlowerBadgeSub(FLOWER_SPECIES.length),
             isBadge: true,
           }
         : {
-            title: `採集壓花：${flower.nameZh}`,
-            subtitle: `已夾入探索手札（${next.length} / ${FLOWER_SPECIES.length} 種）`,
+            title: ui.toastFlowerNewTitle(flowerName),
+            subtitle: ui.toastFlowerNewSub(next.length, FLOWER_SPECIES.length),
           },
     });
   },
@@ -303,14 +321,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setSpottedConstellation: (c) => set({ spottedConstellation: c }),
 
   collectConstellation: (c) => {
+    const locale = get().locale;
+    const ui = getUi(locale);
     const current = get().collectedConstellations;
-    const seasonZh = getSeasonLabelZh(c.season);
+    const seasonName = getSeasonLocalized(locale, c.season).name;
+    const constName = getConstellationNameLocalized(locale, c.id, c.nameZh);
     if (current.includes(c.id)) {
       parkAudio.playPickFlower();
       set({
         flowerToast: {
-          title: `已收錄過「${c.nameZh}」`,
-          subtitle: `${seasonZh}季星空星圖已記錄在探索手札中！`,
+          title: ui.toastConstellationAlreadyTitle(constName),
+          subtitle: ui.toastConstellationAlreadySub(seasonName),
         },
       });
       return;
@@ -329,13 +350,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       collectedConstellations: next,
       flowerToast: earnedBadge
         ? {
-            title: '恭喜獲得「嚕嚕米谷星空勳章」！',
-            subtitle: `已收集全部 ${CHARACTER_CONSTELLATIONS.length} 座四季星座，快打開探索手札勳章分頁查看！`,
+            title: ui.toastConstellationBadgeTitle,
+            subtitle: ui.toastConstellationBadgeSub(
+              CHARACTER_CONSTELLATIONS.length
+            ),
             isBadge: true,
           }
         : {
-            title: `收錄${seasonZh}季星座：${c.nameZh}`,
-            subtitle: `已繪入探索手札星座頁（${next.length} / ${CHARACTER_CONSTELLATIONS.length} 座）`,
+            title: ui.toastConstellationNewTitle(seasonName, constName),
+            subtitle: ui.toastConstellationNewSub(
+              next.length,
+              CHARACTER_CONSTELLATIONS.length
+            ),
           },
     });
   },
@@ -347,12 +373,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setNoticeBoardOpen: (open) => set({ isNoticeBoardOpen: open }),
 
   addPhoto: (photo) => {
+    const locale = get().locale;
+    const ui = getUi(locale);
+    const charName = getCharacterLocalized(
+      locale,
+      photo.characterId,
+      photo.characterNameZh
+    ).name;
     const next = [photo, ...get().savedPhotos].slice(0, 16);
     set({
       savedPhotos: next,
       flowerToast: {
-        title: `已拍下與「${photo.characterNameZh}」的合照！`,
-        subtitle: '已收藏到探索手札的「合照相簿」分頁，可自由套用壓花花邊！',
+        title: ui.toastPhotoTitle(charName),
+        subtitle: ui.toastPhotoSub,
       },
     });
   },
@@ -373,6 +406,26 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setSavedPhotos: (photos) => set({ savedPhotos: photos }),
   setCameraFlash: (flash) => set({ cameraFlash: flash }),
+
+  setLocale: (locale) => {
+    set({ locale });
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+      } catch {
+        // ignore storage errors
+      }
+      document.documentElement.lang = getLocaleMeta(locale).htmlLang;
+    }
+  },
+
+  hydrateLocale: () => {
+    const detected = detectInitialLocale();
+    set({ locale: detected });
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = getLocaleMeta(detected).htmlLang;
+    }
+  },
 
   setMapExpanded: (expanded) => set({ isMapExpanded: expanded }),
   setCollectionOpen: (open) => set({ isCollectionOpen: open }),

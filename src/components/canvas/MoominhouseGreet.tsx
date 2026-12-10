@@ -13,9 +13,11 @@ import {
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { parkAudio } from '@/lib/audio';
+import { getCharacterLocalized, getUi, type Locale } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
-function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
+function createNoticeBoardPosterTexture(locale: Locale): THREE.CanvasTexture {
+  const ui = getUi(locale);
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 384;
@@ -34,8 +36,8 @@ function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
     ctx.fillText('MOOMINHOUSE GREET', 256, 62);
 
     ctx.fillStyle = '#5c4632';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('每日見面會班表 09:00 - 17:00', 256, 102);
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(ui.noticePosterSubtitle, 256, 102);
 
     ctx.strokeStyle = '#c4a878';
     ctx.lineWidth = 2;
@@ -45,16 +47,21 @@ function createNoticeBoardPosterTexture(): THREE.CanvasTexture {
     ctx.stroke();
 
     const schedule = getDailyGreetSchedule();
-    ctx.font = '20px sans-serif';
+    ctx.font = '18px sans-serif';
     ctx.textAlign = 'left';
     schedule.forEach((slot, i) => {
       const col = i < 5 ? 0 : 1;
       const row = i < 5 ? i : i - 5;
-      const x = col === 0 ? 44 : 268;
+      const x = col === 0 ? 38 : 264;
       const y = 160 + row * 40;
+      const charName = getCharacterLocalized(
+        locale,
+        slot.character.id,
+        slot.character.nameZh
+      ).name;
       ctx.fillStyle = slot.character.id === 'moomintroll' ? '#2d6ea3' : '#3a4a42';
       ctx.fillText(
-        `${String(slot.hour).padStart(2, '0')}:00  ${slot.character.nameZh}`,
+        `${String(slot.hour).padStart(2, '0')}:00  ${charName}`,
         x,
         y
       );
@@ -117,8 +124,9 @@ function GreetCharacterMesh({
 
 export function MoominhouseGreet() {
   const { gl, scene, camera } = useThree();
+  const locale = usePlayerStore((s) => s.locale);
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
-  const posterTex = useMemo(() => createNoticeBoardPosterTexture(), []);
+  const posterTex = useMemo(() => createNoticeBoardPosterTexture(locale), [locale]);
   const schedule = useMemo(() => getDailyGreetSchedule(), []);
 
   const moominhouse = useMemo(
@@ -362,7 +370,13 @@ export function MoominhouseGreet() {
                       aria-live="polite"
                     >
                       <span className="comic-speech-bubble-text">
-                        {nearbyGreetCharacter.greetingLine}
+                        {
+                          getCharacterLocalized(
+                            locale,
+                            nearbyGreetCharacter.id,
+                            nearbyGreetCharacter.nameZh
+                          ).greeting
+                        }
                       </span>
                       <svg
                         className="comic-speech-bubble-tail"

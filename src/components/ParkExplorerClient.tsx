@@ -1,11 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { TopBarHud } from '@/components/hud/TopBarHud';
 import { MiniMap } from '@/components/hud/MiniMap';
 import { StoryModals } from '@/components/hud/StoryModals';
 import { ProgressSyncManager } from '@/components/hud/ProgressSyncManager';
 import { MobileControls } from '@/components/hud/MobileControls';
+import { usePlayerStore } from '@/store/usePlayerStore';
 
 // Load Three.js Canvas strictly on the client
 const ParkScene = dynamic(
@@ -29,6 +31,12 @@ export function ParkExplorerClient({
   googleAuthConfigured,
   isAdmin,
 }: ParkExplorerClientProps) {
+  const hydrateLocale = usePlayerStore((s) => s.hydrateLocale);
+
+  useEffect(() => {
+    hydrateLocale();
+  }, [hydrateLocale]);
+
   return (
     <main className="park-app-shell">
       <ParkScene />
