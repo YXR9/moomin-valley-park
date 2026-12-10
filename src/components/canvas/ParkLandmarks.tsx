@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { LANDMARKS, type Landmark } from '@/lib/coordinates';
+import { getLocalizedLandmark } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import {
@@ -28,11 +29,13 @@ function LandmarkBeacon({
   landmark: Landmark;
   height: number;
 }) {
+  const locale = usePlayerStore((s) => s.locale);
   const playerX = usePlayerStore((s) => s.x);
   const playerZ = usePlayerStore((s) => s.z);
   const visited = usePlayerStore((s) => s.visitedLandmarks.includes(landmark.id));
   const dist = Math.hypot(playerX - landmark.x, playerZ - landmark.z);
   const showLabel = dist < 38;
+  const localizedName = getLocalizedLandmark(locale, landmark).name;
 
   return (
     <Float speed={1.8} rotationIntensity={0.2} floatIntensity={0.32}>
@@ -53,7 +56,7 @@ function LandmarkBeacon({
                 className="world-label-dot"
                 style={{ background: landmark.accentColor }}
               />
-              <span>{landmark.nameZh}</span>
+              <span>{localizedName}</span>
             </div>
           </Html>
         )}

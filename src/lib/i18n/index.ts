@@ -15,6 +15,10 @@ import {
   WEATHER_LABELS,
   getLocalizedLandmark,
 } from '@/lib/i18n/entities';
+import {
+  getOfficialLinkLabelLocalized,
+  getPhotoCaptionLocalized,
+} from '@/lib/i18n/media';
 import type { DayPeriodId } from '@/lib/timeOfDay';
 import type { SeasonId } from '@/lib/constellations';
 import type { WeatherCondition } from '@/lib/weather';
@@ -25,6 +29,8 @@ export {
   LOCALE_STORAGE_KEY,
   SUPPORTED_LOCALES,
   getLocalizedLandmark,
+  getOfficialLinkLabelLocalized,
+  getPhotoCaptionLocalized,
   type Locale,
   type LocaleMeta,
   type UiStrings,

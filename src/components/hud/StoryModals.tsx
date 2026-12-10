@@ -37,6 +37,8 @@ import {
   getConstellationNameLocalized,
   getFlowerNameLocalized,
   getLocalizedLandmark,
+  getOfficialLinkLabelLocalized,
+  getPhotoCaptionLocalized,
   getSeasonLocalized,
   getUi,
   type Locale,
@@ -561,7 +563,11 @@ function LandmarkStoryGuideModal({
                 <div className="story-photo-stage">
                   <img
                     src={currentPhoto.src}
-                    alt={currentPhoto.caption}
+                    alt={getPhotoCaptionLocalized(
+                      locale,
+                      currentPhoto.src,
+                      currentPhoto.caption
+                    )}
                     className="story-photo-main"
                   />
                   <span className="story-photo-badge">{ui.realPhotoBadge}</span>
@@ -591,7 +597,13 @@ function LandmarkStoryGuideModal({
                     </>
                   )}
                 </div>
-                <p className="story-photo-caption">{currentPhoto.caption}</p>
+                <p className="story-photo-caption">
+                  {getPhotoCaptionLocalized(
+                    locale,
+                    currentPhoto.src,
+                    currentPhoto.caption
+                  )}
+                </p>
                 {photos.length > 1 && (
                   <div className="story-photo-thumbs">
                     {photos.map((ph, idx) => (
@@ -604,7 +616,10 @@ function LandmarkStoryGuideModal({
                         onClick={() => setPhotoIdx(idx)}
                         aria-label={`${idx + 1} / ${photos.length}`}
                       >
-                        <img src={ph.src} alt={ph.caption} />
+                        <img
+                          src={ph.src}
+                          alt={getPhotoCaptionLocalized(locale, ph.src, ph.caption)}
+                        />
                       </button>
                     ))}
                   </div>
@@ -668,7 +683,13 @@ function LandmarkStoryGuideModal({
                         className="story-official-link"
                       >
                         <ExternalLink size={13} />
-                        <span>{link.label}</span>
+                        <span>
+                          {getOfficialLinkLabelLocalized(
+                            locale,
+                            link.url,
+                            link.label
+                          )}
+                        </span>
                       </a>
                     ))}
                   </div>
