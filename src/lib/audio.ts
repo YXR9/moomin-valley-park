@@ -1,14 +1,17 @@
 /**
- * Pure Web Audio API procedural soundscape & UI Foley for Moominvalley Park.
- * Includes ambient forest breeze, bird chirps, footsteps, realistic paper page-turn,
- * flower picking chime, and pressed-flower badge fanfare.
+ * Background music & Web Audio API UI Foley for Moominvalley Park.
+ * Plays looping park BGM (/audio/park-bgm.m4a) plus footsteps, paper page-turn,
+ * flower picking chime, pressed-flower badge fanfare, and camera shutter.
  */
+const BGM_SRC = '/audio/park-bgm.m4a';
+const BGM_TARGET_VOLUME = 0.42;
+
 class ParkAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
-  private windNode: AudioNode | null = null;
-  private birdTimer: ReturnType<typeof setTimeout> | null = null;
+  private bgmAudio: HTMLAudioElement | null = null;
+  private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private enabled = false;
   private lastStepTime = 0;
 
@@ -36,6 +39,47 @@ class ParkAudioEngine {
     return this.ctx;
   }
 
+  private ensureBgm(): HTMLAudioElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.bgmAudio) {
+      const audio = new Audio(BGM_SRC);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0;
+      this.bgmAudio = audio;
+    }
+    return this.bgmAudio;
+  }
+
+  private clearFade(): void {
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private fadeBgmTo(target: number, durationMs: number, pauseOnEnd = false): void {
+    const audio = this.bgmAudio;
+    if (!audio) return;
+    this.clearFade();
+
+    const startVol = audio.volume;
+    const steps = Math.max(1, Math.round(durationMs / 30));
+    let step = 0;
+
+    this.fadeTimer = setInterval(() => {
+      step += 1;
+      const t = Math.min(1, step / steps);
+      audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * t));
+      if (t >= 1) {
+        this.clearFade();
+        if (pauseOnEnd) {
+          audio.pause();
+        }
+      }
+    }, 30);
+  }
+
   public isEnabled(): boolean {
     return this.enabled;
   }
@@ -51,93 +95,34 @@ class ParkAudioEngine {
 
   public enable(): void {
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
-    this.startAmbientWind();
-
     this.enabled = true;
-    this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
-    this.masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.6);
-    this.scheduleNextBird();
+
+    if (ctx && this.masterGain) {
+      this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.4);
+    }
+
+    const bgm = this.ensureBgm();
+    if (bgm) {
+      void bgm.play().catch(() => {
+        // Browser autoplay policy may block until user interaction
+      });
+      this.fadeBgmTo(BGM_TARGET_VOLUME, 600, false);
+    }
   }
 
   public disable(): void {
     this.enabled = false;
-    if (this.birdTimer) {
-      clearTimeout(this.birdTimer);
-      this.birdTimer = null;
-    }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
       this.masterGain.gain.linearRampToValueAtTime(
         0.0001,
-        this.ctx.currentTime + 0.35
+        this.ctx.currentTime + 0.3
       );
     }
-  }
-
-  private startAmbientWind(): void {
-    if (!this.ctx || !this.masterGain || this.windNode) return;
-    const bufferSize = this.ctx.sampleRate * 3;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let lastOut = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      data[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = data[i];
-      data[i] *= 1.8;
+    if (this.bgmAudio) {
+      this.fadeBgmTo(0, 350, true);
     }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 380;
-    filter.Q.value = 0.7;
-
-    const windGain = this.ctx.createGain();
-    windGain.gain.value = 0.14;
-
-    noise.connect(filter);
-    filter.connect(windGain);
-    windGain.connect(this.masterGain);
-    noise.start();
-    this.windNode = noise;
-  }
-
-  private scheduleNextBird(): void {
-    if (!this.enabled) return;
-    const delay = 3500 + Math.random() * 6500;
-    this.birdTimer = setTimeout(() => {
-      if (this.enabled) {
-        this.playBirdChirp();
-        this.scheduleNextBird();
-      }
-    }, delay);
-  }
-
-  private playBirdChirp(): void {
-    if (!this.ctx || !this.masterGain || !this.enabled) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    const baseFreq = 1900 + Math.random() * 900;
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.28, now + 0.07);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, now + 0.16);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.055, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.22);
   }
 
   public playFootstep(isWood = false): void {

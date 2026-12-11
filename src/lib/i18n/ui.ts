@@ -3,8 +3,8 @@ import type { Locale, UiStrings } from '@/lib/i18n/types';
 export const UI_STRINGS: Record<Locale, UiStrings> = {
   'zh-TW': {
     journalBtn: '探索手札',
-    soundOffTitle: '關閉森林環境音',
-    soundOnTitle: '開啟森林環境音與腳步聲',
+    soundOffTitle: '關閉背景音樂',
+    soundOnTitle: '開啟背景音樂與腳步聲',
     helpTitle: '操作說明',
     languageTitle: '切換顯示語言',
     syncSaving: '正在同步位置…',
@@ -206,8 +206,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
 
   en: {
     journalBtn: 'Journal',
-    soundOffTitle: 'Mute forest ambience',
-    soundOnTitle: 'Enable forest ambience & footsteps',
+    soundOffTitle: 'Mute background music',
+    soundOnTitle: 'Play background music & footsteps',
     helpTitle: 'Controls Guide',
     languageTitle: 'Switch Language',
     syncSaving: 'Syncing position…',
@@ -412,8 +412,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
 
   es: {
     journalBtn: 'Diario',
-    soundOffTitle: 'Silenciar sonido del bosque',
-    soundOnTitle: 'Activar sonido del bosque y pasos',
+    soundOffTitle: 'Silenciar música de fondo',
+    soundOnTitle: 'Activar música de fondo y pasos',
     helpTitle: 'Controles',
     languageTitle: 'Cambiar idioma',
     syncSaving: 'Sincronizando…',
@@ -618,8 +618,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
 
   de: {
     journalBtn: 'Tagebuch',
-    soundOffTitle: 'Waldgeräusche stummschalten',
-    soundOnTitle: 'Waldgeräusche & Schritte aktivieren',
+    soundOffTitle: 'Hintergrundmusik stummschalten',
+    soundOnTitle: 'Hintergrundmusik & Schritte aktivieren',
     helpTitle: 'Steuerung',
     languageTitle: 'Sprache wechseln',
     syncSaving: 'Synchronisiere…',
@@ -824,8 +824,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
 
   ja: {
     journalBtn: '探検手帳',
-    soundOffTitle: '森の環境音をミュート',
-    soundOnTitle: '森の環境音と足音をオン',
+    soundOffTitle: 'BGM をミュート',
+    soundOnTitle: 'BGM と足音をオン',
     helpTitle: '操作ガイド',
     languageTitle: '言語を切り替え',
     syncSaving: '位置を同期中…',
@@ -1027,8 +1027,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
 
   ko: {
     journalBtn: '탐험 수첩',
-    soundOffTitle: '숲 환경음 끄기',
-    soundOnTitle: '숲 환경음 및 발소리 켜기',
+    soundOffTitle: '배경음악 끄기',
+    soundOnTitle: '배경음악 및 발소리 켜기',
     helpTitle: '조작 안내',
     languageTitle: '언어 변경',
     syncSaving: '위치 동기화 중…',
