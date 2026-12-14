@@ -1959,27 +1959,54 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const flameRef = useRef<THREE.Mesh>(null);
 
+  const mistGroupRef = useRef<THREE.Group>(null);
+
   const streamTex = useMemo(() => {
     const tex = getFlowingStreamTexture().clone();
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(14, 1);
+    tex.repeat.set(16, 1);
     tex.needsUpdate = true;
     return tex;
   }, []);
 
-  // Continuous 3D mountain-to-lake stream (local coords relative to Snufkin's Tent at [-20.06, 0, -54.4]):
-  // Cascades from the snowy summit of the nearest northern peak (Mountain 1 at [-26, 26, -120], apexY=54),
-  // flows down the rocky slope, meanders straight under Snufkin's wooden footbridge ([5.8, 0, 1.4]),
-  // and pours smoothly into Lake Miyazawa.
-  const { streamGeo, bankGeo, streamRocks } = useMemo(() => {
+  // Continuous 3D mountain-to-lake stream with genuine perspective & atmospheric depth (遠近層次):
+  // - Hugs the exact triangular facet of Mountain 1 ([-26, 26, -120], r=48, h=56, 5-sided cone)
+  // - Strong perspective taper: slender silvery spring near summit (0.24m) -> mid cascade -> wide foreground creek (1.45m -> 2.2m)
+  // - Atmospheric vertex colors: misty glacier-white high on distant peak -> soft spring aqua mid-slope -> rich creek blue in valley
+  // - Flanking rocky gorge boulders + layered mist puffs at the cascade base
+  const { streamGeo, bankGeo, streamRocks, cliffRocks, mistPuffs, footPos } = useMemo(() => {
+    const mCx = -5.94; // Mountain 1 center X relative to Snufkin's Tent (-26 - (-20.06))
+    const mCz = -65.6; // Mountain 1 center Z relative to Snufkin's Tent (-120 - (-54.4))
+    const coneR = 48;
+    const coneH = 56;
+    const apexY = 54;
+    const cos36 = Math.cos((36 * Math.PI) / 180);
+
+    // Exact surface point on the front-east facet (0°..72°) of the 5-sided mountain cone
+    const onMountainSlope = (y: number, thetaDeg: number, outward = 0.36) => {
+      const rVertex = (coneR * (apexY - y)) / coneH;
+      const thetaRad = (thetaDeg * Math.PI) / 180;
+      const rFacet = (rVertex * cos36) / Math.cos((36 * Math.PI) / 180 - thetaRad);
+      const dist = rFacet + outward;
+      return new THREE.Vector3(
+        mCx + Math.sin(thetaRad) * dist,
+        y,
+        mCz + Math.cos(thetaRad) * dist
+      );
+    };
+
+    const footPt = onMountainSlope(0.08, 10.5, 0.9);
+
+    // Natural winding mountain ravine -> valley creek -> Snufkin's footbridge -> Lake Miyazawa
     const mountainCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-5.31, 50.5, -62.0), // Near snowy summit of nearest northern peak
-      new THREE.Vector3(-3.62, 38.0, -52.35), // Upper alpine slope
-      new THREE.Vector3(-1.45, 22.0, -39.99), // Mid mountainside cascade
-      new THREE.Vector3(0.44, 8.0, -29.17), // Lower rocky slope
-      new THREE.Vector3(1.74, 0.08, -21.77), // Mountain foot splash basin
-      new THREE.Vector3(3.4, 0.08, -11.5), // Northern meadow bend
+      onMountainSlope(48.5, 7.5, 0.25), // High distant snowy spring
+      onMountainSlope(39.0, 12.0, 0.3), // Upper alpine bend
+      onMountainSlope(28.5, 8.2, 0.34), // Mid-upper rocky ledge
+      onMountainSlope(18.0, 13.5, 0.38), // Mid-slope cascade
+      onMountainSlope(8.5, 9.2, 0.44), // Lower cliff chute
+      footPt, // Mountain foot splash pool
+      new THREE.Vector3(footPt.x + 1.5, 0.08, -11.5), // Northern meadow bend
       new THREE.Vector3(5.8, 0.08, 1.4), // Straight under Snufkin's wooden footbridge
       new THREE.Vector3(11.5, 0.08, 7.2), // Curving southeast toward Lake Miyazawa
       new THREE.Vector3(21.5, 0.08, 11.2), // Lake Miyazawa northwest shoreline
@@ -1989,12 +2016,20 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
     const buildRibbon = (
       curve: THREE.CatmullRomCurve3,
       steps: number,
-      widthFn: (t: number) => number,
-      yOffset: number
+      widthFn: (t: number, y: number) => number,
+      yOffset: number,
+      useAtmosphericColor = false
     ) => {
       const positions: number[] = [];
       const uvs: number[] = [];
+      const colors: number[] = [];
       const indices: number[] = [];
+
+      const distantPeakCol = new THREE.Color('#e8f1f8'); // Soft misty sky-white at distant summit
+      const midSlopeCol = new THREE.Color('#c3dfee'); // Hazy alpine spring blue
+      const valleyCol = new THREE.Color('#ffffff'); // Full crisp stream texture in foreground
+      const tmpCol = new THREE.Color();
+
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const pt = curve.getPointAt(t);
@@ -2004,7 +2039,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         const rLen = Math.hypot(rx, rz) || 1;
         const nx = rx / rLen;
         const nz = rz / rLen;
-        const hw = widthFn(t);
+        const hw = widthFn(t, pt.y);
         positions.push(
           pt.x - nx * hw,
           pt.y + yOffset,
@@ -2014,6 +2049,22 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
           pt.z + nz * hw
         );
         uvs.push(t, 0, t, 1);
+
+        if (useAtmosphericColor) {
+          // Smooth atmospheric perspective gradient based on elevation / distance
+          const elevRatio = Math.min(1, Math.max(0, pt.y / 48));
+          if (elevRatio > 0.45) {
+            tmpCol.lerpColors(
+              midSlopeCol,
+              distantPeakCol,
+              (elevRatio - 0.45) / 0.55
+            );
+          } else {
+            tmpCol.lerpColors(valleyCol, midSlopeCol, elevRatio / 0.45);
+          }
+          colors.push(tmpCol.r, tmpCol.g, tmpCol.b, tmpCol.r, tmpCol.g, tmpCol.b);
+        }
+
         if (i < steps) {
           const b = i * 2;
           indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
@@ -2022,6 +2073,9 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      if (useAtmosphericColor) {
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      }
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
@@ -2029,18 +2083,23 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
 
     const waterG = buildRibbon(
       mountainCurve,
-      96,
-      (t) => {
-        if (t < 0.45) return 0.75 + (t / 0.45) * 0.55; // Mountain spring widens down the slope
-        if (t < 0.8) return 1.3 + ((t - 0.45) / 0.35) * 0.25; // Valley stream under bridge
-        return 1.55 + ((t - 0.8) / 0.2) * 0.85; // Widens into Lake Miyazawa delta
+      110,
+      (t, y) => {
+        if (y > 0.4) {
+          // Strong perspective taper from slender distant summit spring to wider lower waterfall
+          const elevRatio = Math.min(1, y / 48.5);
+          return 0.24 + Math.pow(1 - elevRatio, 1.35) * 0.96;
+        }
+        if (t < 0.82) return 1.25 + ((t - 0.5) / 0.32) * 0.3; // Valley stream under bridge
+        return 1.55 + ((t - 0.82) / 0.18) * 0.85; // Widens into Lake Miyazawa delta
       },
-      0.01
+      0.01,
+      true
     );
 
     const flatCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.74, 0.03, -21.77),
-      new THREE.Vector3(3.4, 0.03, -11.5),
+      new THREE.Vector3(footPt.x, 0.03, footPt.z),
+      new THREE.Vector3(footPt.x + 1.5, 0.03, -11.5),
       new THREE.Vector3(5.8, 0.03, 1.4),
       new THREE.Vector3(11.5, 0.03, 7.2),
       new THREE.Vector3(21.5, 0.03, 11.2),
@@ -2051,16 +2110,18 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       flatCurve,
       54,
       (t) => 1.85 + t * 0.55,
-      0
+      0,
+      false
     );
 
+    // Riverbank stones along flat valley stream
     const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
     const rockCount = 24;
     for (let i = 1; i < rockCount; i++) {
       const t = i / rockCount;
       const pt = flatCurve.getPointAt(t);
-      if (Math.hypot(pt.x - 5.8, pt.z - 1.4) < 3.2) continue; // Keep bridge clear
-      if (t > 0.82) continue; // Open mouth entering Lake Miyazawa
+      if (Math.hypot(pt.x - 5.8, pt.z - 1.4) < 3.2) continue;
+      if (t > 0.82) continue;
       const tan = flatCurve.getTangentAt(t).normalize();
       const nx = -tan.z;
       const nz = tan.x;
@@ -2074,15 +2135,58 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       });
     }
 
-    return { streamGeo: waterG, bankGeo: bankG, streamRocks: rocks };
+    // Flanking rocky gorge boulders embedded on the lower/mid mountain slope for true 3D depth parallax
+    const gorgeSpecs: Array<{
+      y: number;
+      theta: number;
+      sx: number;
+      sy: number;
+      sz: number;
+      col: string;
+    }> = [
+      { y: 2.2, theta: 7.2, sx: 2.6, sy: 2.1, sz: 2.2, col: '#9aa4b2' },
+      { y: 2.6, theta: 14.2, sx: 2.9, sy: 2.4, sz: 2.4, col: '#8e98a8' },
+      { y: 8.5, theta: 5.5, sx: 2.2, sy: 1.8, sz: 1.9, col: '#a7b0bd' },
+      { y: 10.0, theta: 13.8, sx: 2.3, sy: 1.9, sz: 2.0, col: '#9ea8b7' },
+      { y: 18.5, theta: 9.2, sx: 1.7, sy: 1.4, sz: 1.5, col: '#b8c0cc' },
+      { y: 19.5, theta: 17.5, sx: 1.8, sy: 1.5, sz: 1.5, col: '#b2bac7' },
+    ];
+    const cRocks = gorgeSpecs.map((g) => {
+      const p = onMountainSlope(g.y, g.theta, -0.2);
+      return { x: p.x, y: p.y, z: p.z, sx: g.sx, sy: g.sy, sz: g.sz, col: g.col };
+    });
+
+    // Translucent waterfall mist puffs at the alpine plunge basin
+    const puffs = [
+      { x: footPt.x - 0.9, y: 0.85, z: footPt.z + 0.6, r: 1.35, opacity: 0.36 },
+      { x: footPt.x + 0.8, y: 1.15, z: footPt.z + 0.2, r: 1.55, opacity: 0.32 },
+      { x: footPt.x, y: 1.85, z: footPt.z - 0.6, r: 1.25, opacity: 0.26 },
+      { x: footPt.x - 0.3, y: 3.1, z: footPt.z - 1.8, r: 1.1, opacity: 0.2 },
+    ];
+
+    return {
+      streamGeo: waterG,
+      bankGeo: bankG,
+      streamRocks: rocks,
+      cliffRocks: cRocks,
+      mistPuffs: puffs,
+      footPos: [footPt.x, 0.11, footPt.z] as [number, number, number],
+    };
   }, []);
 
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.08);
-    streamTex.offset.x -= delta * 0.52;
+    const t = clock.getElapsedTime();
+    streamTex.offset.x -= delta * 0.56;
     if (flameRef.current) {
-      const s = 0.88 + Math.sin(clock.getElapsedTime() * 7) * 0.14;
+      const s = 0.88 + Math.sin(t * 7) * 0.14;
       flameRef.current.scale.set(s, s * 1.15, s);
+    }
+    if (mistGroupRef.current) {
+      mistGroupRef.current.children.forEach((child, idx) => {
+        const pulse = 0.92 + Math.sin(t * 1.4 + idx * 1.7) * 0.12;
+        child.scale.setScalar(pulse);
+      });
     }
   });
 
@@ -2230,18 +2334,45 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       <mesh geometry={streamGeo} receiveShadow>
         <meshStandardMaterial
           map={streamTex}
-          roughness={0.18}
-          metalness={0.12}
+          vertexColors
+          roughness={0.22}
+          metalness={0.1}
           transparent
-          opacity={0.93}
+          opacity={0.92}
           side={THREE.DoubleSide}
         />
       </mesh>
-      {/* Foamy alpine splash pool where the mountain cascade meets the valley floor */}
-      <mesh position={[1.74, 0.11, -21.77]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.35, 18]} />
-        <meshStandardMaterial color="#e6f6fa" roughness={0.35} transparent opacity={0.72} />
+      {/* Flanking rocky gorge boulders along the lower/mid mountain waterfall */}
+      {cliffRocks.map((cr, i) => (
+        <mesh
+          key={i}
+          position={[cr.x, cr.y, cr.z]}
+          scale={[cr.sx, cr.sy, cr.sz]}
+          castShadow
+          receiveShadow
+        >
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshToonMaterial color={cr.col} gradientMap={toonGrad} />
+        </mesh>
+      ))}
+      {/* Foamy alpine splash pool & gentle animated waterfall mist puffs */}
+      <mesh position={footPos} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2.3, 18]} />
+        <meshStandardMaterial color="#e6f5fa" roughness={0.38} transparent opacity={0.68} />
       </mesh>
+      <group ref={mistGroupRef}>
+        {mistPuffs.map((mf, i) => (
+          <mesh key={i} position={[mf.x, mf.y, mf.z]}>
+            <sphereGeometry args={[mf.r, 10, 8]} />
+            <meshBasicMaterial
+              color="#f2f9fc"
+              transparent
+              opacity={mf.opacity}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+      </group>
       {/* Natural creek stones lining both banks */}
       {streamRocks.map((rk, i) => (
         <mesh key={i} position={[rk.x, 0.16, rk.z]} castShadow>
