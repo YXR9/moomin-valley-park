@@ -1959,7 +1959,127 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const flameRef = useRef<THREE.Mesh>(null);
 
-  useFrame(({ clock }) => {
+  const streamTex = useMemo(() => {
+    const tex = getFlowingStreamTexture().clone();
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(14, 1);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  // Continuous 3D mountain-to-lake stream (local coords relative to Snufkin's Tent at [-20.06, 0, -54.4]):
+  // Cascades from the snowy summit of the nearest northern peak (Mountain 1 at [-26, 26, -120], apexY=54),
+  // flows down the rocky slope, meanders straight under Snufkin's wooden footbridge ([5.8, 0, 1.4]),
+  // and pours smoothly into Lake Miyazawa.
+  const { streamGeo, bankGeo, streamRocks } = useMemo(() => {
+    const mountainCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-5.31, 50.5, -62.0), // Near snowy summit of nearest northern peak
+      new THREE.Vector3(-3.62, 38.0, -52.35), // Upper alpine slope
+      new THREE.Vector3(-1.45, 22.0, -39.99), // Mid mountainside cascade
+      new THREE.Vector3(0.44, 8.0, -29.17), // Lower rocky slope
+      new THREE.Vector3(1.74, 0.08, -21.77), // Mountain foot splash basin
+      new THREE.Vector3(3.4, 0.08, -11.5), // Northern meadow bend
+      new THREE.Vector3(5.8, 0.08, 1.4), // Straight under Snufkin's wooden footbridge
+      new THREE.Vector3(11.5, 0.08, 7.2), // Curving southeast toward Lake Miyazawa
+      new THREE.Vector3(21.5, 0.08, 11.2), // Lake Miyazawa northwest shoreline
+      new THREE.Vector3(34.0, 0.08, 13.5), // Blending seamlessly into Lake Miyazawa
+    ]);
+
+    const buildRibbon = (
+      curve: THREE.CatmullRomCurve3,
+      steps: number,
+      widthFn: (t: number) => number,
+      yOffset: number
+    ) => {
+      const positions: number[] = [];
+      const uvs: number[] = [];
+      const indices: number[] = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const pt = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        const rx = -tan.z;
+        const rz = tan.x;
+        const rLen = Math.hypot(rx, rz) || 1;
+        const nx = rx / rLen;
+        const nz = rz / rLen;
+        const hw = widthFn(t);
+        positions.push(
+          pt.x - nx * hw,
+          pt.y + yOffset,
+          pt.z - nz * hw,
+          pt.x + nx * hw,
+          pt.y + yOffset,
+          pt.z + nz * hw
+        );
+        uvs.push(t, 0, t, 1);
+        if (i < steps) {
+          const b = i * 2;
+          indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const waterG = buildRibbon(
+      mountainCurve,
+      96,
+      (t) => {
+        if (t < 0.45) return 0.75 + (t / 0.45) * 0.55; // Mountain spring widens down the slope
+        if (t < 0.8) return 1.3 + ((t - 0.45) / 0.35) * 0.25; // Valley stream under bridge
+        return 1.55 + ((t - 0.8) / 0.2) * 0.85; // Widens into Lake Miyazawa delta
+      },
+      0.01
+    );
+
+    const flatCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.74, 0.03, -21.77),
+      new THREE.Vector3(3.4, 0.03, -11.5),
+      new THREE.Vector3(5.8, 0.03, 1.4),
+      new THREE.Vector3(11.5, 0.03, 7.2),
+      new THREE.Vector3(21.5, 0.03, 11.2),
+      new THREE.Vector3(28.0, 0.03, 12.6),
+    ]);
+
+    const bankG = buildRibbon(
+      flatCurve,
+      54,
+      (t) => 1.85 + t * 0.55,
+      0
+    );
+
+    const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
+    const rockCount = 24;
+    for (let i = 1; i < rockCount; i++) {
+      const t = i / rockCount;
+      const pt = flatCurve.getPointAt(t);
+      if (Math.hypot(pt.x - 5.8, pt.z - 1.4) < 3.2) continue; // Keep bridge clear
+      if (t > 0.82) continue; // Open mouth entering Lake Miyazawa
+      const tan = flatCurve.getTangentAt(t).normalize();
+      const nx = -tan.z;
+      const nz = tan.x;
+      const side = i % 2 === 0 ? 1 : -1;
+      const offset = 1.9 + (i % 3) * 0.28;
+      rocks.push({
+        x: pt.x + nx * side * offset,
+        z: pt.z + nz * side * offset,
+        r: 0.32 + (i % 3) * 0.13,
+        col: i % 2 === 0 ? '#8a8d89' : '#9c968b',
+      });
+    }
+
+    return { streamGeo: waterG, bankGeo: bankG, streamRocks: rocks };
+  }, []);
+
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.08);
+    streamTex.offset.x -= delta * 0.52;
     if (flameRef.current) {
       const s = 0.88 + Math.sin(clock.getElapsedTime() * 7) * 0.14;
       flameRef.current.scale.set(s, s * 1.15, s);
@@ -2103,31 +2223,54 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         <pointLight position={[0, 1.1, 0]} color="#ff9d42" intensity={3.8} distance={10} />
       </group>
 
-      {/* Storybook Wooden Footbridge & Northern Stream beside Snufkin's Tent (Issue #14) */}
-      <group position={[5.8, 0, 1.4]} rotation={[0, -0.3, 0]}>
-        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[2.8, 16]} />
-          <meshStandardMaterial color="#68a7ba" roughness={0.2} transparent opacity={0.88} />
+      {/* Continuous Flowing Stream from Nearest Mountain Peak -> Snufkin's Bridge -> Lake Miyazawa */}
+      <mesh geometry={bankGeo} receiveShadow>
+        <meshStandardMaterial color="#dfd4b8" roughness={0.96} />
+      </mesh>
+      <mesh geometry={streamGeo} receiveShadow>
+        <meshStandardMaterial
+          map={streamTex}
+          roughness={0.18}
+          metalness={0.12}
+          transparent
+          opacity={0.93}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      {/* Foamy alpine splash pool where the mountain cascade meets the valley floor */}
+      <mesh position={[1.74, 0.11, -21.77]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2.35, 18]} />
+        <meshStandardMaterial color="#e6f6fa" roughness={0.35} transparent opacity={0.72} />
+      </mesh>
+      {/* Natural creek stones lining both banks */}
+      {streamRocks.map((rk, i) => (
+        <mesh key={i} position={[rk.x, 0.16, rk.z]} castShadow>
+          <dodecahedronGeometry args={[rk.r, 0]} />
+          <meshToonMaterial color={rk.col} gradientMap={toonGrad} />
         </mesh>
-        {[-1.5, -0.75, 0, 0.75, 1.5].map((bx, i) => {
-          const archY = 0.28 + Math.cos((bx / 1.8) * (Math.PI / 2)) * 0.36;
+      ))}
+
+      {/* Storybook Wooden Footbridge Crossing Snufkin's Mountain Stream (Issue #14) */}
+      <group position={[5.8, 0, 1.4]} rotation={[0, 0.41, 0]}>
+        {[-1.7, -0.85, 0, 0.85, 1.7].map((bx, i) => {
+          const archY = 0.28 + Math.cos((bx / 2.0) * (Math.PI / 2)) * 0.38;
           return (
             <mesh key={i} position={[bx, archY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[0.62, 0.16, 2.4]} />
+              <boxGeometry args={[0.72, 0.16, 2.4]} />
               <meshToonMaterial color="#8f6b47" gradientMap={toonGrad} />
             </mesh>
           );
         })}
         {[-1.08, 1.08].map((rz, side) => (
           <group key={side}>
-            {[-1.3, 0, 1.3].map((px, pi) => (
+            {[-1.5, 0, 1.5].map((px, pi) => (
               <mesh key={pi} position={[px, 0.78, rz]} castShadow>
                 <cylinderGeometry args={[0.06, 0.08, 1.05, 6]} />
                 <meshToonMaterial color="#735539" gradientMap={toonGrad} />
               </mesh>
             ))}
             <mesh position={[0, 1.24, rz]} rotation={[0, 0, Math.PI / 2]} castShadow>
-              <cylinderGeometry args={[0.065, 0.065, 3.2, 7]} />
+              <cylinderGeometry args={[0.065, 0.065, 3.6, 7]} />
               <meshToonMaterial color="#8c6844" gradientMap={toonGrad} />
             </mesh>
           </group>
