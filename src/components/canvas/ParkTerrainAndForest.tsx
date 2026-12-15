@@ -691,8 +691,6 @@ export function ParkTerrainAndForest() {
                 color="#79b3be"
                 roughness={0.28}
                 metalness={0.08}
-                transparent
-                opacity={0.92}
               />
             </mesh>
             {/* Shimmering scrolling wave-ripple surface (intensifies when windy/rainy) */}

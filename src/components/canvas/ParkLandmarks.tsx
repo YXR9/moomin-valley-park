@@ -4,7 +4,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Float, Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { LANDMARKS, type Landmark } from '@/lib/coordinates';
+import { LAKE_ELLIPSES, LANDMARKS, type Landmark } from '@/lib/coordinates';
 import { getLocalizedLandmark } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
@@ -38,6 +38,21 @@ function computeLakeWaterColor(target: THREE.Color): THREE.Color {
     target.lerp(weather.lightTintColor, weather.lightTintAmount * 0.6);
   }
   return target;
+}
+
+/**
+ * Returns 1.0 (100% solid opaque) everywhere on land and across Lake Miyazawa's shoreline border,
+ * and smoothly feathers 1.0 -> 0.0 ONLY once cleanly inside Lake Miyazawa's open water!
+ */
+function getLakeInsideAlpha(worldX: number, worldZ: number): number {
+  let minR = Infinity;
+  for (const e of LAKE_ELLIPSES) {
+    const r = Math.hypot((worldX - e.x) / e.rx, (worldZ - e.z) / e.rz);
+    if (r < minR) minR = r;
+  }
+  if (minR >= 0.92) return 1;
+  if (minR <= 0.72) return 0;
+  return (minR - 0.72) / (0.92 - 0.72);
 }
 
 function LandmarkBeacon({
@@ -807,11 +822,10 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         const nz = tan.x;
         // Gently widen into a natural delta as it enters Lake Miyazawa
         let halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
-        // Smoothly slope down into Lake Miyazawa (y=0.05) starting at t=0.78
         const mouthBlend = Math.max(0, Math.min(1, (t - 0.78) / 0.16));
         const y = landY + (lakeY - landY) * mouthBlend;
         if (taperAtMouth) {
-          halfW *= 1 - mouthBlend * 0.6;
+          halfW *= 1 - mouthBlend * 0.65;
         }
 
         positions.push(pt.x + nx * halfW, y, pt.z + nz * halfW);
@@ -822,8 +836,11 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         uvs.push(u, 1);
 
         if (fadeAlphaAtMouth) {
-          // Feather alpha smoothly from 1 -> 0 over the lake mouth so there is zero seam
-          const alpha = 1 - Math.max(0, Math.min(1, (t - 0.78) / 0.22));
+          // 100% solid on land & across lake shoreline border; feather 1 -> 0 ONLY inside Lake Miyazawa water
+          const alpha = getLakeInsideAlpha(
+            landmark.x + pt.x,
+            landmark.z + 12.8 + pt.z
+          );
           colors.push(1, 1, 1, alpha, 1, 1, 1, alpha);
         }
 
@@ -847,8 +864,10 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       return geo;
     };
 
-    const waterG = buildRibbon(1.68, 0.052, 0.048, 1.85, false, true);
-    const bankG = buildRibbon(2.35, 0.024, 0.008, 1.6, true, false);
+    // Lake Miyazawa water sits at world y=0.07 (and its sand rim at y=0.03):
+    // keeping stream at y=0.072 covers the sand rim seamlessly and stays flush with the lake!
+    const waterG = buildRibbon(1.68, 0.072, 0.072, 1.85, false, true);
+    const bankG = buildRibbon(2.35, 0.028, 0.012, 1.4, true, false);
 
     // Riverbank stones dotted naturally along both sides of the winding stream (skipping the bridge deck)
     const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
@@ -1074,7 +1093,7 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       <group position={[0, 0, 12.8]}>
         {/* Soft sandy/pebble creek bed border winding all the way to Lake Miyazawa */}
         <mesh geometry={streamBankGeo} receiveShadow>
-          <meshStandardMaterial color="#dfd4b8" roughness={0.96} />
+          <meshStandardMaterial color="#e8dcbe" roughness={0.96} />
         </mesh>
         {/* Continuous animated flowing stream water ribbon pouring into Lake Miyazawa */}
         <mesh geometry={streamGeo} receiveShadow>
@@ -1082,11 +1101,11 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
             ref={streamMatRef}
             map={streamTex}
             vertexColors
-            color="#6aa6b8"
-            roughness={0.25}
-            metalness={0.1}
+            color="#79b3be"
+            roughness={0.28}
+            metalness={0.08}
             transparent
-            opacity={0.94}
+            opacity={1}
             depthWrite={false}
           />
         </mesh>
@@ -2047,7 +2066,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       );
     };
 
-    const footPt = onMountainSlope(0.052, 10.5, 0.75);
+    const footPt = onMountainSlope(0.072, 10.5, 0.75);
 
     // Natural winding mountain ravine -> valley creek -> Snufkin's footbridge -> Lake Miyazawa
     const mountainCurve = new THREE.CatmullRomCurve3([
@@ -2058,11 +2077,11 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       onMountainSlope(8.5, 9.6, 0.44), // Lower cliff chute
       onMountainSlope(2.4, 10.2, 0.6), // Gentle transition into foot basin
       footPt, // Mountain foot splash pool
-      new THREE.Vector3(footPt.x + 1.5, 0.052, -11.5), // Northern meadow bend
-      new THREE.Vector3(5.8, 0.052, 1.4), // Straight under Snufkin's wooden footbridge
-      new THREE.Vector3(11.5, 0.052, 7.2), // Curving southeast toward Lake Miyazawa
-      new THREE.Vector3(21.5, 0.052, 11.2), // Lake Miyazawa northwest shoreline
-      new THREE.Vector3(34.0, 0.052, 13.5), // Blending seamlessly into Lake Miyazawa
+      new THREE.Vector3(footPt.x + 1.5, 0.072, -11.5), // Northern meadow bend
+      new THREE.Vector3(5.8, 0.072, 1.4), // Straight under Snufkin's wooden footbridge
+      new THREE.Vector3(11.5, 0.072, 7.2), // Curving southeast toward Lake Miyazawa
+      new THREE.Vector3(21.5, 0.072, 11.2), // Lake Miyazawa northwest shoreline
+      new THREE.Vector3(34.0, 0.072, 13.5), // Blending seamlessly into Lake Miyazawa
     ]);
 
     const buildRibbon = (
@@ -2111,7 +2130,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         uvs.push(t, 0, t, 1);
 
         if (useAtmosphericColor) {
-          // Smooth atmospheric perspective gradient on slope + feathered alpha dissolve at lake mouth
+          // Smooth atmospheric perspective gradient on slope + solid across shoreline, feathered ONLY inside Lake Miyazawa
           const elevRatio = Math.min(1, Math.max(0, clampedY / 48));
           if (elevRatio > 0.45) {
             tmpCol.lerpColors(
@@ -2122,7 +2141,10 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
           } else {
             tmpCol.lerpColors(valleyCol, midSlopeCol, elevRatio / 0.45);
           }
-          const alpha = 1 - mouthBlend;
+          const alpha =
+            clampedY > 0.4
+              ? 1
+              : getLakeInsideAlpha(landmark.x + pt.x, landmark.z + pt.z);
           colors.push(
             tmpCol.r,
             tmpCol.g,
@@ -2163,19 +2185,19 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         if (t < 0.82) return 1.25 + ((t - 0.5) / 0.32) * 0.3; // Valley stream under bridge
         return 1.55 + ((t - 0.82) / 0.18) * 0.85; // Widens into Lake Miyazawa delta
       },
-      () => 0.052,
-      0.78, // Feather alpha 1 -> 0 & gently meet Lake Miyazawa (y=0.05)
-      0.004,
+      () => 0.072, // Flush with Lake Miyazawa (y=0.07) and completely covers its 0.03 sand rim!
+      0.85,
+      0,
       true
     );
 
     const flatCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(footPt.x + 0.5, 0.024, footPt.z + 1.8),
-      new THREE.Vector3(footPt.x + 1.5, 0.024, -11.5),
-      new THREE.Vector3(5.8, 0.024, 1.4),
-      new THREE.Vector3(11.5, 0.024, 7.2),
-      new THREE.Vector3(21.5, 0.024, 11.2),
-      new THREE.Vector3(26.0, 0.024, 12.2),
+      new THREE.Vector3(footPt.x + 0.5, 0.028, footPt.z + 1.8),
+      new THREE.Vector3(footPt.x + 1.5, 0.028, -11.5),
+      new THREE.Vector3(5.8, 0.028, 1.4),
+      new THREE.Vector3(11.5, 0.028, 7.2),
+      new THREE.Vector3(21.5, 0.028, 11.2),
+      new THREE.Vector3(25.5, 0.028, 12.1),
     ]);
 
     const bankG = buildRibbon(
@@ -2187,7 +2209,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         const fadeOut = 1 - Math.max(0, Math.min(1, (t - 0.72) / 0.28)) * 0.65;
         return (1.75 + t * 0.45) * fadeIn * fadeOut;
       },
-      () => 0.024,
+      () => 0.028,
       0.72,
       0.016,
       false
@@ -2227,7 +2249,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       bankGeo: bankG,
       streamRocks: rocks,
       mistPuffs: puffs,
-      footPos: [footPt.x, 0.06, footPt.z] as [number, number, number],
+      footPos: [footPt.x, 0.08, footPt.z] as [number, number, number],
     };
   }, []);
 
@@ -2389,18 +2411,18 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
 
       {/* Continuous Flowing Stream from Nearest Mountain Peak -> Snufkin's Bridge -> Lake Miyazawa */}
       <mesh geometry={bankGeo} receiveShadow>
-        <meshStandardMaterial color="#dfd4b8" roughness={0.96} />
+        <meshStandardMaterial color="#e8dcbe" roughness={0.96} />
       </mesh>
       <mesh geometry={streamGeo} receiveShadow>
         <meshStandardMaterial
           ref={streamMatRef}
           map={streamTex}
           vertexColors
-          color="#6aa6b8"
-          roughness={0.25}
-          metalness={0.1}
+          color="#79b3be"
+          roughness={0.28}
+          metalness={0.08}
           transparent
-          opacity={0.94}
+          opacity={1}
           depthWrite={false}
           side={THREE.DoubleSide}
         />
