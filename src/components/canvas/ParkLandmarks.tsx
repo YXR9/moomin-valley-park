@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Float, Html } from '@react-three/drei';
+import { Float, Html, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { LAKE_ELLIPSES, LANDMARKS, type Landmark } from '@/lib/coordinates';
 import { getLocalizedLandmark } from '@/lib/i18n';
@@ -2025,6 +2025,50 @@ function Lighthouse({ landmark }: { landmark: Landmark }) {
  *     - Snufkin statue sitting on a fallen log in front (green conical hat, olive cloak, yellow scarf, pipe)
  *     - Stone-ringed pyramid twig campfire, tree-stump stool & rustic split-log bench
  */
+/** Always-front-facing 2D storybook Snufkin cutout (preserves 339:512 aspect ratio) */
+function Snufkin2DBillboard({
+  position,
+}: {
+  position: [number, number, number];
+}) {
+  const texture = useTexture('/images/characters/snufkin.png');
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const groupRef = useRef<THREE.Group>(null);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+
+  const height = 1.95;
+  const width = height * (339 / 512);
+
+  useFrame(({ camera }) => {
+    if (!groupRef.current) return;
+    groupRef.current.getWorldPosition(worldPos);
+    groupRef.current.rotation.y = Math.atan2(
+      camera.position.x - worldPos.x,
+      camera.position.z - worldPos.z
+    );
+  });
+
+  return (
+    <group ref={groupRef} position={position}>
+      {/* Soft ground shadow underneath Snufkin */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <circleGeometry args={[width * 0.44, 20]} />
+        <meshBasicMaterial color="#1f362c" transparent opacity={0.22} />
+      </mesh>
+      {/* Front-facing 2D illustrated Snufkin cutout */}
+      <mesh position={[0, height / 2, 0]}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial
+          map={texture}
+          alphaTest={0.28}
+          transparent
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const flameRef = useRef<THREE.Mesh>(null);
@@ -2307,50 +2351,10 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         <meshToonMaterial color="#967a5c" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Snufkin Statue Sitting on a Horizontal Fallen Log in Front of Tent (Ref 15) */}
-      <group position={[-0.55, 0, 2.65]}>
-        {/* Horizontal fallen log seat */}
-        <mesh position={[0, 0.24, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.24, 0.26, 2.4, 10]} />
-          <meshToonMaterial color="#7d6e61" gradientMap={toonGrad} />
-        </mesh>
-        {/* Snufkin seated figure */}
-        <group position={[-0.1, 0.42, 0.05]}>
-          {/* Olive-green cloak torso */}
-          <mesh position={[0, 0.52, 0]} castShadow>
-            <coneGeometry args={[0.42, 0.98, 10]} />
-            <meshToonMaterial color="#5c8a72" gradientMap={toonGrad} />
-          </mesh>
-          {/* Yellow scarf */}
-          <mesh position={[0, 0.96, 0.05]}>
-            <torusGeometry args={[0.17, 0.06, 6, 12]} />
-            <meshToonMaterial color="#d4b34a" gradientMap={toonGrad} />
-          </mesh>
-          {/* Head */}
-          <mesh position={[0, 1.22, 0]} castShadow>
-            <sphereGeometry args={[0.24, 10, 10]} />
-            <meshToonMaterial color="#e8c8a9" gradientMap={toonGrad} />
-          </mesh>
-          {/* Iconic Green Wide-Brimmed Conical Hat (Ref 15) */}
-          <mesh position={[0, 1.38, 0]} castShadow>
-            <cylinderGeometry args={[0.52, 0.56, 0.06, 14]} />
-            <meshToonMaterial color="#4f7d67" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[0, 1.72, 0]} castShadow>
-            <coneGeometry args={[0.3, 0.72, 12]} />
-            <meshToonMaterial color="#4f7d67" gradientMap={toonGrad} />
-          </mesh>
-          {/* Seated boots */}
-          <mesh position={[-0.14, -0.22, 0.34]} castShadow>
-            <boxGeometry args={[0.16, 0.24, 0.3]} />
-            <meshToonMaterial color="#4a3b30" gradientMap={toonGrad} />
-          </mesh>
-          <mesh position={[0.14, -0.22, 0.34]} castShadow>
-            <boxGeometry args={[0.16, 0.24, 0.3]} />
-            <meshToonMaterial color="#4a3b30" gradientMap={toonGrad} />
-          </mesh>
-        </group>
-      </group>
+      {/* 2D Illustrated Snufkin Cutout (Always Front-Facing Toward Viewer) */}
+      <Suspense fallback={null}>
+        <Snufkin2DBillboard position={[-0.45, 0.02, 2.75]} />
+      </Suspense>
 
       {/* Tree-Stump Stool beside Snufkin (Ref 15) */}
       <mesh position={[-2.15, 0.42, 2.3]} castShadow receiveShadow>
