@@ -8,6 +8,7 @@ import { LANDMARKS, type Landmark } from '@/lib/coordinates';
 import { getLocalizedLandmark } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
+import { getWeatherAtmosphere } from '@/lib/weather';
 import {
   getEmmaStageBackdropTexture,
   getEmmaTheatreDrapeTexture,
@@ -21,6 +22,23 @@ import {
   getScallopedShingleTexture,
   getStorybookToonGradient,
 } from '@/lib/storybookTextures';
+
+/** Computes the exact same dynamic water tint as Lake Miyazawa for seamless river-to-lake blending */
+function computeLakeWaterColor(target: THREE.Color): THREE.Color {
+  const state = usePlayerStore.getState();
+  const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
+  const tod = evaluateTimeOfDay(hour);
+  const activeWeather =
+    state.weatherMode === 'manual'
+      ? state.manualWeather
+      : state.autoWeather.condition;
+  const weather = getWeatherAtmosphere(activeWeather);
+  target.copy(tod.waterColor);
+  if (weather.lightTintAmount > 0) {
+    target.lerp(weather.lightTintColor, weather.lightTintAmount * 0.6);
+  }
+  return target;
+}
 
 function LandmarkBeacon({
   landmark,
@@ -730,9 +748,14 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
   );
   const plankTex = useMemo(() => getMoominhousePlankTexture(), []);
   const streamTex = useMemo(() => getFlowingStreamTexture(), []);
+  const streamMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const tmpWaterCol = useMemo(() => new THREE.Color(), []);
 
   useFrame((_, delta) => {
     streamTex.offset.x -= delta * 0.28;
+    if (streamMatRef.current) {
+      streamMatRef.current.color.copy(computeLakeWaterColor(tmpWaterCol));
+    }
   });
 
   // Curved bridge planks (9 arched steps across the flowing stream)
@@ -766,11 +789,13 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       landY: number,
       lakeY: number,
       deltaFlare: number,
-      taperAtMouth = false
+      taperAtMouth = false,
+      fadeAlphaAtMouth = false
     ) => {
       const segs = 84;
       const positions: number[] = [];
       const uvs: number[] = [];
+      const colors: number[] = [];
       const indices: number[] = [];
       const totalLen = curve.getLength();
 
@@ -782,7 +807,7 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         const nz = tan.x;
         // Gently widen into a natural delta as it enters Lake Miyazawa
         let halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
-        // Smoothly slope down into/under Lake Miyazawa (y≈0.05) starting at t=0.78 so stream never floats above the lake
+        // Smoothly slope down into Lake Miyazawa (y=0.05) starting at t=0.78
         const mouthBlend = Math.max(0, Math.min(1, (t - 0.78) / 0.16));
         const y = landY + (lakeY - landY) * mouthBlend;
         if (taperAtMouth) {
@@ -796,6 +821,12 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         uvs.push(u, 0);
         uvs.push(u, 1);
 
+        if (fadeAlphaAtMouth) {
+          // Feather alpha smoothly from 1 -> 0 over the lake mouth so there is zero seam
+          const alpha = 1 - Math.max(0, Math.min(1, (t - 0.78) / 0.22));
+          colors.push(1, 1, 1, alpha, 1, 1, 1, alpha);
+        }
+
         if (i < segs) {
           const a = i * 2;
           const b = a + 1;
@@ -808,13 +839,16 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      if (fadeAlphaAtMouth) {
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+      }
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
     };
 
-    const waterG = buildRibbon(1.68, 0.052, 0.026, 1.85, false);
-    const bankG = buildRibbon(2.35, 0.024, 0.008, 1.6, true);
+    const waterG = buildRibbon(1.68, 0.052, 0.048, 1.85, false, true);
+    const bankG = buildRibbon(2.35, 0.024, 0.008, 1.6, true, false);
 
     // Riverbank stones dotted naturally along both sides of the winding stream (skipping the bridge deck)
     const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
@@ -1045,11 +1079,15 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         {/* Continuous animated flowing stream water ribbon pouring into Lake Miyazawa */}
         <mesh geometry={streamGeo} receiveShadow>
           <meshStandardMaterial
+            ref={streamMatRef}
             map={streamTex}
-            roughness={0.18}
-            metalness={0.12}
+            vertexColors
+            color="#6aa6b8"
+            roughness={0.25}
+            metalness={0.1}
             transparent
-            opacity={0.92}
+            opacity={0.94}
+            depthWrite={false}
           />
         </mesh>
         {/* Natural creek boulders lining both winding banks */}
@@ -1972,6 +2010,8 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   const flameRef = useRef<THREE.Mesh>(null);
 
   const mistGroupRef = useRef<THREE.Group>(null);
+  const streamMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const tmpWaterCol = useMemo(() => new THREE.Color(), []);
 
   const streamTex = useMemo(() => {
     const tex = getFlowingStreamTexture().clone();
@@ -1985,7 +2025,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
   // Continuous 3D mountain-to-lake stream with genuine perspective & atmospheric depth (遠近層次):
   // - Hugs the exact triangular facet of Mountain 1 ([-26, 26, -120], r=48, h=56, 5-sided cone)
   // - Strong perspective taper: slender silvery spring near summit (0.24m) -> mid cascade -> wide foreground creek (1.45m -> 2.2m)
-  // - Atmospheric vertex colors: misty glacier-white high on distant peak -> soft spring aqua mid-slope -> rich creek blue in valley
+  // - Atmospheric vertex colors: misty glacier-white high on distant peak -> soft spring aqua mid-slope -> rich Lake Miyazawa hue in valley + feathered alpha into lake
   const { streamGeo, bankGeo, streamRocks, mistPuffs, footPos } = useMemo(() => {
     const mCx = -5.94; // Mountain 1 center X relative to Snufkin's Tent (-26 - (-20.06))
     const mCz = -65.6; // Mountain 1 center Z relative to Snufkin's Tent (-120 - (-54.4))
@@ -2039,9 +2079,9 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       const colors: number[] = [];
       const indices: number[] = [];
 
-      const distantPeakCol = new THREE.Color('#e8f1f8'); // Soft misty sky-white at distant summit
-      const midSlopeCol = new THREE.Color('#c3dfee'); // Hazy alpine spring blue
-      const valleyCol = new THREE.Color('#ffffff'); // Full crisp stream texture in foreground
+      const distantPeakCol = new THREE.Color('#f4f9fc'); // Bright misty snow-spring near distant summit
+      const midSlopeCol = new THREE.Color('#dceef6'); // Hazy alpine spring tint
+      const valleyCol = new THREE.Color('#ffffff'); // Full Lake Miyazawa tint in valley
       const tmpCol = new THREE.Color();
 
       for (let i = 0; i <= steps; i++) {
@@ -2071,7 +2111,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         uvs.push(t, 0, t, 1);
 
         if (useAtmosphericColor) {
-          // Smooth atmospheric perspective gradient based on elevation / distance
+          // Smooth atmospheric perspective gradient on slope + feathered alpha dissolve at lake mouth
           const elevRatio = Math.min(1, Math.max(0, clampedY / 48));
           if (elevRatio > 0.45) {
             tmpCol.lerpColors(
@@ -2082,7 +2122,17 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
           } else {
             tmpCol.lerpColors(valleyCol, midSlopeCol, elevRatio / 0.45);
           }
-          colors.push(tmpCol.r, tmpCol.g, tmpCol.b, tmpCol.r, tmpCol.g, tmpCol.b);
+          const alpha = 1 - mouthBlend;
+          colors.push(
+            tmpCol.r,
+            tmpCol.g,
+            tmpCol.b,
+            alpha,
+            tmpCol.r,
+            tmpCol.g,
+            tmpCol.b,
+            alpha
+          );
         }
 
         if (i < steps) {
@@ -2094,7 +2144,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       if (useAtmosphericColor) {
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
       }
       geo.setIndex(indices);
       geo.computeVertexNormals();
@@ -2114,8 +2164,8 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         return 1.55 + ((t - 0.82) / 0.18) * 0.85; // Widens into Lake Miyazawa delta
       },
       () => 0.052,
-      0.78, // Slope smoothly from 0.052 -> 0.026 as it enters Lake Miyazawa (y≈0.05)
-      0.026,
+      0.78, // Feather alpha 1 -> 0 & gently meet Lake Miyazawa (y=0.05)
+      0.004,
       true
     );
 
@@ -2185,6 +2235,9 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
     const delta = Math.min(rawDelta, 0.08);
     const t = clock.getElapsedTime();
     streamTex.offset.x -= delta * 0.56;
+    if (streamMatRef.current) {
+      streamMatRef.current.color.copy(computeLakeWaterColor(tmpWaterCol));
+    }
     if (flameRef.current) {
       const s = 0.88 + Math.sin(t * 7) * 0.14;
       flameRef.current.scale.set(s, s * 1.15, s);
@@ -2340,12 +2393,15 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       </mesh>
       <mesh geometry={streamGeo} receiveShadow>
         <meshStandardMaterial
+          ref={streamMatRef}
           map={streamTex}
           vertexColors
-          roughness={0.22}
+          color="#6aa6b8"
+          roughness={0.25}
           metalness={0.1}
           transparent
-          opacity={0.92}
+          opacity={0.94}
+          depthWrite={false}
           side={THREE.DoubleSide}
         />
       </mesh>
