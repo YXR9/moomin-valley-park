@@ -2757,8 +2757,8 @@ function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
         <meshToonMaterial color="#b5c98f" gradientMap={toonGrad} />
       </mesh>
 
-      {/* Coastal Reef Rocks around the Island */}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      {/* Coastal Reef Rocks around the Island (keep east dock approach at ~0.34 rad clear) */}
+      {[1, 2, 3, 4, 5, 6, 7].map((i) => {
         const a = (i / 8) * Math.PI * 2 + 0.3;
         return (
           <mesh

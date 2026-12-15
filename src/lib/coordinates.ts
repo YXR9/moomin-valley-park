@@ -73,9 +73,22 @@ export function worldToMap(x: number, z: number): { u: number; v: number } {
   };
 }
 
-function createLandmark(base: Omit<Landmark, 'x' | 'z'>): Landmark {
-  const { x, z } = mapToWorld(base.mapU, base.mapV);
-  return { ...base, x, z };
+/** Western Sea & Hattifatteners' Island geometry constants (shared single source of truth) */
+export const WESTERN_SEA_SHORE_X = -102;
+export const HATTIFATTENERS_ISLAND_POS = { x: -154, z: -34, radius: 13.5 };
+export const BOAT_MAINLAND_PIER = { x: -102, z: -12 };
+export const BOAT_ISLAND_DOCK = { x: -140, z: -29 };
+
+function createLandmark(
+  base: Omit<Landmark, 'x' | 'z'> & { worldX?: number; worldZ?: number }
+): Landmark {
+  const { worldX, worldZ, ...rest } = base;
+  const mapped = mapToWorld(rest.mapU, rest.mapV);
+  return {
+    ...rest,
+    x: worldX ?? mapped.x,
+    z: worldZ ?? mapped.z,
+  };
 }
 
 export const LANDMARKS: Landmark[] = [
@@ -538,6 +551,8 @@ export const LANDMARKS: Landmark[] = [
     area: 'Lonely Mountain',
     mapU: 0.04,
     mapV: 0.28,
+    worldX: HATTIFATTENERS_ISLAND_POS.x,
+    worldZ: HATTIFATTENERS_ISLAND_POS.z,
     triggerRadius: 15,
     collisionRadius: 0, // Walkable island!
     accentColor: '#6d99ba',
@@ -558,7 +573,10 @@ export const LANDMARKS: Landmark[] = [
         '登島後可自由繞行整座小島，返回島嶼東側碼頭按下 B 鍵或點擊按鈕即可乘船回到本島。',
       ],
     },
-    spawnOffset: [9, 4],
+    spawnOffset: [
+      BOAT_ISLAND_DOCK.x - 2.5 - HATTIFATTENERS_ISLAND_POS.x,
+      BOAT_ISLAND_DOCK.z - HATTIFATTENERS_ISLAND_POS.z,
+    ],
   }),
   createLandmark({
     id: 'lonely-mountains-groke',
@@ -599,12 +617,6 @@ export const DEFAULT_SPAWN = (() => {
     yaw: 0, // Facing North (-Z) straight through the Book Archways!
   };
 })();
-
-/** Western Sea & Hattifatteners' Island geometry constants */
-export const WESTERN_SEA_SHORE_X = -102;
-export const HATTIFATTENERS_ISLAND_POS = { x: -154, z: -34, radius: 13.5 };
-export const BOAT_MAINLAND_PIER = { x: -102, z: -12 };
-export const BOAT_ISLAND_DOCK = { x: -140, z: -29 };
 
 /** Extended playable bounds allowing exploration to Western Sea Island & Eastern Lonely Mountains */
 export const PLAYABLE_BOUNDS = {
