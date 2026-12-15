@@ -2692,15 +2692,17 @@ function MetsaVillage({ landmark }: { landmark: Landmark }) {
   );
 }
 
-/** Always-front-facing 2D illustrated Hattifatteners cluster (preserves 293:266 aspect ratio) */
+/** Always-front-facing 2D illustrated Hattifatteners trio (preserves 173:203 aspect ratio) */
 function Hattifatteners2DBillboard({
   position,
-  height = 2.3,
+  height = 2.0,
   phase = 0,
+  flipX = false,
 }: {
   position: [number, number, number];
   height?: number;
   phase?: number;
+  flipX?: boolean;
 }) {
   const texture = useTexture('/images/characters/hattifatteners.png');
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -2708,7 +2710,7 @@ function Hattifatteners2DBillboard({
   const spriteRef = useRef<THREE.Mesh>(null);
   const worldPos = useMemo(() => new THREE.Vector3(), []);
 
-  const width = height * (293 / 266);
+  const width = height * (173 / 203);
 
   useFrame(({ camera, clock }) => {
     if (!groupRef.current) return;
@@ -2724,13 +2726,17 @@ function Hattifatteners2DBillboard({
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Soft ground shadow underneath the Hattifatteners cluster */}
+      {/* Soft ground shadow underneath the Hattifatteners trio */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <circleGeometry args={[width * 0.46, 20]} />
+        <circleGeometry args={[width * 0.45, 20]} />
         <meshBasicMaterial color="#1f362c" transparent opacity={0.2} />
       </mesh>
-      {/* Front-facing 2D illustrated Hattifatteners cutout */}
-      <mesh ref={spriteRef} position={[0, height / 2, 0]}>
+      {/* Front-facing 2D illustrated Hattifatteners trio cutout */}
+      <mesh
+        ref={spriteRef}
+        position={[0, height / 2, 0]}
+        scale={[flipX ? -1 : 1, 1, 1]}
+      >
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial
           map={texture}
@@ -2746,19 +2752,66 @@ function Hattifatteners2DBillboard({
 /**
  * 13. Hattifatteners' Island (溜溜們的島 — Issue #14)
  *     - Sandy-rocky uninhabited island out in the Western Sea
- *     - Brass barometer post + lightning-scarred gnarled tree
- *     - 2D illustrated Hattifatteners clusters (always facing camera, with atmospheric night/storm glow)
+ *     - Double-row curving procession of 2D Hattifatteners trios (Image 1 layout + Image 2 character)
+ *     - Overhead strung paper lanterns, lavender berry vines, backdrop Nordic pine grove & brass barometer
  */
 function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
   const lightRef = useRef<THREE.PointLight>(null);
 
+  // Double-row curving procession matching reference Image 1 (oriented facing East dock)
   const hattifattenerClusters = useMemo(
     () => [
-      { pos: [0.4, 1.07, 2.5] as [number, number, number], height: 2.6, phase: 0.4 },
-      { pos: [-3.8, 1.07, -2.6] as [number, number, number], height: 2.15, phase: 1.7 },
-      { pos: [3.4, 1.07, -3.1] as [number, number, number], height: 2.05, phase: 2.9 },
-      { pos: [-4.5, 1.07, 2.4] as [number, number, number], height: 1.95, phase: 4.1 },
+      // Foreground arc (left -> center -> dense right gathering)
+      { pos: [-5.1, 1.07, 2.7] as [number, number, number], height: 2.05, phase: 0.2, flipX: false },
+      { pos: [-1.7, 1.07, 2.55] as [number, number, number], height: 1.98, phase: 1.1, flipX: true },
+      { pos: [0.5, 1.07, 2.45] as [number, number, number], height: 1.92, phase: 2.0, flipX: false },
+      { pos: [2.85, 1.07, 2.65] as [number, number, number], height: 2.08, phase: 2.8, flipX: false },
+      { pos: [4.35, 1.07, 2.05] as [number, number, number], height: 1.95, phase: 3.6, flipX: true },
+      { pos: [5.35, 1.07, 0.95] as [number, number, number], height: 1.82, phase: 4.4, flipX: false },
+      // Background curving ridge row along the pine grove
+      { pos: [-3.3, 1.07, -1.1] as [number, number, number], height: 1.56, phase: 0.7, flipX: true },
+      { pos: [-1.5, 1.07, -1.75] as [number, number, number], height: 1.5, phase: 1.6, flipX: false },
+      { pos: [0.3, 1.07, -2.05] as [number, number, number], height: 1.46, phase: 2.5, flipX: true },
+      { pos: [2.05, 1.07, -2.0] as [number, number, number], height: 1.5, phase: 3.3, flipX: false },
+      { pos: [3.75, 1.07, -1.45] as [number, number, number], height: 1.48, phase: 4.1, flipX: true },
+      { pos: [5.05, 1.07, -0.45] as [number, number, number], height: 1.4, phase: 5.0, flipX: false },
+    ],
+    []
+  );
+
+  // Backdrop Nordic spruce/pine trees curving behind the rear row
+  const backdropPines = useMemo(
+    () => [
+      { x: -5.4, z: -3.2, h: 4.2, r: 1.15, col: '#2f4742' },
+      { x: -3.5, z: -4.4, h: 5.1, r: 1.3, col: '#38534b' },
+      { x: -1.4, z: -5.0, h: 5.6, r: 1.35, col: '#2c433e' },
+      { x: 0.9, z: -5.1, h: 5.2, r: 1.25, col: '#354f47' },
+      { x: 3.1, z: -4.5, h: 4.9, r: 1.2, col: '#2f4742' },
+      { x: 5.0, z: -3.5, h: 4.4, r: 1.15, col: '#38534b' },
+      { x: 6.3, z: -2.0, h: 3.8, r: 1.0, col: '#2c433e' },
+    ],
+    []
+  );
+
+  // Overhead string curve & 4 Nordic paper lanterns matching Image 1
+  const lanternStringGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-6.3, 5.15, 2.2),
+      new THREE.Vector3(-3.2, 4.65, 2.3),
+      new THREE.Vector3(0.0, 4.45, 2.25),
+      new THREE.Vector3(3.2, 4.65, 2.05),
+      new THREE.Vector3(6.1, 5.15, 1.75),
+    ]);
+    return new THREE.TubeGeometry(curve, 24, 0.028, 6, false);
+  }, []);
+
+  const paperLanterns = useMemo(
+    () => [
+      { pos: [-4.1, 4.42, 2.26] as [number, number, number], rx: 0.44, ry: 0.56, color: '#f5cbb7', shape: 'round' as const },
+      { pos: [-1.4, 4.18, 2.28] as [number, number, number], rx: 0.34, ry: 0.52, color: '#f4e89b', shape: 'cylinder' as const },
+      { pos: [1.3, 4.18, 2.18] as [number, number, number], rx: 0.38, ry: 0.52, color: '#f5cfa8', shape: 'cylinder' as const },
+      { pos: [3.8, 4.4, 2.0] as [number, number, number], rx: 0.42, ry: 0.44, color: '#9fd6b8', shape: 'round' as const },
     ],
     []
   );
@@ -2775,7 +2828,7 @@ function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
     const stormGlow = activeWeather === 'rainy' ? 1.8 : 0;
     if (lightRef.current) {
       lightRef.current.intensity =
-        2.2 + tod.nightFactor * 3.2 + stormGlow + Math.sin(t * 3.5) * 0.3;
+        2.2 + tod.nightFactor * 3.4 + stormGlow + Math.sin(t * 3.5) * 0.3;
     }
   });
 
@@ -2806,43 +2859,118 @@ function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
         );
       })}
 
-      {/* Windswept Lightning-Scarred Driftwood Tree & Brass Barometer Post */}
-      <group position={[-1.2, 1.0, -0.8]}>
-        <mesh position={[0, 2.1, 0]} rotation={[0.08, 0, 0.14]} castShadow>
-          <cylinderGeometry args={[0.16, 0.32, 4.4, 8]} />
-          <meshToonMaterial color="#6e645b" gradientMap={toonGrad} />
-        </mesh>
-        <mesh position={[0.7, 3.6, 0]} rotation={[0, 0, -0.85]} castShadow>
-          <cylinderGeometry args={[0.07, 0.13, 1.9, 6]} />
-          <meshToonMaterial color="#6e645b" gradientMap={toonGrad} />
-        </mesh>
-      </group>
-      {/* Brass Barometer Column */}
-      <group position={[1.4, 1.0, 0.6]}>
-        <mesh position={[0, 1.0, 0]} castShadow>
-          <cylinderGeometry args={[0.1, 0.14, 2.0, 8]} />
-          <meshToonMaterial color="#6b4e38" gradientMap={toonGrad} />
-        </mesh>
-        <mesh position={[0, 2.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.32, 0.32, 0.14, 14]} />
-          <meshStandardMaterial color="#d9b25f" metalness={0.65} roughness={0.3} />
-        </mesh>
-      </group>
-
-      {/* 2D Illustrated Hattifatteners Clusters */}
-      <Suspense fallback={null}>
-        {hattifattenerClusters.map((c, idx) => (
-          <Hattifatteners2DBillboard
-            key={idx}
-            position={c.pos}
-            height={c.height}
-            phase={c.phase}
-          />
+      {/* Scenic Island Composition oriented facing the East Boat Dock (+X) */}
+      <group rotation={[0, Math.PI / 2, 0]}>
+        {/* Backdrop Nordic Pine/Spruce Grove */}
+        {backdropPines.map((tree, idx) => (
+          <group key={idx} position={[tree.x, 1.05, tree.z]}>
+            <mesh position={[0, 0.6, 0]} castShadow>
+              <cylinderGeometry args={[0.14, 0.22, 1.2, 7]} />
+              <meshToonMaterial color="#594a3f" gradientMap={toonGrad} />
+            </mesh>
+            <mesh position={[0, tree.h * 0.42, 0]} castShadow>
+              <coneGeometry args={[tree.r, tree.h * 0.55, 7]} />
+              <meshToonMaterial color={tree.col} gradientMap={toonGrad} />
+            </mesh>
+            <mesh position={[0, tree.h * 0.72, 0]} castShadow>
+              <coneGeometry args={[tree.r * 0.72, tree.h * 0.45, 7]} />
+              <meshToonMaterial color={tree.col} gradientMap={toonGrad} />
+            </mesh>
+          </group>
         ))}
-      </Suspense>
-      <pointLight ref={lightRef} position={[0, 3.2, 0]} color="#cbe7ff" intensity={2.6} distance={14} />
 
-      <LandmarkBeacon landmark={landmark} height={7.2} />
+        {/* Two Wooden Poles + Overhead String & 4 Festive Nordic Paper Lanterns */}
+        {[
+          [-6.3, 1.05, 2.2],
+          [6.1, 1.05, 1.75],
+        ].map(([px, py, pz], idx) => (
+          <group key={idx} position={[px, py, pz]}>
+            <mesh position={[0, 2.15, 0]} castShadow>
+              <cylinderGeometry args={[0.09, 0.13, 4.3, 8]} />
+              <meshToonMaterial color="#6e5a4b" gradientMap={toonGrad} />
+            </mesh>
+            {/* Decorative Lavender Berry Clusters & Mint Leaves (matching Image 1 sides) */}
+            {[
+              [0.22, 2.9, 0.15],
+              [-0.18, 2.1, 0.22],
+              [0.16, 1.35, 0.18],
+            ].map(([bx, by, bz], bIdx) => (
+              <group key={bIdx} position={[bx, by, bz]}>
+                <mesh>
+                  <sphereGeometry args={[0.24, 8, 8]} />
+                  <meshToonMaterial color="#b7b0e0" gradientMap={toonGrad} />
+                </mesh>
+                <mesh position={[0.16, 0.18, 0.05]}>
+                  <sphereGeometry args={[0.15, 7, 7]} />
+                  <meshToonMaterial color="#9ed9b6" gradientMap={toonGrad} />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        ))}
+
+        <mesh geometry={lanternStringGeo}>
+          <meshBasicMaterial color="#4a4642" />
+        </mesh>
+
+        {paperLanterns.map((lantern, idx) => (
+          <group key={idx} position={lantern.pos}>
+            {/* Hanging cord */}
+            <mesh position={[0, 0.36, 0]}>
+              <cylinderGeometry args={[0.015, 0.015, 0.35, 5]} />
+              <meshBasicMaterial color="#4a4642" />
+            </mesh>
+            {/* Paper lantern body */}
+            <mesh>
+              {lantern.shape === 'round' ? (
+                <sphereGeometry args={[lantern.rx, 14, 12]} />
+              ) : (
+                <cylinderGeometry args={[lantern.rx, lantern.rx, lantern.ry, 14]} />
+              )}
+              <meshStandardMaterial
+                color={lantern.color}
+                emissive={lantern.color}
+                emissiveIntensity={0.62}
+                roughness={0.5}
+              />
+            </mesh>
+            {/* Lantern tassel */}
+            <mesh position={[0, -lantern.ry * 0.65, 0]}>
+              <coneGeometry args={[0.07, 0.24, 6]} />
+              <meshBasicMaterial color={lantern.color} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Brass Barometer Column tucked neatly beside the procession */}
+        <group position={[-3.3, 1.05, 1.2]}>
+          <mesh position={[0, 1.0, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.13, 2.0, 8]} />
+            <meshToonMaterial color="#6b4e38" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 2.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.14, 14]} />
+            <meshStandardMaterial color="#d9b25f" metalness={0.65} roughness={0.3} />
+          </mesh>
+        </group>
+
+        {/* Double-Row Curving Procession of 2D Illustrated Hattifatteners Trios */}
+        <Suspense fallback={null}>
+          {hattifattenerClusters.map((c, idx) => (
+            <Hattifatteners2DBillboard
+              key={idx}
+              position={c.pos}
+              height={c.height}
+              phase={c.phase}
+              flipX={c.flipX}
+            />
+          ))}
+        </Suspense>
+      </group>
+
+      <pointLight ref={lightRef} position={[0, 4.2, 0]} color="#cbe7ff" intensity={2.6} distance={18} />
+
+      <LandmarkBeacon landmark={landmark} height={7.6} />
     </group>
   );
 }
