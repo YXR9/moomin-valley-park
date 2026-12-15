@@ -2692,45 +2692,79 @@ function MetsaVillage({ landmark }: { landmark: Landmark }) {
   );
 }
 
+/** Always-front-facing 2D illustrated Hattifatteners cluster (preserves 293:266 aspect ratio) */
+function Hattifatteners2DBillboard({
+  position,
+  height = 2.3,
+  phase = 0,
+}: {
+  position: [number, number, number];
+  height?: number;
+  phase?: number;
+}) {
+  const texture = useTexture('/images/characters/hattifatteners.png');
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const groupRef = useRef<THREE.Group>(null);
+  const spriteRef = useRef<THREE.Mesh>(null);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+
+  const width = height * (293 / 266);
+
+  useFrame(({ camera, clock }) => {
+    if (!groupRef.current) return;
+    groupRef.current.getWorldPosition(worldPos);
+    groupRef.current.rotation.y = Math.atan2(
+      camera.position.x - worldPos.x,
+      camera.position.z - worldPos.z
+    );
+    if (spriteRef.current) {
+      spriteRef.current.rotation.z = Math.sin(clock.getElapsedTime() * 2.1 + phase) * 0.035;
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={position}>
+      {/* Soft ground shadow underneath the Hattifatteners cluster */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <circleGeometry args={[width * 0.46, 20]} />
+        <meshBasicMaterial color="#1f362c" transparent opacity={0.2} />
+      </mesh>
+      {/* Front-facing 2D illustrated Hattifatteners cutout */}
+      <mesh ref={spriteRef} position={[0, height / 2, 0]}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial
+          map={texture}
+          alphaTest={0.25}
+          transparent
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 /**
  * 13. Hattifatteners' Island (溜溜們的島 — Issue #14)
  *     - Sandy-rocky uninhabited island out in the Western Sea
  *     - Brass barometer post + lightning-scarred gnarled tree
- *     - 14 swaying glowing white Hattifatteners (intensifying at night & during rainstorms)
+ *     - 2D illustrated Hattifatteners clusters (always facing camera, with atmospheric night/storm glow)
  */
 function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
-  const groupRef = useRef<THREE.Group>(null);
-  const hattiMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const lightRef = useRef<THREE.PointLight>(null);
 
-  const hattifatteners = useMemo(
+  const hattifattenerClusters = useMemo(
     () => [
-      { x: -3.2, z: -2.6, h: 1.45, phase: 0.1 },
-      { x: -2.4, z: -3.1, h: 1.2, phase: 0.8 },
-      { x: -1.6, z: -2.4, h: 1.55, phase: 1.5 },
-      { x: -4.8, z: 1.2, h: 1.35, phase: 2.1 },
-      { x: -4.0, z: 1.9, h: 1.15, phase: 2.8 },
-      { x: -3.3, z: 1.1, h: 1.48, phase: 3.5 },
-      { x: 1.8, z: -3.8, h: 1.52, phase: 0.5 },
-      { x: 2.6, z: -3.2, h: 1.25, phase: 1.3 },
-      { x: 3.3, z: -4.0, h: 1.4, phase: 2.4 },
-      { x: 2.2, z: 3.4, h: 1.3, phase: 3.1 },
-      { x: 3.0, z: 3.9, h: 1.55, phase: 3.9 },
-      { x: 1.4, z: 4.1, h: 1.18, phase: 4.6 },
-      { x: -0.4, z: 0.6, h: 1.58, phase: 1.9 },
-      { x: 0.5, z: -0.4, h: 1.32, phase: 2.7 },
+      { pos: [0.4, 1.07, 2.5] as [number, number, number], height: 2.6, phase: 0.4 },
+      { pos: [-3.8, 1.07, -2.6] as [number, number, number], height: 2.15, phase: 1.7 },
+      { pos: [3.4, 1.07, -3.1] as [number, number, number], height: 2.05, phase: 2.9 },
+      { pos: [-4.5, 1.07, 2.4] as [number, number, number], height: 1.95, phase: 4.1 },
     ],
     []
   );
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    if (groupRef.current) {
-      groupRef.current.children.forEach((child, idx) => {
-        const p = hattifatteners[idx]?.phase ?? 0;
-        child.rotation.z = Math.sin(t * 2.4 + p) * 0.09;
-      });
-    }
     const state = usePlayerStore.getState();
     const hour = state.timeMode === 'manual' ? state.manualHour : getBrowserHour();
     const tod = evaluateTimeOfDay(hour);
@@ -2738,10 +2772,10 @@ function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
       state.weatherMode === 'manual'
         ? state.manualWeather
         : state.autoWeather.condition;
-    const stormGlow = activeWeather === 'rainy' ? 0.55 : 0;
-    if (hattiMatRef.current) {
-      hattiMatRef.current.emissiveIntensity =
-        0.22 + tod.nightFactor * 0.75 + stormGlow + Math.sin(t * 3.5) * 0.08;
+    const stormGlow = activeWeather === 'rainy' ? 1.8 : 0;
+    if (lightRef.current) {
+      lightRef.current.intensity =
+        2.2 + tod.nightFactor * 3.2 + stormGlow + Math.sin(t * 3.5) * 0.3;
     }
   });
 
@@ -2795,33 +2829,18 @@ function HattifattenersIsland({ landmark }: { landmark: Landmark }) {
         </mesh>
       </group>
 
-      {/* Group of 14 Glowing White Hattifatteners */}
-      <group ref={groupRef} position={[0, 1.05, 0]}>
-        {hattifatteners.map((hf, idx) => (
-          <group key={idx} position={[hf.x, 0, hf.z]}>
-            <mesh position={[0, hf.h * 0.5, 0]} castShadow>
-              <capsuleGeometry args={[0.21, hf.h * 0.65, 6, 12]} />
-              <meshStandardMaterial
-                ref={idx === 0 ? hattiMatRef : undefined}
-                color="#f7fbff"
-                emissive="#cce8ff"
-                emissiveIntensity={0.35}
-                roughness={0.35}
-              />
-            </mesh>
-            {/* Tiny dark eyes */}
-            <mesh position={[-0.07, hf.h * 0.78, 0.18]}>
-              <sphereGeometry args={[0.025, 5, 5]} />
-              <meshBasicMaterial color="#1f2a36" />
-            </mesh>
-            <mesh position={[0.07, hf.h * 0.78, 0.18]}>
-              <sphereGeometry args={[0.025, 5, 5]} />
-              <meshBasicMaterial color="#1f2a36" />
-            </mesh>
-          </group>
+      {/* 2D Illustrated Hattifatteners Clusters */}
+      <Suspense fallback={null}>
+        {hattifattenerClusters.map((c, idx) => (
+          <Hattifatteners2DBillboard
+            key={idx}
+            position={c.pos}
+            height={c.height}
+            phase={c.phase}
+          />
         ))}
-      </group>
-      <pointLight position={[0, 3.2, 0]} color="#cbe7ff" intensity={2.6} distance={14} />
+      </Suspense>
+      <pointLight ref={lightRef} position={[0, 3.2, 0]} color="#cbe7ff" intensity={2.6} distance={14} />
 
       <LandmarkBeacon landmark={landmark} height={7.2} />
     </group>
