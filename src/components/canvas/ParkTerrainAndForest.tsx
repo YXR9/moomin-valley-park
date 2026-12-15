@@ -493,14 +493,13 @@ export function ParkTerrainAndForest() {
     const weather = getWeatherAtmosphere(activeWeather);
     const gust = evaluateWindGust(t);
 
-    // 1. Lake Miyazawa water surface wave motion & scrolling ripples (水面波動)
+    // 1. Lake Miyazawa scrolling water ripples & wind-driven wave crests (fixed steady water level at y=0.05)
     const wavePower = weather.waveStrength * (0.45 + gust * 0.85);
     lakeWaveTex.offset.x += delta * (0.04 + wavePower * 0.42);
     lakeWaveTex.offset.y += delta * (0.02 + wavePower * 0.18);
 
     if (lakeRef.current) {
-      lakeRef.current.position.y =
-        0.05 + Math.sin(t * (1.1 + wavePower * 2.4)) * (0.02 + wavePower * 0.08);
+      lakeRef.current.position.y = 0.05;
     }
 
     tmpWaterCol.copy(tod.waterColor);
