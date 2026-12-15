@@ -761,7 +761,13 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       new THREE.Vector3(70, 0, -20.6), // Merges seamlessly into Lake Miyazawa!
     ]);
 
-    const buildRibbon = (baseHalfW: number, y: number, deltaFlare: number) => {
+    const buildRibbon = (
+      baseHalfW: number,
+      landY: number,
+      lakeY: number,
+      deltaFlare: number,
+      taperAtMouth = false
+    ) => {
       const segs = 84;
       const positions: number[] = [];
       const uvs: number[] = [];
@@ -775,7 +781,13 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         const nx = -tan.z;
         const nz = tan.x;
         // Gently widen into a natural delta as it enters Lake Miyazawa
-        const halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
+        let halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
+        // Smoothly slope down into/under Lake Miyazawa (y≈0.05) starting at t=0.78 so stream never floats above the lake
+        const mouthBlend = Math.max(0, Math.min(1, (t - 0.78) / 0.16));
+        const y = landY + (lakeY - landY) * mouthBlend;
+        if (taperAtMouth) {
+          halfW *= 1 - mouthBlend * 0.6;
+        }
 
         positions.push(pt.x + nx * halfW, y, pt.z + nz * halfW);
         positions.push(pt.x - nx * halfW, y, pt.z - nz * halfW);
@@ -801,8 +813,8 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       return geo;
     };
 
-    const waterG = buildRibbon(1.68, 0.068, 1.85);
-    const bankG = buildRibbon(2.35, 0.032, 2.2);
+    const waterG = buildRibbon(1.68, 0.052, 0.026, 1.85, false);
+    const bankG = buildRibbon(2.35, 0.024, 0.008, 1.6, true);
 
     // Riverbank stones dotted naturally along both sides of the winding stream (skipping the bridge deck)
     const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
@@ -1995,7 +2007,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       );
     };
 
-    const footPt = onMountainSlope(0.09, 10.5, 0.75);
+    const footPt = onMountainSlope(0.052, 10.5, 0.75);
 
     // Natural winding mountain ravine -> valley creek -> Snufkin's footbridge -> Lake Miyazawa
     const mountainCurve = new THREE.CatmullRomCurve3([
@@ -2006,19 +2018,20 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       onMountainSlope(8.5, 9.6, 0.44), // Lower cliff chute
       onMountainSlope(2.4, 10.2, 0.6), // Gentle transition into foot basin
       footPt, // Mountain foot splash pool
-      new THREE.Vector3(footPt.x + 1.5, 0.09, -11.5), // Northern meadow bend
-      new THREE.Vector3(5.8, 0.09, 1.4), // Straight under Snufkin's wooden footbridge
-      new THREE.Vector3(11.5, 0.09, 7.2), // Curving southeast toward Lake Miyazawa
-      new THREE.Vector3(21.5, 0.09, 11.2), // Lake Miyazawa northwest shoreline
-      new THREE.Vector3(34.0, 0.09, 13.5), // Blending seamlessly into Lake Miyazawa
+      new THREE.Vector3(footPt.x + 1.5, 0.052, -11.5), // Northern meadow bend
+      new THREE.Vector3(5.8, 0.052, 1.4), // Straight under Snufkin's wooden footbridge
+      new THREE.Vector3(11.5, 0.052, 7.2), // Curving southeast toward Lake Miyazawa
+      new THREE.Vector3(21.5, 0.052, 11.2), // Lake Miyazawa northwest shoreline
+      new THREE.Vector3(34.0, 0.052, 13.5), // Blending seamlessly into Lake Miyazawa
     ]);
 
     const buildRibbon = (
       curve: THREE.CatmullRomCurve3,
       steps: number,
       widthFn: (t: number, y: number) => number,
-      yOffset: number,
-      minY: number,
+      minYFn: (t: number) => number,
+      mouthDropStart: number,
+      mouthDropAmount: number,
       useAtmosphericColor = false
     ) => {
       const positions: number[] = [];
@@ -2034,7 +2047,12 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const pt = curve.getPointAt(t);
-        const clampedY = Math.max(minY, pt.y);
+        const mouthBlend = Math.max(
+          0,
+          Math.min(1, (t - mouthDropStart) / (1 - mouthDropStart))
+        );
+        const floorY = minYFn(t);
+        const clampedY = Math.max(floorY, pt.y) - mouthBlend * mouthDropAmount;
         const tan = curve.getTangentAt(t).normalize();
         const rx = -tan.z;
         const rz = tan.x;
@@ -2044,10 +2062,10 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         const hw = widthFn(t, clampedY);
         positions.push(
           pt.x - nx * hw,
-          clampedY + yOffset,
+          clampedY,
           pt.z - nz * hw,
           pt.x + nx * hw,
-          clampedY + yOffset,
+          clampedY,
           pt.z + nz * hw
         );
         uvs.push(t, 0, t, 1);
@@ -2095,30 +2113,33 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
         if (t < 0.82) return 1.25 + ((t - 0.5) / 0.32) * 0.3; // Valley stream under bridge
         return 1.55 + ((t - 0.82) / 0.18) * 0.85; // Widens into Lake Miyazawa delta
       },
-      0.01,
-      0.085,
+      () => 0.052,
+      0.78, // Slope smoothly from 0.052 -> 0.026 as it enters Lake Miyazawa (y≈0.05)
+      0.026,
       true
     );
 
     const flatCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(footPt.x + 0.5, 0.03, footPt.z + 1.8),
-      new THREE.Vector3(footPt.x + 1.5, 0.03, -11.5),
-      new THREE.Vector3(5.8, 0.03, 1.4),
-      new THREE.Vector3(11.5, 0.03, 7.2),
-      new THREE.Vector3(21.5, 0.03, 11.2),
-      new THREE.Vector3(28.0, 0.03, 12.6),
+      new THREE.Vector3(footPt.x + 0.5, 0.024, footPt.z + 1.8),
+      new THREE.Vector3(footPt.x + 1.5, 0.024, -11.5),
+      new THREE.Vector3(5.8, 0.024, 1.4),
+      new THREE.Vector3(11.5, 0.024, 7.2),
+      new THREE.Vector3(21.5, 0.024, 11.2),
+      new THREE.Vector3(26.0, 0.024, 12.2),
     ]);
 
     const bankG = buildRibbon(
       flatCurve,
       54,
       (t) => {
-        // Taper smoothly from 0 at the mountain foot so no blocky tan patch appears
+        // Taper smoothly from 0 at the mountain foot and fade out at the lake shoreline
         const fadeIn = Math.min(1, t / 0.14);
-        return (1.75 + t * 0.55) * fadeIn;
+        const fadeOut = 1 - Math.max(0, Math.min(1, (t - 0.72) / 0.28)) * 0.65;
+        return (1.75 + t * 0.45) * fadeIn * fadeOut;
       },
-      0,
-      0.03,
+      () => 0.024,
+      0.72,
+      0.016,
       false
     );
 
@@ -2129,7 +2150,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       const t = i / rockCount;
       const pt = flatCurve.getPointAt(t);
       if (Math.hypot(pt.x - 5.8, pt.z - 1.4) < 3.2) continue;
-      if (t > 0.82) continue;
+      if (t > 0.76) continue;
       const tan = flatCurve.getTangentAt(t).normalize();
       const nx = -tan.z;
       const nz = tan.x;
@@ -2156,7 +2177,7 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
       bankGeo: bankG,
       streamRocks: rocks,
       mistPuffs: puffs,
-      footPos: [footPt.x, 0.11, footPt.z] as [number, number, number],
+      footPos: [footPt.x, 0.06, footPt.z] as [number, number, number],
     };
   }, []);
 
