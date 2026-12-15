@@ -41,8 +41,9 @@ function computeLakeWaterColor(target: THREE.Color): THREE.Color {
 }
 
 /**
- * Returns 1.0 (100% solid opaque) everywhere on land and across Lake Miyazawa's shoreline border,
- * and smoothly feathers 1.0 -> 0.0 ONLY once cleanly inside Lake Miyazawa's open water!
+ * Returns 1.0 (100% solid opaque) everywhere on land and across Lake Miyazawa's shoreline border (minR >= 0.99),
+ * and dissolves smoothly 1.0 -> 0.0 immediately inside Lake Miyazawa's open water (0.99 -> 0.93)
+ * so no river strip extends visibly across the lake!
  */
 function getLakeInsideAlpha(worldX: number, worldZ: number): number {
   let minR = Infinity;
@@ -50,9 +51,9 @@ function getLakeInsideAlpha(worldX: number, worldZ: number): number {
     const r = Math.hypot((worldX - e.x) / e.rx, (worldZ - e.z) / e.rz);
     if (r < minR) minR = r;
   }
-  if (minR >= 0.92) return 1;
-  if (minR <= 0.72) return 0;
-  return (minR - 0.72) / (0.92 - 0.72);
+  if (minR >= 0.99) return 1;
+  if (minR <= 0.93) return 0;
+  return (minR - 0.93) / (0.99 - 0.93);
 }
 
 function LandmarkBeacon({

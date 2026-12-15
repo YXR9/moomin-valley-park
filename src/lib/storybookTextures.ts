@@ -858,27 +858,27 @@ export function getMoominhousePlankTexture(): THREE.CanvasTexture {
 /** Flowing Stream Water Texture for Moominhouse Front Bridge (Ref 9) */
 export function getFlowingStreamTexture(): THREE.CanvasTexture {
   return getOrCreateTexture(
-    'moomin-stream-water-v2',
+    'moomin-stream-water-v3',
     256,
     256,
     (ctx, w, h) => {
-      // Neutral luminance base so material.color tints identically to Lake Miyazawa's dynamic waterColor
+      // Near-pure white base so material.color matches Lake Miyazawa's untextured surface 1:1
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#dfe8ec');
-      grad.addColorStop(0.5, '#f6fafc');
-      grad.addColorStop(1, '#dfe8ec');
+      grad.addColorStop(0, '#f4f7f8');
+      grad.addColorStop(0.5, '#ffffff');
+      grad.addColorStop(1, '#f4f7f8');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Gentle flowing white ripple streaks
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
-      ctx.lineWidth = 2.4;
-      for (let i = 0; i < 24; i++) {
+      // Subtle flowing white ripple highlights
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 20; i++) {
         const x = (i * 37) % w;
         const y = (i * 23) % h;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + 22, y - 5, x + 46, y + 2);
+        ctx.quadraticCurveTo(x + 22, y - 4, x + 44, y + 2);
         ctx.stroke();
       }
     },
