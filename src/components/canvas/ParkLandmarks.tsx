@@ -2715,10 +2715,7 @@ function Hattifatteners2DBillboard({
   useFrame(({ camera, clock }) => {
     if (!groupRef.current) return;
     groupRef.current.getWorldPosition(worldPos);
-    groupRef.current.rotation.y = Math.atan2(
-      camera.position.x - worldPos.x,
-      camera.position.z - worldPos.z
-    );
+    groupRef.current.lookAt(camera.position.x, worldPos.y, camera.position.z);
     if (spriteRef.current) {
       spriteRef.current.rotation.z = Math.sin(clock.getElapsedTime() * 2.1 + phase) * 0.035;
     }
