@@ -2387,19 +2387,20 @@ function SnufkinsTent({ landmark }: { landmark: Landmark }) {
             </mesh>
           );
         })}
-        {/* Stacked pyramid twigs */}
+        {/* Stacked upward-pointing teepee/pyramid campfire twigs */}
         {[0, 1, 2, 3, 4, 5].map((i) => {
           const a = (i / 6) * Math.PI * 2;
           return (
-            <mesh
-              key={i}
-              position={[Math.cos(a) * 0.22, 0.42, Math.sin(a) * 0.22]}
-              rotation={[Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45]}
-              castShadow
-            >
-              <cylinderGeometry args={[0.035, 0.05, 1.05, 5]} />
-              <meshToonMaterial color="#735b44" gradientMap={toonGrad} />
-            </mesh>
+            <group key={i} rotation={[0, a, 0]}>
+              <mesh
+                position={[0.23, 0.44, 0]}
+                rotation={[0, 0, 0.46]}
+                castShadow
+              >
+                <cylinderGeometry args={[0.035, 0.055, 1.05, 5]} />
+                <meshToonMaterial color="#735b44" gradientMap={toonGrad} />
+              </mesh>
+            </group>
           );
         })}
         {/* Warm flickering campfire flame */}
