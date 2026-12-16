@@ -433,6 +433,7 @@ export function ExplorationJournalModal() {
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -442,6 +443,20 @@ export function ExplorationJournalModal() {
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
+
+  // Auto-scroll active chapter tab into view when flipping across chapters
+  const activeTabKey = spread >= 4 ? 4 : spread;
+  useEffect(() => {
+    if (!isCollectionOpen || !tabsRef.current) return;
+    const activeEl = tabsRef.current.querySelector<HTMLElement>('.journal-tab.is-active');
+    if (activeEl) {
+      activeEl.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [activeTabKey, isCollectionOpen]);
 
   // Clamp spread if photos were deleted
   useEffect(() => {
@@ -581,7 +596,7 @@ export function ExplorationJournalModal() {
       >
         {/* Top Bookmark Ribbon Tabs & Close Button */}
         <div className="journal-top-bar">
-          <div className="journal-tabs">
+          <div ref={tabsRef} className="journal-tabs">
             <button
               id="journal-tab-landmarks"
               type="button"
