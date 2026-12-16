@@ -59,6 +59,10 @@ export interface UiStrings {
   minimapAria: string;
   nearLandmark: (name: string) => string;
   expandMapTitle: string;
+  collapseMapTitle: string;
+  showMapTitle: string;
+  mobileMenuAria: string;
+  mobileMenuTitle: string;
   clickExpandMap: string;
   exploredCount: (visited: number, total: number) => string;
   fullMapAria: string;

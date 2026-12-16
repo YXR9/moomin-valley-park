@@ -1,6 +1,15 @@
 'use client';
 
-import { Maximize2, Minimize2, Compass, Navigation } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Compass,
+  Map as MapIcon,
+  Maximize2,
+  Minimize2,
+  Navigation,
+} from 'lucide-react';
 import {
   EYE_HEIGHT,
   LANDMARKS,
@@ -60,6 +69,15 @@ function MoominMarker({
 }
 
 export function MiniMap() {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  useEffect(() => {
+    // On mobile phones, start with the minimap collapsed so the 3D scene stays unobstructed
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      setIsCollapsed(true);
+    }
+  }, []);
+
   const locale = usePlayerStore((s) => s.locale);
   const x = usePlayerStore((s) => s.x);
   const z = usePlayerStore((s) => s.z);
@@ -87,66 +105,99 @@ export function MiniMap() {
 
   return (
     <>
-      {/* Compact Bottom-Right MiniMap HUD */}
-      <aside
-        id="minimap-hud"
-        className="minimap-card"
-        aria-label={ui.minimapAria}
-      >
-        <div className="minimap-header">
-          <div className="minimap-location-label">
-            <Compass size={14} className="minimap-compass-icon" />
-            <span>{ui.nearLandmark(nearestName)}</span>
-          </div>
-          <button
-            id="expand-map-btn"
-            type="button"
-            className="minimap-icon-btn"
-            onClick={() => setMapExpanded(true)}
-            title={ui.expandMapTitle}
-          >
-            <Maximize2 size={14} />
-          </button>
-        </div>
-
-        <div
-          className="minimap-viewport"
-          onClick={() => setMapExpanded(true)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') setMapExpanded(true);
-          }}
+      {/* Bottom-Right MiniMap HUD (Collapsible) */}
+      {isCollapsed ? (
+        <button
+          id="show-minimap-btn"
+          type="button"
+          className="minimap-collapsed-pill"
+          onClick={() => setIsCollapsed(false)}
+          title={ui.showMapTitle}
+          aria-label={ui.showMapTitle}
         >
-          <img
-            src="/images/park-map.png"
-            alt={ui.fullMapTitle}
-            className="minimap-image"
-            draggable={false}
-          />
-          {LANDMARKS.map((lm) => {
-            const visited = visitedLandmarks.includes(lm.id);
-            const loc = getLocalizedLandmark(locale, lm);
-            return (
-              <span
-                key={lm.id}
-                className={`minimap-pin ${visited ? 'is-visited' : ''}`}
-                style={{
-                  left: `${lm.mapU * 100}%`,
-                  top: `${lm.mapV * 100}%`,
-                }}
-                title={loc.name}
-              />
-            );
-          })}
-          <MoominMarker u={u} v={v} yaw={yaw} isMoving={isMoving} />
-        </div>
+          <MapIcon size={16} className="minimap-compass-icon" />
+          <span className="minimap-collapsed-text">{nearestName}</span>
+          <span className="minimap-collapsed-count">
+            {visitedLandmarks.length}/{LANDMARKS.length}
+          </span>
+          <ChevronUp size={15} />
+        </button>
+      ) : (
+        <aside
+          id="minimap-hud"
+          className="minimap-card"
+          aria-label={ui.minimapAria}
+        >
+          <div className="minimap-header">
+            <div className="minimap-location-label">
+              <Compass size={14} className="minimap-compass-icon" />
+              <span className="minimap-location-text">
+                {ui.nearLandmark(nearestName)}
+              </span>
+            </div>
+            <div className="minimap-header-actions">
+              <button
+                id="expand-map-btn"
+                type="button"
+                className="minimap-icon-btn"
+                onClick={() => setMapExpanded(true)}
+                title={ui.expandMapTitle}
+                aria-label={ui.expandMapTitle}
+              >
+                <Maximize2 size={14} />
+              </button>
+              <button
+                id="collapse-minimap-btn"
+                type="button"
+                className="minimap-icon-btn"
+                onClick={() => setIsCollapsed(true)}
+                title={ui.collapseMapTitle}
+                aria-label={ui.collapseMapTitle}
+              >
+                <ChevronDown size={15} />
+              </button>
+            </div>
+          </div>
 
-        <div className="minimap-footer">
-          <span>{ui.clickExpandMap}</span>
-          <span>{ui.exploredCount(visitedLandmarks.length, LANDMARKS.length)}</span>
-        </div>
-      </aside>
+          <div
+            className="minimap-viewport"
+            onClick={() => setMapExpanded(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') setMapExpanded(true);
+            }}
+          >
+            <img
+              src="/images/park-map.png"
+              alt={ui.fullMapTitle}
+              className="minimap-image"
+              draggable={false}
+            />
+            {LANDMARKS.map((lm) => {
+              const visited = visitedLandmarks.includes(lm.id);
+              const loc = getLocalizedLandmark(locale, lm);
+              return (
+                <span
+                  key={lm.id}
+                  className={`minimap-pin ${visited ? 'is-visited' : ''}`}
+                  style={{
+                    left: `${lm.mapU * 100}%`,
+                    top: `${lm.mapV * 100}%`,
+                  }}
+                  title={loc.name}
+                />
+              );
+            })}
+            <MoominMarker u={u} v={v} yaw={yaw} isMoving={isMoving} />
+          </div>
+
+          <div className="minimap-footer">
+            <span>{ui.clickExpandMap}</span>
+            <span>{ui.exploredCount(visitedLandmarks.length, LANDMARKS.length)}</span>
+          </div>
+        </aside>
+      )}
 
       {/* Expanded Full-Screen Parchment Map Modal */}
       {isMapExpanded && (

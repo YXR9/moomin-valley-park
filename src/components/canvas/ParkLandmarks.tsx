@@ -67,8 +67,16 @@ function LandmarkBeacon({
   const playerX = usePlayerStore((s) => s.x);
   const playerZ = usePlayerStore((s) => s.z);
   const visited = usePlayerStore((s) => s.visitedLandmarks.includes(landmark.id));
+  const anyModalOpen = usePlayerStore(
+    (s) =>
+      s.isCollectionOpen ||
+      s.isMapExpanded ||
+      s.isNoticeBoardOpen ||
+      Boolean(s.activeLandmark) ||
+      Boolean(s.cloudConflict)
+  );
   const dist = Math.hypot(playerX - landmark.x, playerZ - landmark.z);
-  const showLabel = dist < 38;
+  const showLabel = dist < 38 && !anyModalOpen;
   const localizedName = getLocalizedLandmark(locale, landmark).name;
 
   return (
@@ -77,14 +85,20 @@ function LandmarkBeacon({
         <mesh>
           <octahedronGeometry args={[0.42, 0]} />
           <meshStandardMaterial
-            color={visited ? '#7db882' : '#f7d872'}
-            emissive={visited ? '#4c8c58' : '#e0a938'}
+            color={visited ? '#628352' : '#e6b245'}
+            emissive={visited ? '#47663a' : '#d6992e'}
             emissiveIntensity={0.5}
             roughness={0.35}
           />
         </mesh>
         {showLabel && (
-          <Html center distanceFactor={24} position={[0, 1.3, 0]}>
+          <Html
+            center
+            distanceFactor={24}
+            position={[0, 1.3, 0]}
+            occlude
+            zIndexRange={[8, 0]}
+          >
             <div className="world-label-pill">
               <span
                 className="world-label-dot"

@@ -1,17 +1,25 @@
 :root {
-  --bg-parchment: #fbf8f0;
-  --bg-parchment-glass: rgba(251, 248, 240, 0.88);
-  --bg-parchment-deep: #f2ead8;
-  --ink-forest: #1f362c;
-  --ink-muted: #54695f;
-  --accent-pine: #2d5a47;
-  --accent-pine-hover: #224637;
-  --accent-lake: #3f7699;
-  --accent-berry: #c25445;
-  --accent-gold: #d9a84e;
-  --border-soft: rgba(45, 90, 71, 0.18);
-  --shadow-soft: 0 12px 32px rgba(24, 44, 36, 0.16);
-  --shadow-card: 0 18px 48px rgba(20, 38, 30, 0.24);
+  /* A Year in the Moominhouse — Storybook Palette & Proportions
+     ~60% Warm Cream Parchment & Soft Winter-Spring Mist
+     ~25% Moominhouse Nordic Slate-Blue & Botanical Olive
+     ~10% Moominhouse Terracotta Roof Red (signature accent)
+     ~5%  Buttercup Window Gold */
+  --bg-parchment: #faf5e8;
+  --bg-parchment-glass: rgba(250, 245, 232, 0.9);
+  --bg-parchment-deep: #efe5cf;
+  --bg-mist-sky: #d5e6e4;
+  --ink-forest: #243b4a;
+  --ink-muted: #586f7c;
+  --accent-pine: #3e6b89;
+  --accent-pine-hover: #2e536e;
+  --accent-lake: #5889aa;
+  --accent-meadow: #628352;
+  --accent-berry: #d65233;
+  --accent-berry-hover: #bc4124;
+  --accent-gold: #e6b245;
+  --border-soft: rgba(62, 107, 137, 0.22);
+  --shadow-soft: 0 12px 30px rgba(32, 54, 68, 0.16);
+  --shadow-card: 0 18px 46px rgba(26, 46, 60, 0.24);
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
@@ -30,7 +38,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #cfe6f0;
+  background: #cfe3e3;
   color: var(--ink-forest);
   font-family: var(--font-sans-tc), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -979,7 +987,7 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #e7f2ec 0%, #f7f2e6 100%);
+  background: linear-gradient(155deg, #d5e6e4 0%, #f8f1df 58%, #f4e4cf 100%);
 }
 
 .loading-card {
@@ -1505,11 +1513,11 @@ kbd {
   position: relative;
   padding: 16px 18px 14px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #2d5141 0%, #1f3b2f 100%);
-  border: 2px solid #9c7e49;
+  background: linear-gradient(145deg, #437091 0%, #2b4c67 100%);
+  border: 2px solid #d9a74a;
   box-shadow:
-    0 24px 60px rgba(10, 22, 16, 0.45),
-    inset 0 0 0 3px rgba(232, 198, 128, 0.2);
+    0 24px 60px rgba(22, 42, 56, 0.45),
+    inset 0 0 0 3px rgba(242, 205, 107, 0.26);
 }
 
 .journal-ribbon-bookmark {
@@ -1518,7 +1526,7 @@ kbd {
   right: 44px;
   width: 22px;
   height: 44px;
-  background: #c24b3d;
+  background: var(--accent-berry);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
   z-index: 12;
@@ -2120,11 +2128,11 @@ kbd {
   width: max-content;
   max-width: 235px;
   padding: 12px 18px 13px;
-  background: #ffffff;
-  border: 2.6px solid #135b5b;
+  background: #faf5e8;
+  border: 2.6px solid #2f546e;
   border-radius: 50% 48% 52% 46% / 44% 48% 46% 50%;
-  box-shadow: 0 6px 18px rgba(19, 91, 91, 0.16);
-  color: #135b5b;
+  box-shadow: 0 6px 18px rgba(36, 59, 74, 0.18);
+  color: #243b4a;
   text-align: center;
   pointer-events: none;
   user-select: none;
@@ -2137,7 +2145,7 @@ kbd {
   font-weight: 700;
   line-height: 1.45;
   letter-spacing: 0.02em;
-  color: #135b5b;
+  color: #243b4a;
   line-break: strict;
   word-break: normal;
   overflow-wrap: break-word;
@@ -2165,8 +2173,8 @@ kbd {
 }
 
 .nearby-prompt-btn.is-photo {
-  background: linear-gradient(135deg, #2d5a47 0%, #3b725a 100%);
-  border-color: rgba(250, 224, 98, 0.55);
+  background: linear-gradient(135deg, var(--accent-berry) 0%, #c14426 100%);
+  border-color: rgba(242, 205, 107, 0.65);
   color: #ffffff;
 }
 
@@ -2863,4 +2871,342 @@ kbd {
 .lang-option-check {
   flex-shrink: 0;
 }
+
+/* ============================================================================
+   Issue #12: A Year in the Moominhouse Palette Accents, Collapsible MiniMap & RWD
+   ============================================================================ */
+
+/* Terracotta Roof Red (~10% accent proportion) & Nordic Blue polish */
+.park-brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-berry);
+  box-shadow: 0 0 0 3px rgba(214, 82, 51, 0.18);
+  flex-shrink: 0;
+}
+
+.park-brand-card {
+  border-color: rgba(62, 107, 137, 0.24);
+}
+
+.park-area-tag {
+  background: rgba(62, 107, 137, 0.13);
+  color: var(--accent-pine);
+}
+
+.hud-pill-btn:hover,
+.hud-icon-pill:hover {
+  border-color: rgba(214, 82, 51, 0.36);
+}
+
+.google-login-btn {
+  background: var(--accent-berry);
+}
+
+.google-login-btn:hover {
+  background: var(--accent-berry-hover);
+}
+
+.minimap-pin {
+  border-color: var(--accent-berry);
+}
+
+.minimap-pin.is-visited {
+  background: var(--accent-meadow);
+}
+
+.moomin-fov-cone {
+  background: conic-gradient(
+    from -32deg,
+    rgba(62, 107, 137, 0.36) 0deg,
+    rgba(62, 107, 137, 0.12) 64deg,
+    transparent 64deg
+  );
+}
+
+.world-label-pill {
+  background: rgba(250, 245, 232, 0.94);
+  border: 1.5px solid rgba(62, 107, 137, 0.28);
+  box-shadow: 0 6px 18px rgba(32, 54, 68, 0.2);
+}
+
+.journal-tab.is-active {
+  background: #faf5e8;
+  color: var(--accent-berry);
+  border-top: 2px solid var(--accent-berry);
+}
+
+/* Collapsible MiniMap Controls & Collapsed Floating Pill */
+.minimap-location-label {
+  min-width: 0;
+  flex: 1;
+}
+
+.minimap-location-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minimap-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.minimap-icon-btn {
+  background: rgba(62, 107, 137, 0.12);
+}
+
+.minimap-icon-btn:hover {
+  background: rgba(62, 107, 137, 0.22);
+}
+
+.minimap-collapsed-pill {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-parchment-glass);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(62, 107, 137, 0.28);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink-forest);
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.minimap-collapsed-pill:hover {
+  transform: translateY(-2px);
+  background: var(--bg-parchment);
+  border-color: var(--accent-berry);
+}
+
+.minimap-collapsed-text {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minimap-collapsed-count {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(214, 82, 51, 0.14);
+  color: var(--accent-berry);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Desktop vs Mobile TopBar Visibility */
+.desktop-hud-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobile-hud-only {
+  display: none;
+}
+
+/* Scene-First Mobile RWD (<= 768px) */
+@media (max-width: 768px) {
+  .desktop-hud-only {
+    display: none !important;
+  }
+
+  .mobile-hud-only {
+    display: flex;
+  }
+
+  .topbar-hud {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: 10px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .park-brand-card {
+    padding: 6px 11px;
+    gap: 7px;
+  }
+
+  .park-brand-title {
+    font-size: 13.5px;
+  }
+
+  .mobile-topbar-actions {
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-compact-pill {
+    padding: 6px 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .mobile-compact-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Floating Collapsible Mobile Drawer */
+  .mobile-hud-drawer {
+    position: fixed;
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: 10px;
+    z-index: 42;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 18px;
+    background: rgba(250, 245, 232, 0.96);
+    backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(62, 107, 137, 0.26);
+    box-shadow: var(--shadow-card);
+    pointer-events: auto;
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed rgba(62, 107, 137, 0.2);
+  }
+
+  .mobile-drawer-area {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(62, 107, 137, 0.13);
+    color: var(--accent-pine);
+  }
+
+  .mobile-drawer-quick-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-drawer-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mobile-drawer-account {
+    display: flex;
+    width: 100%;
+  }
+
+  .mobile-drawer-account .guest-auth-wrapper,
+  .mobile-drawer-account .account-card {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mobile-drawer-account .google-login-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Compact Bottom-Right MiniMap & Collapsed Pill on Mobile */
+  .minimap-collapsed-pill {
+    right: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .minimap-collapsed-text {
+    display: none;
+  }
+
+  .minimap-card {
+    width: 210px;
+    right: 10px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 8px;
+  }
+
+  .minimap-footer {
+    font-size: 10px;
+  }
+
+  /* Compact Touch Joystick & Wide Unobstructed Look Area */
+  .mobile-joystick-base {
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 88px;
+    height: 88px;
+    background: rgba(250, 245, 232, 0.42);
+    border: 2px solid rgba(62, 107, 137, 0.36);
+  }
+
+  .mobile-joystick-knob {
+    width: 38px;
+    height: 38px;
+    background: var(--accent-pine);
+  }
+
+  .mobile-look-zone {
+    top: 56px;
+    right: 0;
+    bottom: 108px;
+    left: 30%;
+  }
+
+  /* Keep Bottom Action Prompts Clear of Joystick & MiniMap Pill */
+  .nearby-prompt-bar,
+  .nearby-prompt-stack {
+    bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+  }
+
+  .nearby-prompt-btn {
+    padding: 9px 14px;
+    font-size: 12.5px;
+    max-width: 100%;
+  }
+
+  /* Responsive Modals on Small Screens */
+  .story-modal,
+  .expanded-map-modal,
+  .notice-board-modal {
+    width: 96vw;
+    max-height: 90vh;
+    padding: 16px;
+  }
+
+  .journal-book-outer {
+    width: 96vw;
+    max-height: 92vh;
+  }
+
+  .journal-hardcover {
+    padding: 10px;
+  }
+
+  .journal-tab {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
 

@@ -145,6 +145,14 @@ export function MoominhouseGreet() {
   const boardBulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const [activeCharId, setActiveCharId] = useState<GreetCharacterId | null>(null);
   const nearbyGreetCharacter = usePlayerStore((s) => s.nearbyGreetCharacter);
+  const anyModalOpen = usePlayerStore(
+    (s) =>
+      s.isCollectionOpen ||
+      s.isMapExpanded ||
+      s.isNoticeBoardOpen ||
+      Boolean(s.activeLandmark) ||
+      Boolean(s.cloudConflict)
+  );
   const lastCharIdRef = useRef<GreetCharacterId | null>(null);
   const lastNearCharRef = useRef<boolean>(false);
   const lastNearBoardRef = useRef<boolean>(false);
@@ -356,12 +364,15 @@ export function MoominhouseGreet() {
           </Suspense>
           {nearbyGreetCharacter &&
             nearbyGreetCharacter.id === activeCharId &&
+            !anyModalOpen &&
             (() => {
               const charDims = getGreetCharacterDims(activeCharId);
               return (
                 <Html
                   distanceFactor={10}
                   position={[charDims.w * 0.28, charDims.h + 0.26, 0]}
+                  occlude
+                  zIndexRange={[8, 0]}
                 >
                   <div className="comic-speech-bubble-anchor">
                     <div
@@ -384,12 +395,12 @@ export function MoominhouseGreet() {
                         aria-hidden="true"
                       >
                         {/* White mask covering the bubble's bottom border seam */}
-                        <path d="M9 -2 L27 -2 L24 5 L10 5 Z" fill="#ffffff" />
+                        <path d="M9 -2 L27 -2 L24 5 L10 5 Z" fill="#faf5e8" />
                         {/* Curved comic pointer tail pointing down-left toward the character */}
                         <path
                           d="M11 1 C9 9 5 15 1 20 C9 16 17 11 25 2"
-                          fill="#ffffff"
-                          stroke="#135b5b"
+                          fill="#faf5e8"
+                          stroke="#2f546e"
                           strokeWidth="2.8"
                           strokeLinecap="round"
                           strokeLinejoin="round"
