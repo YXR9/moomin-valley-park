@@ -569,7 +569,7 @@ export function ExplorationJournalModal() {
 
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop journal-backdrop"
       onClick={() => setCollectionOpen(false)}
       role="dialog"
       aria-modal="true"
@@ -675,6 +675,9 @@ export function ExplorationJournalModal() {
               }
             }}
           >
+            {isMobileSinglePage && (
+              <div className="journal-mobile-left-peek" aria-hidden="true" />
+            )}
             {flipDirection && (
               <div
                 className={`journal-turning-leaf ${
