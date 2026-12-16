@@ -1551,26 +1551,30 @@ kbd {
   letter-spacing: 0.01em;
 }
 
-/* Maruman Laminated Index Tab Colors (harmonized with storybook palette) */
+/* Index Tab Colors sampled from "A Year in the Moominhouse" gouache palette */
 .journal-tab.tab-blue {
-  background: linear-gradient(180deg, #329ac2 0%, #247fa6 100%);
+  background: linear-gradient(180deg, #5a86af 0%, #446e96 100%);
+  color: #faf6ec;
 }
 
 .journal-tab.tab-rose {
-  background: linear-gradient(180deg, #ee6f84 0%, #dc556d 100%);
+  background: linear-gradient(180deg, #df8673 0%, #ca6f5c 100%);
+  color: #faf6ec;
 }
 
 .journal-tab.tab-yellow {
-  background: linear-gradient(180deg, #f8df4d 0%, #ebd032 100%);
-  color: #2c3a44;
+  background: linear-gradient(180deg, #ecc160 0%, #daa943 100%);
+  color: #243b4a;
 }
 
 .journal-tab.tab-mint {
-  background: linear-gradient(180deg, #35be9a 0%, #24a483 100%);
+  background: linear-gradient(180deg, #83a16a 0%, #6a8752 100%);
+  color: #faf6ec;
 }
 
 .journal-tab.tab-terracotta {
-  background: linear-gradient(180deg, #e26445 0%, #cc4d2f 100%);
+  background: linear-gradient(180deg, #dc5f3e 0%, #c44a2b 100%);
+  color: #faf6ec;
 }
 
 .journal-top-bar .icon-close-btn {
