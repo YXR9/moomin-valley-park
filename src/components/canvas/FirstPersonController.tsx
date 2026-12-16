@@ -353,13 +353,17 @@ export function FirstPersonController() {
         isMoving
       );
 
-      // Check landmark proximity
-      let foundNearby = null;
+      // Check landmark proximity — pick the closest landmark within triggerRadius
+      let foundNearby: (typeof LANDMARKS)[number] | null = null;
+      let bestScore = Infinity;
       for (const lm of LANDMARKS) {
         const dist = Math.hypot(posRef.current.x - lm.x, posRef.current.z - lm.z);
         if (dist <= lm.triggerRadius) {
-          foundNearby = lm;
-          break;
+          const edgeDist = Math.max(0, dist - lm.collisionRadius);
+          if (edgeDist < bestScore) {
+            bestScore = edgeDist;
+            foundNearby = lm;
+          }
         }
       }
 
