@@ -182,12 +182,18 @@ export function StoryModals() {
                   window.dispatchEvent(new CustomEvent('moomin:board-boat'))
                 }
               >
-                <Anchor size={15} />
-                <span>
+                <Anchor size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
                   {nearbyBoatDock === 'mainland'
                     ? ui.boardToIsland
-                    : ui.boardToMainland}{' '}
-                  · <kbd>B</kbd> {ui.pressKeyOrClickBoard}
+                    : ui.boardToMainland}
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>B</kbd> {ui.pressKeyOrClickBoard}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
@@ -200,16 +206,22 @@ export function StoryModals() {
                   window.dispatchEvent(new CustomEvent('moomin:capture-photo'))
                 }
               >
-                <Camera size={15} />
-                <span>
+                <Camera size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
                   {ui.photoWithChar(
                     getCharacterLocalized(
                       locale,
                       nearbyGreetCharacter.id,
                       nearbyGreetCharacter.nameZh
                     ).name
-                  )}{' '}
-                  · <kbd>P</kbd> {ui.pressKeyOrClickPhoto}
+                  )}
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>P</kbd> {ui.pressKeyOrClickPhoto}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta is-light" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
@@ -220,10 +232,16 @@ export function StoryModals() {
                 className="nearby-prompt-btn is-board"
                 onClick={() => setNoticeBoardOpen(true)}
               >
-                <CalendarDays size={15} />
-                <span>
-                  {ui.viewNoticeBoardPrefix} <strong>{ui.noticeBoardName}</strong> ·{' '}
-                  <kbd>E</kbd> {ui.pressKeyOrClickView}
+                <CalendarDays size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
+                  {ui.viewNoticeBoardPrefix} <strong>{ui.noticeBoardName}</strong>
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>E</kbd> {ui.pressKeyOrClickView}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
@@ -238,8 +256,8 @@ export function StoryModals() {
                 }`}
                 onClick={() => collectConstellation(spottedConstellation)}
               >
-                <Sparkles size={15} />
-                <span>
+                <Sparkles size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
                   {collectedConstellations.includes(spottedConstellation.id)
                     ? ui.constellationOwned(
                         getSeasonLocalized(locale, spottedConstellation.season).name,
@@ -256,8 +274,14 @@ export function StoryModals() {
                           spottedConstellation.id,
                           spottedConstellation.nameZh
                         )
-                      )}{' '}
-                  · <kbd>G</kbd> {ui.pressKeyOrClickConstellation}
+                      )}
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>G</kbd> {ui.pressKeyOrClickConstellation}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
@@ -270,12 +294,18 @@ export function StoryModals() {
                 }`}
                 onClick={() => collectFlower(nearbyFlower)}
               >
-                <Flower2 size={15} />
-                <span>
+                <Flower2 size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
                   {collectedFlowers.includes(nearbyFlower.id)
                     ? ui.flowerOwned(getFlowerNameLocalized(locale, nearbyFlower.id))
-                    : ui.flowerSpotted(getFlowerNameLocalized(locale, nearbyFlower.id))}{' '}
-                  · <kbd>F</kbd> {ui.pressKeyOrClickFlower}
+                    : ui.flowerSpotted(getFlowerNameLocalized(locale, nearbyFlower.id))}
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>F</kbd> {ui.pressKeyOrClickFlower}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
@@ -283,15 +313,21 @@ export function StoryModals() {
               <button
                 id="inspect-nearby-landmark-btn"
                 type="button"
-                className="nearby-prompt-btn"
+                className="nearby-prompt-btn is-landmark"
                 onClick={() => setActiveLandmark(nearbyLandmark)}
               >
-                <Sparkles size={15} />
-                <span>
+                <Sparkles size={16} className="prompt-leading-icon" />
+                <span className="prompt-main-text">
                   {ui.arrivedAtLandmark(
                     getLocalizedLandmark(locale, nearbyLandmark).name
-                  )}{' '}
-                  · <kbd>E</kbd> {ui.pressKeyOrClickStory}
+                  )}
+                  <span className="prompt-desktop-hint">
+                    {' '}
+                    · <kbd>E</kbd> {ui.pressKeyOrClickStory}
+                  </span>
+                </span>
+                <span className="prompt-mobile-cta" aria-hidden="true">
+                  <ChevronRight size={15} />
                 </span>
               </button>
             )}
