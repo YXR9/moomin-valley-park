@@ -1985,28 +1985,35 @@ kbd {
   .journal-pages-container {
     display: flex;
     flex-direction: column;
-    height: auto;
+    min-height: 58dvh;
     max-height: 70dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     box-shadow: 0 8px 22px rgba(12, 24, 18, 0.35);
   }
 
+  .journal-pages-container.mobile-show-left .journal-page-right,
+  .journal-pages-container.mobile-show-right .journal-page-left {
+    display: none;
+  }
+
   .journal-page {
     height: auto;
+    min-height: 100%;
     overflow: visible;
-    flex-shrink: 0;
-    padding: 16px 16px 34px;
+    flex: 1 0 auto;
+    padding: 16px 16px 36px;
   }
 
-  .journal-page-left {
-    border-right: none;
-    border-bottom: 1px dashed rgba(110, 88, 56, 0.25);
-    box-shadow: none;
-  }
-
+  .journal-page-left,
   .journal-page-right {
+    border-right: none;
+    border-bottom: none;
     box-shadow: none;
+  }
+
+  .journal-turning-leaf {
+    width: 100%;
   }
 
   .journal-ribbon-bookmark {

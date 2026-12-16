@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -428,13 +428,26 @@ export function ExplorationJournalModal() {
   const maxSpread = totalSpreads - 1;
 
   const [spread, setSpread] = useState<number>(0);
+  const [mobileSide, setMobileSide] = useState<'left' | 'right'>('left');
+  const [isMobileSinglePage, setIsMobileSinglePage] = useState<boolean>(false);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => setIsMobileSinglePage(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   // Clamp spread if photos were deleted
   useEffect(() => {
     if (spread > maxSpread) {
       setSpread(maxSpread);
+      setMobileSide('left');
     }
   }, [spread, maxSpread]);
 
@@ -447,16 +460,41 @@ export function ExplorationJournalModal() {
     return map;
   }, [isCollectionOpen]);
 
-  const turnPage = (targetSpread: number) => {
-    if (targetSpread < 0 || targetSpread > maxSpread || targetSpread === spread)
+  const turnPage = (targetSpread: number, targetSide: 'left' | 'right' = 'left') => {
+    if (targetSpread < 0 || targetSpread > maxSpread) return;
+    if (targetSpread === spread && (!isMobileSinglePage || targetSide === mobileSide)) {
       return;
-    const dir = targetSpread > spread ? 'next' : 'prev';
+    }
+    const currentIdx = spread * 2 + (mobileSide === 'right' ? 1 : 0);
+    const nextIdx = targetSpread * 2 + (targetSide === 'right' ? 1 : 0);
+    const dir = nextIdx >= currentIdx ? 'next' : 'prev';
     parkAudio.playPageTurn();
     setFlipDirection(dir);
     setSpread(targetSpread);
+    setMobileSide(targetSide);
     setTimeout(() => {
       setFlipDirection(null);
     }, 460);
+  };
+
+  const stepPage = (delta: 1 | -1) => {
+    if (!isMobileSinglePage) {
+      turnPage(spread + delta, 'left');
+      return;
+    }
+    if (delta === 1) {
+      if (mobileSide === 'left') {
+        turnPage(spread, 'right');
+      } else if (spread < maxSpread) {
+        turnPage(spread + 1, 'left');
+      }
+    } else {
+      if (mobileSide === 'right') {
+        turnPage(spread, 'left');
+      } else if (spread > 0) {
+        turnPage(spread - 1, 'right');
+      }
+    }
   };
 
   useEffect(() => {
@@ -464,15 +502,15 @@ export function ExplorationJournalModal() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (spread < maxSpread) turnPage(spread + 1);
+        stepPage(1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (spread > 0) turnPage(spread - 1);
+        stepPage(-1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isCollectionOpen, spread, maxSpread, editingPhotoId]);
+  }, [isCollectionOpen, spread, maxSpread, editingPhotoId, isMobileSinglePage, mobileSide]);
 
   if (!isCollectionOpen) return null;
 
@@ -612,10 +650,31 @@ export function ExplorationJournalModal() {
           </button>
         </div>
 
-        {/* Hardcover Open Book Spread (Fixed Size) */}
+        {/* Hardcover Open Book Spread (Desktop: 2 pages, Mobile: 1 page at a time) */}
         <div className="journal-hardcover">
           <div className="journal-ribbon-bookmark" aria-hidden="true" />
-          <div className="journal-pages-container">
+          <div
+            className={`journal-pages-container ${
+              isMobileSinglePage ? `mobile-single-page mobile-show-${mobileSide}` : ''
+            }`}
+            onTouchStart={(e) => {
+              if (!isMobileSinglePage) return;
+              const t = e.touches[0];
+              if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(e) => {
+              if (!isMobileSinglePage || !touchStartRef.current) return;
+              const t = e.changedTouches[0];
+              if (!t) return;
+              const dx = t.clientX - touchStartRef.current.x;
+              const dy = t.clientY - touchStartRef.current.y;
+              touchStartRef.current = null;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (dx < 0) stepPage(1);
+                else stepPage(-1);
+              }
+            }}
+          >
             {flipDirection && (
               <div
                 className={`journal-turning-leaf ${
@@ -1010,21 +1069,31 @@ export function ExplorationJournalModal() {
               id="journal-prev-page-btn"
               type="button"
               className="journal-turn-btn"
-              disabled={spread === 0}
-              onClick={() => turnPage(spread - 1)}
+              disabled={
+                isMobileSinglePage
+                  ? spread === 0 && mobileSide === 'left'
+                  : spread === 0
+              }
+              onClick={() => stepPage(-1)}
             >
               <ChevronLeft size={16} />
               <span>{ui.prevSpreadBtn}</span>
             </button>
             <span className="journal-spread-indicator">
-              {ui.spreadIndicator(spread + 1, totalSpreads)}
+              {isMobileSinglePage
+                ? `${spread * 2 + (mobileSide === 'left' ? 1 : 2)} / ${totalSpreads * 2}`
+                : ui.spreadIndicator(spread + 1, totalSpreads)}
             </span>
             <button
               id="journal-next-page-btn"
               type="button"
               className="journal-turn-btn"
-              disabled={spread === maxSpread}
-              onClick={() => turnPage(spread + 1)}
+              disabled={
+                isMobileSinglePage
+                  ? spread === maxSpread && mobileSide === 'right'
+                  : spread === maxSpread
+              }
+              onClick={() => stepPage(1)}
             >
               <span>{ui.nextSpreadBtn}</span>
               <ChevronRight size={16} />
