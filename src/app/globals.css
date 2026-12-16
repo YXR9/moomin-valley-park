@@ -1469,44 +1469,113 @@ kbd {
   max-height: 94vh;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .journal-top-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
+  padding: 0 12px;
+  margin-bottom: -2px;
+  z-index: 2;
 }
 
 .journal-tabs {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 6px;
+}
+
+.journal-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .journal-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 12px 12px 0 0;
-  background: rgba(251, 248, 240, 0.72);
-  color: var(--ink-forest);
+  min-width: 38px;
+  height: 31px;
+  padding: 6px 10px;
+  border-radius: 10px 10px 0 0;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
-  transition: background 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  opacity: 0.88;
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.12),
+    0 -2px 6px rgba(18, 34, 46, 0.16);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    filter 0.18s ease;
 }
 
 .journal-tab:hover {
-  background: rgba(251, 248, 240, 0.92);
+  opacity: 1;
+  transform: translateY(1px);
+  filter: brightness(1.05);
 }
 
 .journal-tab.is-active {
-  background: #fbf5e6;
-  color: var(--accent-pine);
-  box-shadow: 0 -2px 10px rgba(20, 38, 30, 0.18);
+  height: 37px;
+  padding: 8px 15px;
+  opacity: 1;
+  transform: translateY(0);
+  z-index: 3;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    0 -4px 12px rgba(18, 34, 46, 0.24);
+}
+
+.journal-tab-icon {
+  flex-shrink: 0;
+}
+
+.journal-tab-label {
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+/* Maruman Laminated Index Tab Colors (harmonized with storybook palette) */
+.journal-tab.tab-blue {
+  background: linear-gradient(180deg, #329ac2 0%, #247fa6 100%);
+}
+
+.journal-tab.tab-rose {
+  background: linear-gradient(180deg, #ee6f84 0%, #dc556d 100%);
+}
+
+.journal-tab.tab-yellow {
+  background: linear-gradient(180deg, #f8df4d 0%, #ebd032 100%);
+  color: #2c3a44;
+}
+
+.journal-tab.tab-mint {
+  background: linear-gradient(180deg, #35be9a 0%, #24a483 100%);
+}
+
+.journal-tab.tab-terracotta {
+  background: linear-gradient(180deg, #e26445 0%, #cc4d2f 100%);
+}
+
+.journal-top-bar .icon-close-btn {
+  margin-bottom: 6px;
+  flex-shrink: 0;
 }
 
 .journal-hardcover {
@@ -1961,38 +2030,30 @@ kbd {
   }
 
   .journal-top-bar {
-    align-items: center;
+    align-items: flex-end;
     flex-wrap: nowrap;
     gap: 8px;
-    padding-left: 10px;
+    padding: 0 2px 0 24px;
+    margin-bottom: -2px;
   }
 
   .journal-tabs {
     flex: 1;
     min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 6px;
-    padding: 2px 0;
-  }
-
-  .journal-tabs::-webkit-scrollbar {
-    display: none;
+    gap: 4px;
+    padding-top: 6px;
   }
 
   .journal-tab {
-    flex-shrink: 0;
-    white-space: nowrap;
-    border-radius: var(--radius-pill);
-    padding: 7px 12px;
-    font-size: 12px;
+    min-width: 34px;
+    height: 29px;
+    padding: 5px 9px;
+    font-size: 11.5px;
   }
 
   .journal-tab.is-active {
-    border-top: none;
-    box-shadow: 0 2px 10px rgba(20, 38, 30, 0.18), inset 0 0 0 1.5px var(--accent-berry);
+    height: 35px;
+    padding: 7px 12px;
   }
 
   .journal-hardcover {
@@ -3059,12 +3120,6 @@ kbd {
   box-shadow: 0 6px 18px rgba(32, 54, 68, 0.2);
 }
 
-.journal-tab.is-active {
-  background: #faf5e8;
-  color: var(--accent-berry);
-  border-top: 2px solid var(--accent-berry);
-}
-
 /* Collapsible MiniMap Controls & Collapsed Floating Pill */
 .minimap-location-label {
   min-width: 0;
@@ -3320,11 +3375,6 @@ kbd {
     width: 96vw;
     max-height: 90vh;
     padding: 16px;
-  }
-
-  .journal-tab.is-active {
-    border-top: none;
-    box-shadow: 0 2px 10px rgba(20, 38, 30, 0.18), inset 0 0 0 1.5px var(--accent-berry);
   }
 }
 

@@ -600,58 +600,78 @@ export function ExplorationJournalModal() {
             <button
               id="journal-tab-landmarks"
               type="button"
-              className={`journal-tab ${spread === 0 ? 'is-active' : ''}`}
+              className={`journal-tab tab-blue ${spread === 0 ? 'is-active' : ''}`}
               onClick={() => turnPage(0)}
+              title={`${ui.tabLandmarks} (${visitedLandmarks.length}/${LANDMARKS.length})`}
+              aria-label={`${ui.tabLandmarks} (${visitedLandmarks.length}/${LANDMARKS.length})`}
             >
-              <MapPin size={14} />
-              <span>
-                {ui.tabLandmarks} ({visitedLandmarks.length}/{LANDMARKS.length})
-              </span>
+              <MapPin size={14} className="journal-tab-icon" />
+              {spread === 0 && (
+                <span className="journal-tab-label">
+                  {ui.tabLandmarks} ({visitedLandmarks.length}/{LANDMARKS.length})
+                </span>
+              )}
             </button>
             <button
               id="journal-tab-flowers"
               type="button"
-              className={`journal-tab ${spread === 1 ? 'is-active' : ''}`}
+              className={`journal-tab tab-rose ${spread === 1 ? 'is-active' : ''}`}
               onClick={() => turnPage(1)}
+              title={`${ui.tabFlowers} (${collectedFlowers.length}/${FLOWER_SPECIES.length})`}
+              aria-label={`${ui.tabFlowers} (${collectedFlowers.length}/${FLOWER_SPECIES.length})`}
             >
-              <Flower2 size={14} />
-              <span>
-                {ui.tabFlowers} ({collectedFlowers.length}/{FLOWER_SPECIES.length})
-              </span>
+              <Flower2 size={14} className="journal-tab-icon" />
+              {spread === 1 && (
+                <span className="journal-tab-label">
+                  {ui.tabFlowers} ({collectedFlowers.length}/{FLOWER_SPECIES.length})
+                </span>
+              )}
             </button>
             <button
               id="journal-tab-constellations"
               type="button"
-              className={`journal-tab ${spread === 2 ? 'is-active' : ''}`}
+              className={`journal-tab tab-yellow ${spread === 2 ? 'is-active' : ''}`}
               onClick={() => turnPage(2)}
+              title={`${ui.tabConstellations} (${collectedConstellations.length}/${CHARACTER_CONSTELLATIONS.length})`}
+              aria-label={`${ui.tabConstellations} (${collectedConstellations.length}/${CHARACTER_CONSTELLATIONS.length})`}
             >
-              <Sparkles size={14} />
-              <span>
-                {ui.tabConstellations} ({collectedConstellations.length}/
-                {CHARACTER_CONSTELLATIONS.length})
-              </span>
+              <Sparkles size={14} className="journal-tab-icon" />
+              {spread === 2 && (
+                <span className="journal-tab-label">
+                  {ui.tabConstellations} ({collectedConstellations.length}/
+                  {CHARACTER_CONSTELLATIONS.length})
+                </span>
+              )}
             </button>
             <button
               id="journal-tab-badges"
               type="button"
-              className={`journal-tab ${spread === 3 ? 'is-active' : ''}`}
+              className={`journal-tab tab-mint ${spread === 3 ? 'is-active' : ''}`}
               onClick={() => turnPage(3)}
+              title={`${ui.tabBadges} (${earnedBadgesCount}/2)`}
+              aria-label={`${ui.tabBadges} (${earnedBadgesCount}/2)`}
             >
-              <Award size={14} />
-              <span>
-                {ui.tabBadges} ({earnedBadgesCount}/2)
-              </span>
+              <Award size={14} className="journal-tab-icon" />
+              {spread === 3 && (
+                <span className="journal-tab-label">
+                  {ui.tabBadges} ({earnedBadgesCount}/2)
+                </span>
+              )}
             </button>
             <button
               id="journal-tab-photos"
               type="button"
-              className={`journal-tab ${spread >= 4 ? 'is-active' : ''}`}
+              className={`journal-tab tab-terracotta ${spread >= 4 ? 'is-active' : ''}`}
               onClick={() => turnPage(4)}
+              title={`${ui.tabPhotos} (${savedPhotos.length})`}
+              aria-label={`${ui.tabPhotos} (${savedPhotos.length})`}
             >
-              <Camera size={14} />
-              <span>
-                {ui.tabPhotos} ({savedPhotos.length})
-              </span>
+              <Camera size={14} className="journal-tab-icon" />
+              {spread >= 4 && (
+                <span className="journal-tab-label">
+                  {ui.tabPhotos} ({savedPhotos.length})
+                </span>
+              )}
             </button>
           </div>
           <button
