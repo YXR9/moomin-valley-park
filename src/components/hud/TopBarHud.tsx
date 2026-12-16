@@ -5,6 +5,7 @@ import { signIn, signOut } from 'next-auth/react';
 import {
   BookOpen,
   CloudCheck,
+  CloudOff,
   CloudUpload,
   HelpCircle,
   LogIn,
@@ -89,16 +90,30 @@ export function TopBarHud({
         )}
         <div className="account-meta">
           <span className="account-name">{user.name ?? user.email}</span>
-          <span className="account-sync-status">
+          <span
+            className="account-sync-status"
+            title={
+              saveStatus === 'saving'
+                ? ui.syncSaving
+                : saveStatus === 'error'
+                  ? ui.syncLocal
+                  : ui.syncCloud
+            }
+          >
             {saveStatus === 'saving' ? (
               <>
-                <CloudUpload size={12} /> {ui.syncSaving}
+                <CloudUpload size={13} className="account-sync-icon" />
+                <span className="account-sync-text">{ui.syncSaving}</span>
               </>
             ) : saveStatus === 'error' ? (
-              ui.syncLocal
+              <>
+                <CloudOff size={13} className="account-sync-icon" />
+                <span className="account-sync-text">{ui.syncLocal}</span>
+              </>
             ) : (
               <>
-                <CloudCheck size={12} /> {ui.syncCloud}
+                <CloudCheck size={13} className="account-sync-icon" />
+                <span className="account-sync-text">{ui.syncCloud}</span>
               </>
             )}
           </span>
@@ -106,12 +121,12 @@ export function TopBarHud({
         <button
           id="manual-save-btn"
           type="button"
-          className="hud-small-btn"
+          className="hud-small-btn account-save-btn"
           onClick={handleManualSave}
           title={ui.manualSaveTitle}
         >
           <Save size={14} />
-          <span>{ui.manualSaveBtn}</span>
+          <span className="account-save-text">{ui.manualSaveBtn}</span>
         </button>
         <button
           id="signout-btn"

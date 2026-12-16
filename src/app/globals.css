@@ -3624,6 +3624,41 @@ kbd {
   }
 }
 
+/* Prevent Top-Right Account Sync & Save Text from Wrapping; Switch to Icon-Only on Narrow Windows */
+.topbar-right {
+  flex-shrink: 0;
+}
+
+.account-card,
+.account-sync-status,
+.hud-small-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.account-sync-icon {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1240px) {
+  .account-sync-text,
+  .account-save-text {
+    display: none;
+  }
+
+  .account-save-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .account-card {
+    gap: 8px;
+  }
+}
+
+
 
 
 
