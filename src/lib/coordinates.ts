@@ -300,8 +300,8 @@ export const LANDMARKS: Landmark[] = [
   }),
   createLandmark({
     id: 'little-my-attraction',
-    nameZh: '小不點遊樂屋（Pikku Myy kauppa）',
-    nameEn: 'Little My Store (Pikku Myy kauppa)',
+    nameZh: '小不點遊樂屋',
+    nameEn: 'Little My Store',
     area: 'Moominvalley Area',
     mapU: 0.275,
     mapV: 0.585,

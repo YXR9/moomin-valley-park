@@ -496,7 +496,7 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: 'Meet characters hourly (09:00–17:00) in front of Moominhouse!',
     },
     'little-my-attraction': {
-      name: 'Little My Store (Pikku Myy kauppa)',
+      name: 'Little My Store',
       area: 'Moominvalley Area',
       shortDesc: 'Sunflower-yellow boutique inspired by Little My sitting on a blooming sunflower.',
       story:
@@ -611,7 +611,7 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '¡Saluda a los personajes cada hora (09:00–17:00) frente a la casa!',
     },
     'little-my-attraction': {
-      name: 'Tienda de la Pequeña My (Pikku Myy kauppa)',
+      name: 'Tienda de la Pequeña My',
       area: 'Valle Moomin',
       shortDesc: 'Cabaña amarilla inspirada en la Pequeña My sentada sobre un girasol.',
       story:
@@ -726,7 +726,7 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: 'Triff die Figuren stündlich (09:00–17:00) vor dem Muminhaus!',
     },
     'little-my-attraction': {
-      name: 'Kleine Mü Laden (Pikku Myy kauppa)',
+      name: 'Kleine Mü Laden',
       area: 'Mumintal',
       shortDesc: 'Sonnenblumengelbes Holzhaus inspiriert von der Kleinen Mü auf einer Sonnenblume.',
       story:
@@ -841,7 +841,7 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '09:00〜17:00 の毎正時にキャラクターと記念撮影しよう！',
     },
     'little-my-attraction': {
-      name: 'リトルミイの店（Pikku Myy kauppa）',
+      name: 'リトルミイの店',
       area: 'ムーミン谷エリア',
       shortDesc: 'ひまわりの上にちょこんと座るリトルミイをイメージした黄色いショップ。',
       story:
@@ -956,7 +956,7 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '09:00~17:00 매 정시, 무민 하우스 앞에서 캐릭터와 사진을 찍으세요!',
     },
     'little-my-attraction': {
-      name: '리틀 미이 스토어 (Pikku Myy kauppa)',
+      name: '리틀 미이 스토어',
       area: '무민 골짜기',
       shortDesc: '무민 골짜기 해바라기 위에 앉은 리틀 미이를 모티브로 한 노란 목조 숍.',
       story:
