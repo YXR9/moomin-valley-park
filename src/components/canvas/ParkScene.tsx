@@ -12,6 +12,7 @@ import { MoominhouseGreet } from './MoominhouseGreet';
 import { BoatRideSystem } from './BoatRideSystem';
 import { WeatherEffects } from './WeatherEffects';
 import { SeasonEffects } from './SeasonEffects';
+import { SeasonalEventEffects } from './SeasonalEventEffects';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getWeatherAtmosphere } from '@/lib/weather';
@@ -304,6 +305,7 @@ export function ParkScene() {
           />
           <ParkTerrainAndForest />
           <ParkLandmarks />
+          <SeasonalEventEffects />
           <MoominhouseGreet />
           <BoatRideSystem />
         </Suspense>

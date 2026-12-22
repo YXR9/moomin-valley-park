@@ -3658,6 +3658,79 @@ kbd {
   }
 }
 
+/* Seasonal Park Events HUD Badge, Info Popover & Admin Switcher (Issue #13) */
+.event-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.event-info-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 65;
+  width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(250, 245, 232, 0.98);
+  border: 1px solid rgba(36, 59, 74, 0.08);
+  box-shadow: 0 12px 30px rgba(26, 46, 60, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-forest);
+}
+
+.event-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.event-info-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.event-info-title {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-forest);
+}
+
+.event-info-desc {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.event-info-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.event-info-actions a {
+  text-decoration: none;
+}
+
+.event-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+
 
 
 

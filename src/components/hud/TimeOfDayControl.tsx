@@ -6,8 +6,10 @@ import {
   Clock,
   Cloud,
   CloudRain,
+  ExternalLink,
   LogOut,
   Moon,
+  PartyPopper,
   Pause,
   Play,
   RotateCcw,
@@ -34,6 +36,12 @@ import {
   type WeatherCondition,
   type WeatherInfo,
 } from '@/lib/weather';
+import {
+  ADMIN_EVENT_PRESETS,
+  PARK_EVENTS,
+  getBrowserParkEvent,
+  type ParkEventId,
+} from '@/lib/events';
 import {
   getPeriodLabelLocalized,
   getSeasonLocalized,
@@ -82,6 +90,8 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const manualHour = usePlayerStore((s) => s.manualHour);
   const seasonMode = usePlayerStore((s) => s.seasonMode);
   const manualSeason = usePlayerStore((s) => s.manualSeason);
+  const eventMode = usePlayerStore((s) => s.eventMode);
+  const manualEvent = usePlayerStore((s) => s.manualEvent);
   const weatherMode = usePlayerStore((s) => s.weatherMode);
   const autoWeather = usePlayerStore((s) => s.autoWeather);
   const manualWeather = usePlayerStore((s) => s.manualWeather);
@@ -92,6 +102,8 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const setManualHour = usePlayerStore((s) => s.setManualHour);
   const setSeasonMode = usePlayerStore((s) => s.setSeasonMode);
   const setManualSeason = usePlayerStore((s) => s.setManualSeason);
+  const setEventMode = usePlayerStore((s) => s.setEventMode);
+  const setManualEvent = usePlayerStore((s) => s.setManualEvent);
   const setWeatherMode = usePlayerStore((s) => s.setWeatherMode);
   const setAutoWeather = usePlayerStore((s) => s.setAutoWeather);
   const setManualWeather = usePlayerStore((s) => s.setManualWeather);
@@ -100,10 +112,13 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
 
   const [browserHour, setBrowserHour] = useState<number>(14.5);
   const [browserSeason, setBrowserSeason] = useState<SeasonId>('spring');
+  const [browserEvent, setBrowserEvent] = useState<ParkEventId>('none');
+  const [eventCardOpen, setEventCardOpen] = useState(false);
 
   useEffect(() => {
     setBrowserHour(getBrowserHour());
     setBrowserSeason(getBrowserSeason());
+    setBrowserEvent(getBrowserParkEvent());
     const id = setInterval(() => {
       setBrowserHour(getBrowserHour());
     }, 10000);
@@ -155,14 +170,18 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     };
   }, [setAutoWeather]);
 
-  // Ensure non-admins always stay in auto browser time, season & live weather
+  // Ensure non-admins always stay in auto browser time, season, event & live weather
   useEffect(() => {
     if (
       !isAdmin &&
-      (timeMode !== 'auto' || seasonMode !== 'auto' || weatherMode !== 'auto')
+      (timeMode !== 'auto' ||
+        seasonMode !== 'auto' ||
+        eventMode !== 'auto' ||
+        weatherMode !== 'auto')
     ) {
       setTimeMode('auto');
       setSeasonMode('auto');
+      setEventMode('auto');
       setWeatherMode('auto');
       setTimelapsePlaying(false);
       setTimePanelOpen(false);
@@ -171,9 +190,11 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     isAdmin,
     timeMode,
     seasonMode,
+    eventMode,
     weatherMode,
     setTimeMode,
     setSeasonMode,
+    setEventMode,
     setWeatherMode,
     setTimelapsePlaying,
     setTimePanelOpen,
@@ -184,6 +205,8 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
   const displayHour = isAdmin && timeMode === 'manual' ? manualHour : browserHour;
   const displaySeason =
     isAdmin && seasonMode === 'manual' ? manualSeason : browserSeason;
+  const displayEvent: ParkEventId =
+    isAdmin && eventMode === 'manual' ? manualEvent : browserEvent;
   const displayWeather: WeatherCondition =
     isAdmin && weatherMode === 'manual' ? manualWeather : autoWeather.condition;
 
@@ -197,32 +220,92 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     weatherMode === 'auto' && autoWeather.temperatureC !== null
       ? ` ${autoWeather.temperatureC}°C`
       : '';
+  const activeEventMeta = displayEvent !== 'none' ? PARK_EVENTS[displayEvent] : null;
 
-  // Regular visitors: clean read-only live time, season & local weather badge
+  // Regular visitors: clean read-only live time, season, local weather & active event info badge
   if (!isAdmin) {
     return (
-      <div
-        className="hud-pill-btn time-readonly-pill"
-        title={ui.liveWeatherTooltip(autoWeather.locationLabel)}
-      >
-        <PeriodIcon period={period} size={15} />
-        <span>
-          {seasonLabel}・{periodLabel} {clockStr}
-        </span>
-        <span className="weather-pill-divider" aria-hidden="true">
-          |
-        </span>
-        <WeatherIcon condition={displayWeather} size={14} />
-        <span>
-          {weatherLabel}
-          {tempSuffix}
-        </span>
+      <div className="time-control-wrapper">
+        <button
+          type="button"
+          className="hud-pill-btn time-readonly-pill"
+          onClick={() => {
+            if (activeEventMeta) setEventCardOpen((v) => !v);
+          }}
+          title={
+            activeEventMeta
+              ? `${activeEventMeta.title[locale]} (${activeEventMeta.periodLabel[locale]})`
+              : ui.liveWeatherTooltip(autoWeather.locationLabel)
+          }
+        >
+          <PeriodIcon period={period} size={15} />
+          <span>
+            {seasonLabel}・{periodLabel} {clockStr}
+          </span>
+          <span className="weather-pill-divider" aria-hidden="true">
+            |
+          </span>
+          <WeatherIcon condition={displayWeather} size={14} />
+          <span>
+            {weatherLabel}
+            {tempSuffix}
+          </span>
+          {activeEventMeta && (
+            <>
+              <span className="weather-pill-divider" aria-hidden="true">
+                |
+              </span>
+              <span
+                className="event-live-dot"
+                style={{ background: activeEventMeta.color }}
+                aria-hidden="true"
+              />
+              <span>{activeEventMeta.shortLabel[locale]}</span>
+            </>
+          )}
+        </button>
+
+        {eventCardOpen && activeEventMeta && (
+          <div className="event-info-popover" role="dialog" aria-label={activeEventMeta.title[locale]}>
+            <div className="event-info-header">
+              <span
+                className="event-info-period"
+                style={{ background: activeEventMeta.color }}
+              >
+                <PartyPopper size={12} /> {activeEventMeta.periodLabel[locale]}
+              </span>
+            </div>
+            <strong className="event-info-title">{activeEventMeta.title[locale]}</strong>
+            <p className="event-info-desc">{activeEventMeta.description[locale]}</p>
+            <div className="event-info-actions">
+              <a
+                href={activeEventMeta.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hud-small-btn"
+              >
+                <ExternalLink size={12} />
+                <span>metsä Official</span>
+              </a>
+              <button
+                type="button"
+                className="hud-small-btn is-subtle"
+                onClick={() => setEventCardOpen(false)}
+              >
+                {ui.gotItBtn}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
   const isManualActive =
-    timeMode === 'manual' || seasonMode === 'manual' || weatherMode === 'manual';
+    timeMode === 'manual' ||
+    seasonMode === 'manual' ||
+    eventMode === 'manual' ||
+    weatherMode === 'manual';
 
   const handleSelectPreset = (hour: number) => {
     setTimelapsePlaying(false);
@@ -241,6 +324,11 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setManualSeason(season);
   };
 
+  const handleSelectEvent = (ev: ParkEventId) => {
+    setEventMode('manual');
+    setManualEvent(ev);
+  };
+
   const handleSelectWeather = (cond: WeatherCondition) => {
     setWeatherMode('manual');
     setManualWeather(cond);
@@ -250,9 +338,11 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setTimelapsePlaying(false);
     setTimeMode('auto');
     setSeasonMode('auto');
+    setEventMode('auto');
     setWeatherMode('auto');
     setBrowserHour(getBrowserHour());
     setBrowserSeason(getBrowserSeason());
+    setBrowserEvent(getBrowserParkEvent());
   };
 
   const handleToggleTimelapse = () => {
@@ -267,6 +357,7 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
     setTimelapsePlaying(false);
     setTimeMode('auto');
     setSeasonMode('auto');
+    setEventMode('auto');
     setWeatherMode('auto');
     setTimePanelOpen(false);
     await fetch('/api/admin/logout', { method: 'POST' });
@@ -296,6 +387,19 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
           {weatherLabel}
           {tempSuffix}
         </span>
+        {activeEventMeta && (
+          <>
+            <span className="weather-pill-divider" aria-hidden="true">
+              |
+            </span>
+            <span
+              className="event-live-dot"
+              style={{ background: activeEventMeta.color }}
+              aria-hidden="true"
+            />
+            <span>{activeEventMeta.shortLabel[locale]}</span>
+          </>
+        )}
         <span className="time-mode-chip">
           {isManualActive ? ui.testingChip : ui.adminChip}
         </span>
@@ -438,6 +542,33 @@ export function TimeOfDayControl({ isAdmin }: { isAdmin: boolean }) {
                     />
                     <strong>{sLoc.name}</strong>
                     <span>{sLoc.months}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Admin Seasonal Promenade Events Switcher (Issue #13) */}
+          <div className="season-tester-section">
+            <div className="season-tester-label">
+              <PartyPopper size={13} />
+              <span>季節限定活動裝置切換（林中通道）</span>
+            </div>
+            <div className="event-presets-grid">
+              {ADMIN_EVENT_PRESETS.map((ev) => {
+                const isActive = displayEvent === ev.id;
+                const meta = ev.id !== 'none' ? PARK_EVENTS[ev.id] : null;
+                return (
+                  <button
+                    key={ev.id}
+                    id={`event-preset-${ev.id}`}
+                    type="button"
+                    className={`season-preset-btn ${isActive ? 'is-active' : ''}`}
+                    onClick={() => handleSelectEvent(ev.id)}
+                    title={meta ? `${meta.title[locale]} (${meta.periodLabel[locale]})` : '無限定活動'}
+                  >
+                    <span className="season-dot" style={{ background: ev.color }} />
+                    <strong>{meta ? meta.shortLabel[locale] : '無活動'}</strong>
                   </button>
                 );
               })}

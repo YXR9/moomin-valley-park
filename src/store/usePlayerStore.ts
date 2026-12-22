@@ -25,6 +25,7 @@ import {
   type WeatherCondition,
   type WeatherInfo,
 } from '@/lib/weather';
+import { getBrowserParkEvent, type ParkEventId } from '@/lib/events';
 import {
   LOCALE_STORAGE_KEY,
   detectInitialLocale,
@@ -86,6 +87,9 @@ interface PlayerState {
   // Seasonal constellation collection state (Issue #7 & #9)
   seasonMode: 'auto' | 'manual';
   manualSeason: SeasonId;
+  // Seasonal promenade events state (Issue #13)
+  eventMode: 'auto' | 'manual';
+  manualEvent: ParkEventId;
   spottedConstellation: ConstellationDef | null;
   collectedConstellations: string[];
 
@@ -149,6 +153,8 @@ interface PlayerState {
   clearFlowerToast: () => void;
   setSeasonMode: (mode: 'auto' | 'manual') => void;
   setManualSeason: (season: SeasonId) => void;
+  setEventMode: (mode: 'auto' | 'manual') => void;
+  setManualEvent: (eventId: ParkEventId) => void;
   setSpottedConstellation: (c: ConstellationDef | null) => void;
   collectConstellation: (c: ConstellationDef) => void;
   setCollectedConstellations: (ids: string[]) => void;
@@ -206,6 +212,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   seasonMode: 'auto',
   manualSeason: getBrowserSeason(),
+  eventMode: 'auto',
+  manualEvent: getBrowserParkEvent(),
   spottedConstellation: null,
   collectedConstellations: [],
 
@@ -318,6 +326,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setSeasonMode: (mode) => set({ seasonMode: mode }),
   setManualSeason: (season) => set({ manualSeason: season }),
+  setEventMode: (mode) => set({ eventMode: mode }),
+  setManualEvent: (eventId) => set({ manualEvent: eventId }),
   setSpottedConstellation: (c) => set({ spottedConstellation: c }),
 
   collectConstellation: (c) => {
