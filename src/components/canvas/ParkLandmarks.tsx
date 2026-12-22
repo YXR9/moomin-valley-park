@@ -1464,24 +1464,448 @@ function Kokemus({ landmark }: { landmark: Landmark }) {
   );
 }
 
-/** 6. Little My's Attraction Cottage */
+/**
+ * 6. Little My Store — "Pikku Myy kauppa" (小不點商店／遊樂屋)
+ *    - Bright sunflower-yellow Nordic timber cabin rotated 180° so entrance faces away from river
+ *    - Wide white-soffit pitched dark roof with twin gable spotlights
+ *    - Crimson-red scalloped awning with white cursive "Pikku Myy kauppa"
+ *    - Open white French doors revealing cozy warm interior, chandelier & Little My display table
+ *    - Wrought-iron hanging signboard on the right, white wall line-art mural, 3 stacked wooden crates & left wire basket
+ */
 function LittleMyHouse({ landmark }: { landmark: Landmark }) {
   const toonGrad = useMemo(() => getStorybookToonGradient(), []);
+
+  // Custom gable pediment geometry
+  const gableGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-3.2, 0);
+    shape.lineTo(3.2, 0);
+    shape.lineTo(0, 1.88);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 5.2, bevelEnabled: false });
+    geo.translate(0, 0, -2.6);
+    return geo;
+  }, []);
+
+  // Crimson-red awning texture with white script "Pikku Myy kauppa"
+  const awningTex = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#c82c26';
+    ctx.fillRect(0, 0, 512, 256);
+    // Subtle canvas fabric highlight & bottom scallop shadow
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+    grad.addColorStop(0.82, 'rgba(0,0,0,0.02)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = '#fff9f0';
+    ctx.font = 'italic 600 44px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Pikku Myy kauppa', 256, 134);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  // Right-side wrought-iron hanging signboard texture
+  const hangingSignTex = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#242120';
+    ctx.beginPath();
+    ctx.arc(128, 128, 122, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e7c45a';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(128, 128, 112, 0, Math.PI * 2);
+    ctx.stroke();
+    // Little sunflower + Little My bun silhouette emblem
+    ctx.fillStyle = '#f5cb32';
+    ctx.beginPath();
+    ctx.arc(128, 92, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c82c26';
+    ctx.beginPath();
+    ctx.moveTo(114, 116);
+    ctx.lineTo(142, 116);
+    ctx.lineTo(150, 148);
+    ctx.lineTo(106, 148);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff8e8';
+    ctx.font = 'italic 700 26px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Pikku Myy', 128, 184);
+    ctx.font = '600 20px Georgia, serif';
+    ctx.fillText('kauppa', 128, 210);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  // White line-art mural of Little My & Sunflower on right yellow wall
+  const muralTex = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 384;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 256, 384);
+    ctx.strokeStyle = 'rgba(255, 253, 244, 0.94)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Little My head & onion bun
+    ctx.beginPath();
+    ctx.arc(92, 112, 34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(92, 68, 16, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Little eyes & cheeky smile
+    ctx.fillStyle = 'rgba(255, 253, 244, 0.94)';
+    ctx.beginPath();
+    ctx.arc(80, 108, 4, 0, Math.PI * 2);
+    ctx.arc(104, 108, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(92, 120, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    // Little My dress
+    ctx.beginPath();
+    ctx.moveTo(72, 146);
+    ctx.lineTo(54, 216);
+    ctx.lineTo(130, 216);
+    ctx.lineTo(112, 146);
+    ctx.closePath();
+    ctx.stroke();
+    // Tall blooming sunflower beside her
+    ctx.beginPath();
+    ctx.moveTo(176, 355);
+    ctx.quadraticCurveTo(184, 290, 174, 232);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(174, 206, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(
+        174 + Math.cos(a) * 28,
+        206 + Math.sin(a) * 28,
+        7,
+        13,
+        a + Math.PI / 2,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
   return (
     <group position={[landmark.x, 0, landmark.z]}>
-      <mesh position={[0, 2.1, 0]} castShadow receiveShadow>
-        <boxGeometry args={[6.2, 4.2, 4.8]} />
-        <meshToonMaterial color="#fae9cc" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0, 5.3, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[4.8, 2.8, 4]} />
-        <meshToonMaterial color="#d96b43" gradientMap={toonGrad} />
-      </mesh>
-      <mesh position={[0, 1.35, 2.45]}>
-        <boxGeometry args={[1.3, 2.5, 0.15]} />
-        <meshToonMaterial color="#a83d2d" gradientMap={toonGrad} />
-      </mesh>
-      <LandmarkBeacon landmark={landmark} height={8.2} />
+      {/* Rotate 180° so the entrance faces away from the river toward the plaza */}
+      <group rotation={[0, Math.PI, 0]}>
+        {/* Paved Stone Terrace Apron & Brown Doormat */}
+        <mesh position={[0, 0.04, 0.4]} receiveShadow>
+          <boxGeometry args={[8.4, 0.08, 7.0]} />
+          <meshToonMaterial color="#e6dcd0" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 0.095, 3.0]} receiveShadow>
+          <boxGeometry args={[2.1, 0.03, 0.85]} />
+          <meshToonMaterial color="#9a753f" gradientMap={toonGrad} />
+        </mesh>
+
+        {/* Grey Concrete Foundation Plinth */}
+        <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+          <boxGeometry args={[6.48, 0.4, 5.26]} />
+          <meshToonMaterial color="#c4c2bc" gradientMap={toonGrad} />
+        </mesh>
+
+        {/* Sunflower-Yellow Timber Cabin Walls (with open central doorway) */}
+        {/* Left Front Wall */}
+        <mesh position={[-2.1, 2.02, 2.48]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 3.24, 0.24]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+        {/* Right Front Wall */}
+        <mesh position={[2.1, 2.02, 2.48]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 3.24, 0.24]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+        {/* Doorway Header Wall */}
+        <mesh position={[0, 3.26, 2.48]} castShadow receiveShadow>
+          <boxGeometry args={[2.0, 0.76, 0.24]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+        {/* Back Wall */}
+        <mesh position={[0, 2.02, -2.48]} castShadow receiveShadow>
+          <boxGeometry args={[6.4, 3.24, 0.24]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+        {/* Left & Right Side Walls */}
+        <mesh position={[-3.08, 2.02, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.24, 3.24, 5.2]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[3.08, 2.02, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.24, 3.24, 5.2]} />
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+
+        {/* Triangular Gable Pediment */}
+        <mesh geometry={gableGeo} position={[0, 3.62, 0]} castShadow receiveShadow>
+          <meshToonMaterial color="#f5cb32" gradientMap={toonGrad} />
+        </mesh>
+
+        {/* Vertical Timber Plank Grooves & White Corner Trim */}
+        {[-2.8, -2.35, -1.9, -1.45, 1.45, 1.9, 2.35, 2.8].map((px, i) => (
+          <mesh key={i} position={[px, 2.02, 2.61]}>
+            <boxGeometry args={[0.03, 3.2, 0.02]} />
+            <meshBasicMaterial color="#e0b220" />
+          </mesh>
+        ))}
+        {[-3.17, 3.17].map((cx, i) => (
+          <mesh key={i} position={[cx, 2.02, 2.55]}>
+            <boxGeometry args={[0.14, 3.28, 0.14]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+
+        {/* Wide White-Soffit Pitched Gable Roof */}
+        {/* Left Roof Slope */}
+        <group position={[-2.06, 4.54, 0]} rotation={[0, 0, 0.52]}>
+          <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.6, 0.14, 6.4]} />
+            <meshToonMaterial color="#2c2826" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[4.58, 0.12, 6.38]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+        {/* Right Roof Slope */}
+        <group position={[2.06, 4.54, 0]} rotation={[0, 0, -0.52]}>
+          <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.6, 0.14, 6.4]} />
+            <meshToonMaterial color="#2c2826" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[4.58, 0.12, 6.38]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+        {/* Ridge Cap & Twin Black Gable Spotlights */}
+        <mesh position={[0, 5.66, 0]}>
+          <boxGeometry args={[0.26, 0.16, 6.44]} />
+          <meshToonMaterial color="#2c2826" gradientMap={toonGrad} />
+        </mesh>
+        {[-0.55, 0.55].map((sx, i) => (
+          <mesh key={i} position={[sx, 5.08, 2.86]} rotation={[0.45, 0, 0]}>
+            <cylinderGeometry args={[0.07, 0.09, 0.2, 8]} />
+            <meshStandardMaterial color="#1f1f1f" roughness={0.5} />
+          </mesh>
+        ))}
+
+        {/* Crimson-Red Scalloped Awning ("Pikku Myy kauppa") */}
+        <group position={[0, 3.24, 2.88]}>
+          <mesh rotation={[0.28, 0, 0]} castShadow>
+            <boxGeometry args={[2.56, 0.96, 0.08]} />
+            {awningTex ? (
+              <meshStandardMaterial map={awningTex} roughness={0.78} />
+            ) : (
+              <meshToonMaterial color="#c82c26" gradientMap={toonGrad} />
+            )}
+          </mesh>
+          {/* Scalloped Valance Trim along Bottom of Awning */}
+          {Array.from({ length: 11 }).map((_, idx) => (
+            <mesh
+              key={idx}
+              position={[-1.15 + idx * 0.23, -0.49, 0.14]}
+              rotation={[Math.PI / 2, 0, 0]}
+            >
+              <cylinderGeometry args={[0.115, 0.115, 0.06, 10]} />
+              <meshToonMaterial color="#b6241f" gradientMap={toonGrad} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* White Door Frame & Twin Open White Glass French Doors */}
+        <mesh position={[0, 2.91, 2.58]}>
+          <boxGeometry args={[2.22, 0.12, 0.12]} />
+          <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+        </mesh>
+        {/* Left Open French Door */}
+        <group position={[-1.02, 1.62, 2.6]} rotation={[0, -2.05, 0]}>
+          <mesh position={[0.48, 0, 0]} castShadow>
+            <boxGeometry args={[0.96, 2.46, 0.07]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0.48, 0.42, 0]}>
+            <boxGeometry args={[0.72, 1.15, 0.085]} />
+            <meshStandardMaterial color="#dcebf2" transparent opacity={0.48} roughness={0.15} />
+          </mesh>
+          <mesh position={[0.48, -0.65, 0]}>
+            <boxGeometry args={[0.72, 0.72, 0.085]} />
+            <meshStandardMaterial color="#dcebf2" transparent opacity={0.48} roughness={0.15} />
+          </mesh>
+        </group>
+        {/* Right Open French Door */}
+        <group position={[1.02, 1.62, 2.6]} rotation={[0, 2.05, 0]}>
+          <mesh position={[-0.48, 0, 0]} castShadow>
+            <boxGeometry args={[0.96, 2.46, 0.07]} />
+            <meshToonMaterial color="#faf7f0" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[-0.48, 0.42, 0]}>
+            <boxGeometry args={[0.72, 1.15, 0.085]} />
+            <meshStandardMaterial color="#dcebf2" transparent opacity={0.48} roughness={0.15} />
+          </mesh>
+          <mesh position={[-0.48, -0.65, 0]}>
+            <boxGeometry args={[0.72, 0.72, 0.085]} />
+            <meshStandardMaterial color="#dcebf2" transparent opacity={0.48} roughness={0.15} />
+          </mesh>
+        </group>
+
+        {/* Cozy Warm Interior visible through Open Doors */}
+        <mesh position={[0, 0.42, 0]}>
+          <boxGeometry args={[5.9, 0.06, 4.7]} />
+          <meshToonMaterial color="#c9b492" gradientMap={toonGrad} />
+        </mesh>
+        <mesh position={[0, 2.0, -2.32]}>
+          <planeGeometry args={[5.8, 3.1]} />
+          <meshStandardMaterial color="#f0d9ad" emissive="#e3b868" emissiveIntensity={0.22} />
+        </mesh>
+        {/* Warm Interior Chandelier */}
+        <group position={[0, 3.05, 0.55]}>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.5, 6]} />
+            <meshStandardMaterial color="#c9a55c" metalness={0.6} roughness={0.35} />
+          </mesh>
+          <mesh>
+            <torusGeometry args={[0.36, 0.03, 6, 16]} />
+            <meshStandardMaterial color="#d8b566" metalness={0.6} roughness={0.3} />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((bi) => {
+            const a = (bi / 5) * Math.PI * 2;
+            return (
+              <mesh key={bi} position={[Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36]}>
+                <sphereGeometry args={[0.065, 8, 8]} />
+                <meshStandardMaterial color="#fff7d6" emissive="#ffda75" emissiveIntensity={1.6} />
+              </mesh>
+            );
+          })}
+          <pointLight position={[0, -0.2, 0.3]} color="#ffe09e" intensity={3.2} distance={8} />
+        </group>
+        {/* Central Round Display Table with Little My Figurine */}
+        <group position={[0, 0.45, 0.5]}>
+          <mesh position={[0, 0.38, 0]}>
+            <cylinderGeometry args={[0.14, 0.22, 0.76, 10]} />
+            <meshToonMaterial color="#4a3424" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 0.78, 0]}>
+            <cylinderGeometry args={[0.72, 0.72, 0.08, 16]} />
+            <meshToonMaterial color="#593c28" gradientMap={toonGrad} />
+          </mesh>
+          {/* Tiny Little My Figurine on Display Table */}
+          <mesh position={[0, 1.0, 0]}>
+            <coneGeometry args={[0.16, 0.38, 10]} />
+            <meshToonMaterial color="#c82c26" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 1.24, 0]}>
+            <sphereGeometry args={[0.12, 10, 10]} />
+            <meshToonMaterial color="#f9e2cc" gradientMap={toonGrad} />
+          </mesh>
+          <mesh position={[0, 1.38, 0]}>
+            <sphereGeometry args={[0.07, 8, 8]} />
+            <meshToonMaterial color="#b3542d" gradientMap={toonGrad} />
+          </mesh>
+        </group>
+
+        {/* Twin Vintage Wall Sconces Flanking the Red Awning */}
+        {[-1.72, 1.72].map((lx, i) => (
+          <group key={i} position={[lx, 2.94, 2.66]}>
+            <mesh position={[0, 0.06, 0]}>
+              <coneGeometry args={[0.15, 0.1, 10]} />
+              <meshStandardMaterial color="#232323" roughness={0.45} />
+            </mesh>
+            <mesh position={[0, -0.02, 0]}>
+              <sphereGeometry args={[0.065, 8, 8]} />
+              <meshStandardMaterial color="#fff6d4" emissive="#ffd873" emissiveIntensity={1.1} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Right Side: Wrought-Iron Hanging Signboard ("門口的右方門牌") */}
+        <group position={[3.22, 2.98, 2.25]}>
+          {/* Black wrought-iron wall mounting plate & horizontal scroll arm */}
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[0.06, 0.72, 0.08]} />
+            <meshStandardMaterial color="#1f1e1e" metalness={0.5} roughness={0.5} />
+          </mesh>
+          <mesh position={[0.36, 0.24, 0]}>
+            <boxGeometry args={[0.72, 0.06, 0.06]} />
+            <meshStandardMaterial color="#1f1e1e" metalness={0.5} roughness={0.5} />
+          </mesh>
+          <mesh position={[0.24, -0.04, 0]} rotation={[0, 0, 0.65]}>
+            <boxGeometry args={[0.56, 0.045, 0.045]} />
+            <meshStandardMaterial color="#1f1e1e" metalness={0.5} roughness={0.5} />
+          </mesh>
+          {/* Hanging Round Vintage Signboard */}
+          <mesh position={[0.42, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.38, 0.38, 0.06, 20]} />
+            {hangingSignTex ? (
+              <meshStandardMaterial map={hangingSignTex} roughness={0.55} />
+            ) : (
+              <meshStandardMaterial color="#262321" roughness={0.5} />
+            )}
+          </mesh>
+        </group>
+
+        {/* Right Front Wall: White Hand-Drawn Line-Art Mural (Little My & Sunflower) */}
+        {muralTex && (
+          <mesh position={[2.22, 1.56, 2.62]}>
+            <planeGeometry args={[1.15, 1.72]} />
+            <meshBasicMaterial map={muralTex} transparent depthWrite={false} />
+          </mesh>
+        )}
+
+        {/* Bottom-Right: 3 Stacked Rustic Wooden Crates */}
+        {[
+          { pos: [1.85, 0.34, 2.92] as [number, number, number], size: [0.56, 0.52, 0.46] as [number, number, number], rot: 0.05 },
+          { pos: [2.46, 0.32, 2.88] as [number, number, number], size: [0.58, 0.48, 0.48] as [number, number, number], rot: -0.08 },
+          { pos: [2.36, 0.78, 2.86] as [number, number, number], size: [0.52, 0.44, 0.44] as [number, number, number], rot: 0.04 },
+        ].map((crate, i) => (
+          <mesh key={i} position={crate.pos} rotation={[0, crate.rot, 0]} castShadow receiveShadow>
+            <boxGeometry args={crate.size} />
+            <meshToonMaterial color="#96662f" gradientMap={toonGrad} />
+          </mesh>
+        ))}
+
+        {/* Left Front Wall: Small Black Wire Wall Basket */}
+        <mesh position={[-2.15, 1.65, 2.66]} rotation={[0, 0, Math.PI]}>
+          <cylinderGeometry args={[0.26, 0.16, 0.24, 10, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color="#242424" wireframe />
+        </mesh>
+      </group>
+
+      <LandmarkBeacon landmark={landmark} height={7.6} />
     </group>
   );
 }

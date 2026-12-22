@@ -496,12 +496,12 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: 'Meet characters hourly (09:00–17:00) in front of Moominhouse!',
     },
     'little-my-attraction': {
-      name: "Little My's Play Spot",
+      name: 'Little My Store (Pikku Myy kauppa)',
       area: 'Moominvalley Area',
-      shortDesc: 'Playful red-roofed theatre starring mischievous Little My.',
+      shortDesc: 'Sunflower-yellow boutique inspired by Little My sitting on a blooming sunflower.',
       story:
-        'Inside this charming red pavilion, Little My invites visitors into a witty, interactive storybook show full of surprises and laughter.',
-      highlight: 'Spot the warm red roof and cheerful story theatre entrance.',
+        'A cheerful sunflower-yellow cabin inspired by Little My sitting on a sunflower in Moominvalley. Inside, discover park-exclusive Little My goods, popular plush toys, 365 Days Keychains (¥990), Name Stamps (¥990), and Original Tissue Pouches (¥1,800).',
+      highlight: "Look for the crimson 'Pikku Myy kauppa' awning and right-side iron signboard!",
     },
     'hobgoblin-zipline': {
       name: "Hobgoblin's Zipline",
@@ -611,12 +611,12 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '¡Saluda a los personajes cada hora (09:00–17:00) frente a la casa!',
     },
     'little-my-attraction': {
-      name: 'Rincón de la Pequeña My',
+      name: 'Tienda de la Pequeña My (Pikku Myy kauppa)',
       area: 'Valle Moomin',
-      shortDesc: 'Pabellón de techo rojo dedicado a la traviesa Pequeña My.',
+      shortDesc: 'Cabaña amarilla inspirada en la Pequeña My sentada sobre un girasol.',
       story:
-        'Un teatro interactivo lleno de humor, sorpresas y el ingenio inconfundible de la Pequeña My.',
-      highlight: 'Descubre su alegre fachada roja junto a la plaza central.',
+        'Una encantadora tienda amarilla girasol inspirada en la Pequeña My. Aquí encontrarás artículos exclusivos del parque, peluches populares, llaveros 365 Días (¥990), sellos de nombre (¥990) y estuches originales (¥1,800).',
+      highlight: '¡Busca el toldo rojo «Pikku Myy kauppa» y el letrero de hierro a la derecha!',
     },
     'hobgoblin-zipline': {
       name: 'Tirolina del Duende',
@@ -726,12 +726,12 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: 'Triff die Figuren stündlich (09:00–17:00) vor dem Muminhaus!',
     },
     'little-my-attraction': {
-      name: 'Kleine Müs Spielplatz-Theater',
+      name: 'Kleine Mü Laden (Pikku Myy kauppa)',
       area: 'Mumintal',
-      shortDesc: 'Rot bedachter Pavillon der frechen Kleinen Mü.',
+      shortDesc: 'Sonnenblumengelbes Holzhaus inspiriert von der Kleinen Mü auf einer Sonnenblume.',
       story:
-        'In diesem gemütlichen Theater lädt die Kleine Mü zu einer witzigen, interaktiven Show voller Überraschungen ein.',
-      highlight: 'Achte auf das leuchtend rote Dach am Dorfplatz.',
+        'Ein fröhlicher gelber Laden mit parkexklusiven Kleine-Mü-Artikeln, beliebten Plüschfiguren, 365-Tage-Schlüsselanhängern (¥990), Namensstempeln (¥990) und Original-Taschentuchtaschen (¥1.800).',
+      highlight: 'Halte Ausschau nach der roten Markise „Pikku Myy kauppa“ und dem Eisenschild rechts!',
     },
     'hobgoblin-zipline': {
       name: 'Zauberer-Seilrutsche',
@@ -841,12 +841,12 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '09:00〜17:00 の毎正時にキャラクターと記念撮影しよう！',
     },
     'little-my-attraction': {
-      name: 'リトルミイのプレイスポット',
+      name: 'リトルミイの店（Pikku Myy kauppa）',
       area: 'ムーミン谷エリア',
-      shortDesc: 'いたずら好きなリトルミイが主役の赤い屋根のシアター。',
+      shortDesc: 'ひまわりの上にちょこんと座るリトルミイをイメージした黄色いショップ。',
       story:
-        'リトルミイのユーモアあふれる参加型シアターで、可愛くてちょっとスリリングな物語を体験できます。',
-      highlight: '広場に映える赤い屋根のパビリオンを探してみよう。',
+        'ムーミン谷に咲くひまわりの上に座るリトルミイをモチーフにしたショップ。人気のぬいぐるみや365日キーホルダー（¥990）、ネームスタンプ（¥990）、オリジナルティッシュポーチ（¥1,800）など、ここでしか手に入らない限定グッズが揃います。',
+      highlight: '赤い「Pikku Myy kauppa」オーニングと右側のアイアン看板が目印！',
     },
     'hobgoblin-zipline': {
       name: '飛行おにのジップラインアドベンチャー',
@@ -956,12 +956,12 @@ const LANDMARK_TRANSLATIONS: Record<
       highlight: '09:00~17:00 매 정시, 무민 하우스 앞에서 캐릭터와 사진을 찍으세요!',
     },
     'little-my-attraction': {
-      name: '리틀 미이의 놀이 극장',
+      name: '리틀 미이 스토어 (Pikku Myy kauppa)',
       area: '무민 골짜기',
-      shortDesc: '장난꾸러기 리틀 미이가 주인공인 빨간 지붕 극장.',
+      shortDesc: '무민 골짜기 해바라기 위에 앉은 리틀 미이를 모티브로 한 노란 목조 숍.',
       story:
-        '유쾌하고 재치 넘치는 리틀 미이의 참여형 스토리 극장에서 즐거운 반전을 경험할 수 있습니다.',
-      highlight: '광장에서 눈에 띄는 따뜻한 빨간 지붕을 찾아보세요.',
+        '해바라기 위에 앉은 리틀 미이에서 영감을 받은 전용 굿즈 스토어입니다. 인기 봉제 인형을 비롯해 365일 키링(¥990), 네임 스탬프(¥990), 오리지널 티슈 파우치(¥1,800) 등 파크 한정 리틀 미이 굿즈를 만나볼 수 있습니다.',
+      highlight: '붉은 「Pikku Myy kauppa」 어닝과 오른쪽 철제 간판을 찾아보세요!',
     },
     'hobgoblin-zipline': {
       name: '호브고블린 짚라인',

@@ -300,19 +300,42 @@ export const LANDMARKS: Landmark[] = [
   }),
   createLandmark({
     id: 'little-my-attraction',
-    nameZh: '小不點遊樂屋',
-    nameEn: "Little My's Shop & Attraction",
+    nameZh: '小不點遊樂屋（Pikku Myy kauppa）',
+    nameEn: 'Little My Store (Pikku Myy kauppa)',
     area: 'Moominvalley Area',
     mapU: 0.275,
     mapV: 0.585,
     triggerRadius: 10,
     collisionRadius: 4.2,
-    accentColor: '#d16b3b',
-    shortDesc: '充滿俏皮惡作劇與互動驚喜的溫暖木屋。',
+    accentColor: '#e6b233',
+    shortDesc: '以坐在嚕嚕米谷向日葵上的小不點為靈感打造的鵝黃色木屋專賣店，集結園區限定小不點周邊與人氣玩偶。',
     story:
-      '住著勇敢又調皮的小不點！屋內充滿奇思妙想的互動機關與可愛週邊，展現小不點率真直爽的迷人魅力。',
-    highlight: '位於嚕嚕米之家與湖畔沐浴小屋之間，順路即可一次造訪。',
-    spawnOffset: [5, 7],
+      '「Little My Store（芬蘭語：Pikku Myy kauppa）」是以坐在嚕嚕米谷盛開向日葵上的小不點為靈感打造的專屬主題木屋。鮮明的向日葵鵝黃色外牆搭配深紅波浪遮雨棚與溫馨水晶吊燈，屋內滿滿都是只有在嚕嚕米主題公園才買得到的小不點限定商品與人氣絨毛玩偶！',
+    highlight: '門口右側掛有古典鐵藝吊牌與小不點向日葵白線壁畫，屋內擺放著 365 天生日鑰匙圈與小不點印章等園區限定商品！',
+    photos: [
+      {
+        src: '/images/landmarks/little-my-store.jpg',
+        caption: '小不點遊樂屋（Pikku Myy kauppa）實景：向日葵黃木屋、深紅「Pikku Myy kauppa」遮雨棚、敞開的白色法式對開門與右側鐵藝門牌',
+      },
+    ],
+    travelGuide: {
+      originStory:
+        '小不點個性率真直爽、總帶著俏皮微笑。這座專賣店以「坐在嚕嚕米谷向日葵上的小不點」為設計主題，從向日葵黃色木板外牆、右側牆面上的白線向日葵壁畫到屋內溫暖的木質展示桌，處處展現小不點獨有的活力魅力。',
+      highlights: [
+        '【園區限定小不點周邊】專門收錄只有在嚕嚕米主題公園才能入手的小不點主題商品，包含超人氣絨毛玩偶。',
+        '【人氣推薦商品】「365 Days Keychain (Little My)」¥990（含稅）、「Name Stamp 小不點姓名印章」¥990（含稅）、「Original Tissue Pouch 原創面紙收納包」¥1,800（含稅）。',
+        '【必拍建築外觀】向日葵黃木屋、酒紅色「Pikku Myy kauppa」法文感手寫遮雨棚、白色法式雙開門與右側木箱壁畫角落。',
+      ],
+      visitorTips: [
+        '位於 Moominvalley Area 核心區域，鄰近 Emma\'s Theatre 劇場草坪與嚕嚕米之家，逛完劇場即可順路入店尋寶。',
+        '店內支援多元付款方式：信用卡、電子貨幣、交通 IC 卡、QR Code 行動支付與現金皆可使用。',
+        '熱門限定商品為限量販售，偶有售罄情況，看到喜歡的小不點小物建議直接入手。',
+      ],
+      officialLinks: [
+        { label: '官網：Little My Store（小不點商店）商品與介紹', url: 'https://metsa-hanno.com/en/place/1838/' },
+      ],
+    },
+    spawnOffset: [0, -8.5],
   }),
   createLandmark({
     id: 'hobgoblin-zipline',

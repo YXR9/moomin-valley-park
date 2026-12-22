@@ -28,6 +28,8 @@ const PHOTO_CAPTIONS: Record<Exclude<Locale, 'zh-TW'>, Record<string, string>> =
       "Snufkin's Tent: Deep green conical tent on a wooden deck, Snufkin statue seated on a fallen log, twig campfire, and stump benches.",
     '/images/landmarks/metsa-village.jpg':
       'Metsä Village Market Hall: Charred cedar exterior, warm timber "metsä village." facade, wide outdoor steps, and lakeside parasols.',
+    '/images/landmarks/little-my-store.jpg':
+      'Little My Store (Pikku Myy kauppa): Sunflower-yellow timber cottage, crimson awning, open white French doors, and wrought-iron signboard.',
   },
 
   es: {
@@ -57,6 +59,8 @@ const PHOTO_CAPTIONS: Record<Exclude<Locale, 'zh-TW'>, Record<string, string>> =
       'Tienda de Snufkin: Tienda cónica verde sobre tarima de madera, estatua de Snufkin en un tronco, fogata y bancos de tocón.',
     '/images/landmarks/metsa-village.jpg':
       'Market Hall de Metsä Village: Fachada de cedro oscuro con el letrero «metsä village.», escalinata exterior y sombrillas.',
+    '/images/landmarks/little-my-store.jpg':
+      'Tienda de la Pequeña My (Pikku Myy kauppa): Cabaña amarilla girasol, toldo carmesí, puertas francesas blancas y letrero de hierro.',
   },
 
   de: {
@@ -86,6 +90,8 @@ const PHOTO_CAPTIONS: Record<Exclude<Locale, 'zh-TW'>, Record<string, string>> =
       'Schnupferichs Zelt: Dunkelgrünes Kegelzelt auf Holzdeck, Schnupferich-Statue auf einem Baumstamm, Lagerfeuer und Holzstümpfe.',
     '/images/landmarks/metsa-village.jpg':
       'Metsä Village Markthalle: Dunkle Zedernholzfassade mit „metsä village.“-Schriftzug, Außentreppe und Sonnenschirmen.',
+    '/images/landmarks/little-my-store.jpg':
+      'Kleine Mü Laden (Pikku Myy kauppa): Sonnenblumengelbes Holzhaus, rote Markise, weiße Flügeltüren und schmiedeeisernes Schild.',
   },
 
   ja: {
@@ -115,6 +121,8 @@ const PHOTO_CAPTIONS: Record<Exclude<Locale, 'zh-TW'>, Record<string, string>> =
       'スナフキンのテント：ウッドデッキ上の深緑の円錐テント、倒木に座るスナフキン像、焚き火と切り株ベンチ。',
     '/images/landmarks/metsa-village.jpg':
       'メッツァビレッジ マーケットホール：焼杉の外壁、「metsä village.」サイン、大階段とパラソル席。',
+    '/images/landmarks/little-my-store.jpg':
+      'リトルミイの店（Pikku Myy kauppa）：ひまわり色の木造コテージ、赤いオーニング、白い両開き扉と右側のアイアン看板。',
   },
 
   ko: {
@@ -144,6 +152,8 @@ const PHOTO_CAPTIONS: Record<Exclude<Locale, 'zh-TW'>, Record<string, string>> =
       '스너프킨의 텐트: 나무 데크 위 짙은 초록 원뿔 텐트, 통나무에 앉은 스너프킨 동상, 모닥불과 그루터기 벤치.',
     '/images/landmarks/metsa-village.jpg':
       '메차 빌리지 마켓 홀: 짙은 삼나무 외관, 「metsä village.」 간판, 야외 대형 계단과 파라솔 좌석.',
+    '/images/landmarks/little-my-store.jpg':
+      '리틀 미이 스토어 (Pikku Myy kauppa): 해바라기 노란 목조 오두막, 진홍색 어닝, 하얀 양여닫이문과 철제 간판.',
   },
 };
 
@@ -169,6 +179,7 @@ const OFFICIAL_LINK_LABELS: Record<
       'Official Site: Market Hall 1F Food & Goods',
     'https://metsa-hanno.com/en/place/32875/':
       'Official Site: Market Hall 2F Nordic Shops',
+    'https://metsa-hanno.com/en/place/1838/': 'Official Site: Little My Store',
   },
 
   es: {
@@ -189,6 +200,7 @@ const OFFICIAL_LINK_LABELS: Record<
       'Sitio oficial: Market Hall 1F Gastronomía',
     'https://metsa-hanno.com/en/place/32875/':
       'Sitio oficial: Market Hall 2F Diseño Nórdico',
+    'https://metsa-hanno.com/en/place/1838/': 'Sitio oficial: Tienda de la Pequeña My',
   },
 
   de: {
@@ -209,6 +221,7 @@ const OFFICIAL_LINK_LABELS: Record<
       'Offizielle Website: Market Hall 1F Essen & Shops',
     'https://metsa-hanno.com/en/place/32875/':
       'Offizielle Website: Market Hall 2F Nordische Marken',
+    'https://metsa-hanno.com/en/place/1838/': 'Offizielle Website: Kleine Mü Laden',
   },
 
   ja: {
@@ -226,6 +239,7 @@ const OFFICIAL_LINK_LABELS: Record<
     'https://metsa-hanno.com/en/place/33890/': '公式サイト：スナフキンのテント',
     'https://metsa-hanno.com/en/place/32874/': '公式サイト：マーケットホール 1F グルメ',
     'https://metsa-hanno.com/en/place/32875/': '公式サイト：マーケットホール 2F 北欧雑貨',
+    'https://metsa-hanno.com/en/place/1838/': '公式サイト：リトルミイの店',
   },
 
   ko: {
@@ -243,6 +257,7 @@ const OFFICIAL_LINK_LABELS: Record<
     'https://metsa-hanno.com/en/place/33890/': '공식 사이트: 스너프킨의 텐트',
     'https://metsa-hanno.com/en/place/32874/': '공식 사이트: 마켓 홀 1F 푸드 & 굿즈',
     'https://metsa-hanno.com/en/place/32875/': '공식 사이트: 마켓 홀 2F 북유럽 숍',
+    'https://metsa-hanno.com/en/place/1838/': '공식 사이트: 리틀 미이 스토어',
   },
 };
 
