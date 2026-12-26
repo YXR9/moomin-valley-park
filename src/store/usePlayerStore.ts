@@ -106,6 +106,7 @@ interface PlayerState {
   isCollectionOpen: boolean;
   isControlsHintVisible: boolean;
   isSceneReady: boolean;
+  isIdleOrbit: boolean;
   soundEnabled: boolean;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   lastSavedAt: string | null;
@@ -172,6 +173,7 @@ interface PlayerState {
   setCollectionOpen: (open: boolean) => void;
   setControlsHintVisible: (visible: boolean) => void;
   setSceneReady: (ready: boolean) => void;
+  setIdleOrbit: (idle: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSaveStatus: (status: 'idle' | 'saving' | 'saved' | 'error', timestamp?: string) => void;
   setTimeMode: (mode: 'auto' | 'manual') => void;
@@ -228,6 +230,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   isCollectionOpen: false,
   isControlsHintVisible: true,
   isSceneReady: false,
+  isIdleOrbit: false,
   soundEnabled: false,
   saveStatus: 'idle',
   lastSavedAt: null,
@@ -441,6 +444,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setCollectionOpen: (open) => set({ isCollectionOpen: open }),
   setControlsHintVisible: (visible) => set({ isControlsHintVisible: visible }),
   setSceneReady: (ready) => set({ isSceneReady: ready }),
+  setIdleOrbit: (idle) => set({ isIdleOrbit: idle }),
   setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
   setSaveStatus: (status, timestamp) =>
     set((state) => ({

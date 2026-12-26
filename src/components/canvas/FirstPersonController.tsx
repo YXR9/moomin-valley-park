@@ -18,6 +18,7 @@ const WALK_SPEED = 11.5;
 const RUN_MULTIPLIER = 1.65;
 const LOOK_SENSITIVITY = 0.0022;
 const KEY_TURN_SPEED = 1.8;
+const IDLE_TIMEOUT_MS = 15000;
 
 export function FirstPersonController() {
   const { camera, gl } = useThree();
@@ -35,6 +36,17 @@ export function FirstPersonController() {
   const lastNearbyIdRef = useRef<string | null>(null);
   const lastNearbyFlowerIdRef = useRef<string | null>(null);
 
+  // Idle showcase / panoramic orbit camera state (Issue #17)
+  const lastActivityRef = useRef<number>(performance.now());
+  const idleActiveRef = useRef<boolean>(false);
+  const idleBlendRef = useRef<number>(0);
+  const idleAngleRef = useRef<number>(0);
+  const idleCenterRef = useRef(new THREE.Vector3());
+  const fpCamPosRef = useRef(new THREE.Vector3());
+  const fpTargetRef = useRef(new THREE.Vector3());
+  const orbitCamPosRef = useRef(new THREE.Vector3());
+  const blendedTargetRef = useRef(new THREE.Vector3());
+
   const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
 
   // Initialize camera at spawn
@@ -45,9 +57,17 @@ export function FirstPersonController() {
     usePlayerStore.getState().setSceneReady(true);
   }, [camera]);
 
-  // Keyboard, Pointer Lock, and Mouse-Drag Look listeners
+  // Keyboard, Pointer Lock, Touch, and Mouse-Drag Look listeners
   useEffect(() => {
     const domElement = gl.domElement;
+
+    const markActivity = () => {
+      lastActivityRef.current = performance.now();
+      if (idleActiveRef.current) {
+        idleActiveRef.current = false;
+        usePlayerStore.getState().setIdleOrbit(false);
+      }
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       // Ignore keyboard shortcuts if typing in an input
@@ -58,6 +78,7 @@ export function FirstPersonController() {
         return;
       }
 
+      markActivity();
       keysRef.current[e.code] = true;
 
       if (e.code === 'KeyP') {
@@ -145,6 +166,7 @@ export function FirstPersonController() {
       const locked = document.pointerLockElement === domElement;
       usePlayerStore.getState().setPointerLocked(locked);
       if (locked) {
+        markActivity();
         usePlayerStore.getState().setControlsHintVisible(false);
       }
     };
@@ -160,6 +182,7 @@ export function FirstPersonController() {
       ) {
         return;
       }
+      markActivity();
       isDraggingRef.current = true;
       lastMouseRef.current = { x: e.clientX, y: e.clientY };
       state.setControlsHintVisible(false);
@@ -175,6 +198,7 @@ export function FirstPersonController() {
       ) {
         return;
       }
+      markActivity();
       if (
         document.pointerLockElement !== domElement &&
         typeof domElement.requestPointerLock === 'function'
@@ -189,12 +213,14 @@ export function FirstPersonController() {
 
     const onMouseMove = (e: MouseEvent) => {
       if (document.pointerLockElement === domElement) {
+        markActivity();
         yawRef.current -= e.movementX * LOOK_SENSITIVITY;
         pitchRef.current = Math.max(
           -0.65,
           Math.min(1.15, pitchRef.current - e.movementY * LOOK_SENSITIVITY)
         );
       } else if (isDraggingRef.current) {
+        markActivity();
         const dx = e.clientX - lastMouseRef.current.x;
         const dy = e.clientY - lastMouseRef.current.y;
         lastMouseRef.current = { x: e.clientX, y: e.clientY };
@@ -206,6 +232,9 @@ export function FirstPersonController() {
       }
     };
 
+    const onTouchActivity = () => markActivity();
+    const onExitIdleEvent = () => markActivity();
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     document.addEventListener('pointerlockchange', onPointerLockChange);
@@ -213,6 +242,10 @@ export function FirstPersonController() {
     domElement.addEventListener('dblclick', onDoubleClick);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('touchstart', onTouchActivity, { passive: true });
+    window.addEventListener('touchmove', onTouchActivity, { passive: true });
+    window.addEventListener('wheel', onTouchActivity, { passive: true });
+    window.addEventListener('moomin:exit-idle', onExitIdleEvent);
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
@@ -222,6 +255,10 @@ export function FirstPersonController() {
       domElement.removeEventListener('dblclick', onDoubleClick);
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('touchstart', onTouchActivity);
+      window.removeEventListener('touchmove', onTouchActivity);
+      window.removeEventListener('wheel', onTouchActivity);
+      window.removeEventListener('moomin:exit-idle', onExitIdleEvent);
     };
   }, [gl]);
 
@@ -332,17 +369,79 @@ export function FirstPersonController() {
     }
 
     const bobOffset = isMoving ? Math.sin(bobPhaseRef.current) * 0.065 : 0;
-    camera.position.set(
-      posRef.current.x,
-      EYE_HEIGHT + bobOffset,
-      posRef.current.z
-    );
+    const now = performance.now();
 
-    euler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
-    camera.quaternion.setFromEuler(euler.current);
+    // Update Idle Showcase / Panoramic Orbit Camera state
+    if (!state.isSceneReady || isModalOpen || isMoving || state.boatRide?.active) {
+      lastActivityRef.current = now;
+      if (idleActiveRef.current) {
+        idleActiveRef.current = false;
+        state.setIdleOrbit(false);
+      }
+    } else if (!idleActiveRef.current && now - lastActivityRef.current >= IDLE_TIMEOUT_MS) {
+      idleActiveRef.current = true;
+      state.setIdleOrbit(true);
+
+      const focal = state.nearbyLandmark;
+      const cx = focal
+        ? THREE.MathUtils.lerp(posRef.current.x, focal.x, 0.72)
+        : posRef.current.x;
+      const cz = focal
+        ? THREE.MathUtils.lerp(posRef.current.z, focal.z, 0.72)
+        : posRef.current.z;
+      idleCenterRef.current.set(cx, 2.5, cz);
+      idleAngleRef.current = yawRef.current;
+    }
+
+    if (idleActiveRef.current) {
+      idleBlendRef.current = Math.min(1, idleBlendRef.current + delta * 0.65);
+      idleAngleRef.current += delta * 0.14;
+    } else {
+      idleBlendRef.current = Math.max(0, idleBlendRef.current - delta * 2.8);
+    }
+
+    if (idleBlendRef.current > 0.001) {
+      const t = idleBlendRef.current;
+      const ease = t * t * (3 - 2 * t);
+
+      fpCamPosRef.current.set(
+        posRef.current.x,
+        EYE_HEIGHT + bobOffset,
+        posRef.current.z
+      );
+      const cosP = Math.cos(pitchRef.current);
+      fpTargetRef.current.set(
+        posRef.current.x - Math.sin(yawRef.current) * cosP * 12,
+        EYE_HEIGHT + bobOffset + Math.sin(pitchRef.current) * 12,
+        posRef.current.z - Math.cos(yawRef.current) * cosP * 12
+      );
+
+      const orbitRadius = 15.5;
+      const orbitHeight = 7.4 + Math.sin(idleAngleRef.current * 1.4) * 1.1;
+      orbitCamPosRef.current.set(
+        idleCenterRef.current.x + Math.sin(idleAngleRef.current) * orbitRadius,
+        orbitHeight,
+        idleCenterRef.current.z + Math.cos(idleAngleRef.current) * orbitRadius
+      );
+
+      camera.position.lerpVectors(fpCamPosRef.current, orbitCamPosRef.current, ease);
+      blendedTargetRef.current.lerpVectors(
+        fpTargetRef.current,
+        idleCenterRef.current,
+        ease
+      );
+      camera.lookAt(blendedTargetRef.current);
+    } else {
+      camera.position.set(
+        posRef.current.x,
+        EYE_HEIGHT + bobOffset,
+        posRef.current.z
+      );
+      euler.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler.current);
+    }
 
     // Sync to Zustand store at ~25Hz for smooth MiniMap updates without thrashing React
-    const now = performance.now();
     if (now - lastSyncRef.current > 40) {
       lastSyncRef.current = now;
       state.setTransform(

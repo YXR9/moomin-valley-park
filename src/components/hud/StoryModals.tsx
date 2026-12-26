@@ -66,6 +66,7 @@ export function StoryModals() {
   const isCollectionOpen = usePlayerStore((s) => s.isCollectionOpen);
   const isControlsHintVisible = usePlayerStore((s) => s.isControlsHintVisible);
   const isSceneReady = usePlayerStore((s) => s.isSceneReady);
+  const isIdleOrbit = usePlayerStore((s) => s.isIdleOrbit);
   const cloudConflict = usePlayerStore((s) => s.cloudConflict);
 
   const setActiveLandmark = usePlayerStore((s) => s.setActiveLandmark);
@@ -149,6 +150,19 @@ export function StoryModals() {
             <p>{ui.loadingSubtitle}</p>
           </div>
         </div>
+      )}
+
+      {/* 1b. Idle Showcase / Panoramic Orbit Mode Pill */}
+      {isIdleOrbit && noBlockingModal && isSceneReady && (
+        <button
+          id="idle-orbit-pill"
+          type="button"
+          className="idle-orbit-pill"
+          onClick={() => window.dispatchEvent(new CustomEvent('moomin:exit-idle'))}
+        >
+          <Compass size={15} className="idle-orbit-spin" />
+          <span>{ui.idleOrbitHint}</span>
+        </button>
       )}
 
       {/* 2. Floating Action Prompts */}

@@ -77,6 +77,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: '或點擊採摘壓花',
     arrivedAtLandmark: (name) => `抵達 ${name}`,
     pressKeyOrClickStory: '或點擊查看故事',
+    idleOrbitHint: '全景環繞預覽中・任意操作或點擊畫面恢復漫步',
 
     noticeBoardModalTitle: '嚕嚕米之家・今日角色見面會班表',
     noticeBoardModalSubtitle:
@@ -285,6 +286,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: 'or click to press flower',
     arrivedAtLandmark: (name) => `Arrived at ${name}`,
     pressKeyOrClickStory: 'or click for story',
+    idleOrbitHint: 'Scenic Orbit View · Move or tap anywhere to resume',
 
     noticeBoardModalTitle: "Moominhouse · Today's Meet & Greet Schedule",
     noticeBoardModalSubtitle:
@@ -495,6 +497,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: 'o haz clic para prensar',
     arrivedAtLandmark: (name) => `Llegaste a ${name}`,
     pressKeyOrClickStory: 'o haz clic para ver historia',
+    idleOrbitHint: 'Vista panorámica · Toca o muévete para continuar',
 
     noticeBoardModalTitle: 'Casa Moomin · Horario de encuentros de hoy',
     noticeBoardModalSubtitle:
@@ -705,6 +708,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: 'oder klicken zum Pressen',
     arrivedAtLandmark: (name) => `Angekommen bei ${name}`,
     pressKeyOrClickStory: 'oder klicken für Geschichte',
+    idleOrbitHint: 'Panorama-Rundflug · Zum Fortsetzen tippen oder bewegen',
 
     noticeBoardModalTitle: 'Muminhaus · Heutiger Treffplan',
     noticeBoardModalSubtitle:
@@ -915,6 +919,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: 'またはクリックで押し花にする',
     arrivedAtLandmark: (name) => `${name} に到着`,
     pressKeyOrClickStory: 'またはクリックでストーリーを見る',
+    idleOrbitHint: 'パノラマ周回ビュー中・操作またはタップで散策に戻る',
 
     noticeBoardModalTitle: 'ムーミン屋敷・本日のグリーティング予定表',
     noticeBoardModalSubtitle:
@@ -1122,6 +1127,7 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
     pressKeyOrClickFlower: '또는 클릭하여 압화 채집',
     arrivedAtLandmark: (name) => `${name} 도착`,
     pressKeyOrClickStory: '또는 클릭하여 이야기 보기',
+    idleOrbitHint: '파노라마 둘러보기 중 · 조작하거나 터치하면 산책 재개',
 
     noticeBoardModalTitle: '무민 하우스 · 오늘의 캐릭터 그리팅 시간표',
     noticeBoardModalSubtitle:

@@ -96,6 +96,7 @@ export interface UiStrings {
   pressKeyOrClickFlower: string;
   arrivedAtLandmark: (name: string) => string;
   pressKeyOrClickStory: string;
+  idleOrbitHint: string;
 
   // Notice Board Modal
   noticeBoardModalTitle: string;
