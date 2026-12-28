@@ -7,6 +7,7 @@ import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { getBrowserParkEvent, type ParkEventId } from '@/lib/events';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { AuroraBorealis } from './AuroraBorealis';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -449,7 +450,6 @@ function WinterWonderlandInstallation() {
   const orbRef = useRef<THREE.InstancedMesh>(null);
   const icicleRef = useRef<THREE.InstancedMesh>(null);
   const orbMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const auroraGroupRef = useRef<THREE.Group>(null);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const tmpColor = useMemo(() => new THREE.Color(), []);
@@ -520,15 +520,6 @@ function WinterWonderlandInstallation() {
       }
       orbRef.current.instanceMatrix.needsUpdate = true;
       icicleRef.current.instanceMatrix.needsUpdate = true;
-    }
-
-    // Aurora Borealis dances across the twilight & night sky
-    if (auroraGroupRef.current) {
-      auroraGroupRef.current.visible = tod.nightFactor > 0.18;
-      auroraGroupRef.current.children.forEach((child, idx) => {
-        child.position.y = 42 + idx * 4 + Math.sin(t * 0.5 + idx * 1.4) * 2.2;
-        child.rotation.z = Math.sin(t * 0.32 + idx) * 0.07;
-      });
     }
   });
 
@@ -612,26 +603,8 @@ function WinterWonderlandInstallation() {
         <pointLight position={[0, 3.2, 2.2]} color="#bce8ff" intensity={2.4} distance={10} />
       </group>
 
-      {/* Rippling Aurora Borealis Curtains in the Night Sky */}
-      <group ref={auroraGroupRef} position={[-25, 0, -45]} visible={false}>
-        {[
-          { x: -16, z: 0, w: 68, h: 16, col: '#45f5c6', rotY: 0.14 },
-          { x: 18, z: -10, w: 62, h: 14, col: '#69d2ff', rotY: -0.18 },
-          { x: 2, z: 8, w: 54, h: 12, col: '#9580ff', rotY: 0.06 },
-        ].map((band, idx) => (
-          <mesh key={idx} position={[band.x, 42 + idx * 4, band.z]} rotation={[0, band.rotY, 0]}>
-            <planeGeometry args={[band.w, band.h, 1, 1]} />
-            <meshBasicMaterial
-              color={band.col}
-              transparent
-              opacity={0.22}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              blending={THREE.AdditiveBlending}
-            />
-          </mesh>
-        ))}
-      </group>
+      {/* Sweeping Curved Ribbon Aurora Borealis Curtains in the Night Sky */}
+      <AuroraBorealis />
     </group>
   );
 }
