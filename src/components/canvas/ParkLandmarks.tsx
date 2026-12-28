@@ -4,7 +4,12 @@ import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Float, Html, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
-import { LAKE_ELLIPSES, LANDMARKS, type Landmark } from '@/lib/coordinates';
+import {
+  LAKE_ELLIPSES,
+  LANDMARKS,
+  WESTERN_SEA_SHORE_X,
+  type Landmark,
+} from '@/lib/coordinates';
 import { getLocalizedLandmark } from '@/lib/i18n';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
@@ -54,6 +59,18 @@ function getLakeInsideAlpha(worldX: number, worldZ: number): number {
   if (minR >= 0.99) return 1;
   if (minR <= 0.93) return 0;
   return (minR - 0.93) / (0.99 - 0.93);
+}
+
+/**
+ * Returns 1.0 everywhere on land and across the Western Sea coastline,
+ * and feathers smoothly 1.0 -> 0.0 once inside the Western Sea open water.
+ */
+function getSeaInsideAlpha(worldX: number): number {
+  const outer = WESTERN_SEA_SHORE_X - 1.2;
+  const inner = WESTERN_SEA_SHORE_X - 6.4;
+  if (worldX >= outer) return 1;
+  if (worldX <= inner) return 0;
+  return (worldX - inner) / (outer - inner);
 }
 
 function LandmarkBeacon({
@@ -779,12 +796,30 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
   const plankTex = useMemo(() => getMoominhousePlankTexture(), []);
   const streamTex = useMemo(() => getFlowingStreamTexture(), []);
   const streamMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const streamMeshRef = useRef<THREE.Mesh>(null);
   const tmpWaterCol = useMemo(() => new THREE.Color(), []);
 
-  useFrame((_, delta) => {
-    streamTex.offset.x -= delta * 0.28;
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.08);
+    const state = usePlayerStore.getState();
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const isRainy = activeWeather === 'rainy';
+
+    // Flow westward under Moominhouse bridge out toward the Western Sea (faster when rainy)
+    streamTex.offset.x += delta * (isRainy ? 0.95 : 0.34);
     if (streamMatRef.current) {
       streamMatRef.current.color.copy(computeLakeWaterColor(tmpWaterCol));
+    }
+    if (streamMeshRef.current) {
+      const targetSwellY = isRainy ? 0.095 : 0;
+      streamMeshRef.current.position.y = THREE.MathUtils.lerp(
+        streamMeshRef.current.position.y,
+        targetSwellY,
+        delta * 2.5
+      );
     }
   });
 
@@ -799,12 +834,14 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
     []
   );
 
-  // Continuous winding stream flowing from west meadow, under Moominhouse bridge, all the way into Lake Miyazawa!
+  // Continuous winding river connecting Western Sea (west) <-> under Moominhouse bridge <-> Lake Miyazawa (east)
   const { streamGeo, streamBankGeo, streamRocks } = useMemo(() => {
-    // Coordinates relative to bridge group at (landmark.x, 0, landmark.z + 12.8)
+    // Coordinates relative to bridge group at (landmark.x, 0, landmark.z + 12.8) = (-76.7, 0, 20.0)
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-14, 0, 0.9),
-      new THREE.Vector3(-5, 0, 0.2),
+      new THREE.Vector3(-32.0, 0, -4.6), // Merges seamlessly into Western Sea (world x = -108.7, z = 15.4)
+      new THREE.Vector3(-24.5, 0, -2.6), // River mouth crossing sandy coastline (world x = -101.2, z = 17.4)
+      new THREE.Vector3(-15.5, 0, -0.6), // Winding west across open meadow (world x = -92.2, z = 19.4)
+      new THREE.Vector3(-6.5, 0, 0.1),
       new THREE.Vector3(0, 0, 0), // Passes straight under Moominhouse wooden arch bridge
       new THREE.Vector3(10, 0, -0.5),
       new THREE.Vector3(23, 0, -2.2),
@@ -822,7 +859,7 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
       taperAtMouth = false,
       fadeAlphaAtMouth = false
     ) => {
-      const segs = 84;
+      const segs = 104;
       const positions: number[] = [];
       const uvs: number[] = [];
       const colors: number[] = [];
@@ -835,12 +872,22 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         const tan = curve.getTangentAt(t).normalize();
         const nx = -tan.z;
         const nz = tan.x;
-        // Gently widen into a natural delta as it enters Lake Miyazawa
-        let halfW = baseHalfW + Math.pow(t, 2.6) * deltaFlare;
-        const mouthBlend = Math.max(0, Math.min(1, (t - 0.78) / 0.16));
-        const y = landY + (lakeY - landY) * mouthBlend;
+        // Gently widen into natural river deltas at both the Western Sea mouth (t -> 0) and Lake Miyazawa (t -> 1)
+        const westFlare = Math.pow(Math.max(0, 1 - t / 0.24), 2.1) * (deltaFlare * 1.15);
+        const eastFlare = Math.pow(t, 2.6) * deltaFlare;
+        let halfW = baseHalfW + westFlare + eastFlare;
+
+        const eastMouthBlend = Math.max(0, Math.min(1, (t - 0.78) / 0.16));
+        const westMouthBlend = Math.max(0, Math.min(1, (0.14 - t) / 0.14));
+        const mouthBlend = Math.max(eastMouthBlend, westMouthBlend);
+
+        // Gently slope down from landY to Western Sea level (0.048) at the west mouth
+        const y =
+          landY +
+          (lakeY - landY) * eastMouthBlend +
+          (0.048 - landY) * westMouthBlend;
         if (taperAtMouth) {
-          halfW *= 1 - mouthBlend * 0.65;
+          halfW *= 1 - mouthBlend * 0.72;
         }
 
         positions.push(pt.x + nx * halfW, y, pt.z + nz * halfW);
@@ -851,10 +898,12 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         uvs.push(u, 1);
 
         if (fadeAlphaAtMouth) {
-          // 100% solid on land & across lake shoreline border; feather 1 -> 0 ONLY inside Lake Miyazawa water
-          const alpha = getLakeInsideAlpha(
-            landmark.x + pt.x,
-            landmark.z + 12.8 + pt.z
+          const worldX = landmark.x + pt.x;
+          const worldZ = landmark.z + 12.8 + pt.z;
+          // 100% solid on land; feather smoothly 1 -> 0 inside both Lake Miyazawa and Western Sea!
+          const alpha = Math.min(
+            getLakeInsideAlpha(worldX, worldZ),
+            getSeaInsideAlpha(worldX)
           );
           colors.push(1, 1, 1, alpha, 1, 1, 1, alpha);
         }
@@ -884,19 +933,21 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
     const waterG = buildRibbon(1.68, 0.072, 0.072, 1.85, false, true);
     const bankG = buildRibbon(2.35, 0.028, 0.012, 1.4, true, false);
 
-    // Riverbank stones dotted naturally along both sides of the winding stream (skipping the bridge deck)
+    // Riverbank stones dotted naturally along both sides of the winding stream (skipping bridge & open water mouths)
     const rocks: Array<{ x: number; z: number; r: number; col: string }> = [];
-    const rockCount = 26;
+    const rockCount = 32;
     for (let i = 1; i < rockCount; i++) {
       const t = i / rockCount;
       const pt = curve.getPointAt(t);
+      const worldX = landmark.x + pt.x;
       if (Math.abs(pt.x) < 2.9 && Math.abs(pt.z) < 2.5) continue; // Keep bridge clear
-      if (t > 0.86) continue; // Open water mouth entering Lake Miyazawa
+      if (t > 0.87 || worldX < WESTERN_SEA_SHORE_X + 1.8) continue; // Open water mouths
       const tan = curve.getTangentAt(t).normalize();
       const nx = -tan.z;
       const nz = tan.x;
       const side = i % 2 === 0 ? 1 : -1;
-      const offset = 1.85 + Math.pow(t, 2.6) * 1.7 + ((i * 7) % 5) * 0.08;
+      const westFlare = Math.pow(Math.max(0, 1 - t / 0.24), 2.1) * 1.9;
+      const offset = 1.85 + westFlare + Math.pow(t, 2.6) * 1.7 + ((i * 7) % 5) * 0.08;
       rocks.push({
         x: pt.x + nx * side * offset,
         z: pt.z + nz * side * offset,
@@ -906,7 +957,7 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
     }
 
     return { streamGeo: waterG, streamBankGeo: bankG, streamRocks: rocks };
-  }, []);
+  }, [landmark.x, landmark.z]);
 
   return (
     <group position={[landmark.x, 0, landmark.z]}>
@@ -1110,8 +1161,8 @@ function Moominhouse({ landmark }: { landmark: Landmark }) {
         <mesh geometry={streamBankGeo} receiveShadow>
           <meshStandardMaterial color="#e8dcbe" roughness={0.96} />
         </mesh>
-        {/* Continuous animated flowing stream water ribbon pouring into Lake Miyazawa */}
-        <mesh geometry={streamGeo} receiveShadow>
+        {/* Continuous animated flowing stream water ribbon pouring into Lake Miyazawa & Western Sea */}
+        <mesh ref={streamMeshRef} geometry={streamGeo} receiveShadow>
           <meshStandardMaterial
             ref={streamMatRef}
             map={streamTex}

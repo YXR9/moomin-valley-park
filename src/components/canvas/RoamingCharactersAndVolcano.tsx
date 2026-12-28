@@ -10,20 +10,18 @@ import {
   type RoamingCharacterDef,
   type RoamingSpot,
 } from '@/lib/roamingCharacters';
-import {
-  getFlowingStreamTexture,
-  getStorybookToonGradient,
-} from '@/lib/storybookTextures';
+import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getBrowserSeason, type SeasonId } from '@/lib/constellations';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
-const VOLCANO_POS = new THREE.Vector3(-124, 0, 0);
+const VOLCANO_POS = new THREE.Vector3(-124, 0, 12);
 
 /**
- * Westward River-to-Sea Outflow & Underwater Volcano (河流、大海、海底火山 — Issue #11)
- * - River swells when weather === 'rainy'
- * - During rainy weather, Hattifatteners drift down the river out to the Underwater Volcano
+ * Underwater Volcano & Rainy Hattifatteners Drift (河流、大海、海底火山 — Issue #11)
+ * - Uses Moominhouse's existing front river (extended westward into the Western Sea in ParkLandmarks.tsx)
+ * - During rainy weather, the river swells and Hattifatteners drift under Moominhouse's bridge,
+ *   out the western river mouth, across the Western Sea straight to the Underwater Volcano
  * - After arriving above the Underwater Volcano, it rumbles for EXACTLY 3.0 seconds and erupts,
  *   launching the Hattifatteners high into the sky!
  */
@@ -32,71 +30,20 @@ function WestwardRiverAndUnderwaterVolcano() {
   const hattiTex = useTexture('/images/characters/hattifatteners.png');
   hattiTex.colorSpace = THREE.SRGBColorSpace;
 
-  const streamTex = useMemo(() => {
-    const tex = getFlowingStreamTexture().clone();
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 1);
-    tex.needsUpdate = true;
-    return tex;
-  }, []);
-
-  // River-to-sea curve from Moominvalley westward through the river mouth to the Underwater Volcano
+  // Drift path following Moominhouse's existing front river westward out into the Western Sea to the Underwater Volcano
   const driftCurve = useMemo(
     () =>
       new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-68, 0.2, 12.0),
-        new THREE.Vector3(-81, 0.2, 8.2),
-        new THREE.Vector3(-94, 0.2, 4.2),
-        new THREE.Vector3(-103, 0.16, 2.0),
-        new THREE.Vector3(-114, 0.14, 0.8),
+        new THREE.Vector3(-66.0, 0.2, 19.5), // Just east of Moominhouse bridge
+        new THREE.Vector3(-76.7, 0.2, 20.0), // Passing directly under Moominhouse wooden arch bridge
+        new THREE.Vector3(-88.7, 0.2, 19.6), // Flowing westward along Moominhouse river
+        new THREE.Vector3(-101.2, 0.16, 17.4), // Emerging from the river mouth into the Western Sea
+        new THREE.Vector3(-113.0, 0.14, 14.5), // Drifting across the Western Sea
         new THREE.Vector3(VOLCANO_POS.x, 0.14, VOLCANO_POS.z),
       ]),
     []
   );
 
-  // River ribbon geometry (overland segment from x=-68 to sea mouth x=-104)
-  const riverGeo = useMemo(() => {
-    const overlandCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-68, 0, 12.0),
-      new THREE.Vector3(-81, 0, 8.2),
-      new THREE.Vector3(-94, 0, 4.2),
-      new THREE.Vector3(-104.5, 0, 1.8),
-    ]);
-    const steps = 40;
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const indices: number[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const pt = overlandCurve.getPoint(t);
-      const tan = overlandCurve.getTangent(t).normalize();
-      const perp = new THREE.Vector3(-tan.z, 0, tan.x);
-      // Widen naturally as it approaches the sea mouth
-      const halfW = 1.8 + t * 2.2;
-      positions.push(
-        pt.x - perp.x * halfW,
-        0,
-        pt.z - perp.z * halfW,
-        pt.x + perp.x * halfW,
-        0,
-        pt.z + perp.z * halfW
-      );
-      uvs.push(t * 6, 0, t * 6, 1);
-      if (i < steps) {
-        const a = i * 2;
-        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    return g;
-  }, []);
-
-  const riverMeshRef = useRef<THREE.Mesh>(null);
   const magmaMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const volcanoGroupRef = useRef<THREE.Group>(null);
   const plumeGroupRef = useRef<THREE.Group>(null);
@@ -122,7 +69,7 @@ function WestwardRiverAndUnderwaterVolcano() {
   );
 
   // Cycle timings:
-  // 0.0 -> 8.0s : Drifting down swollen river to Underwater Volcano
+  // 0.0 -> 8.0s : Drifting down swollen Moominhouse river out to Underwater Volcano
   // 8.0 -> 11.0s: Arrived over Underwater Volcano — 3.0s rumble countdown!
   // 11.0 -> 15.2s: VOLCANO ERUPTION — Hattifatteners blasted high into the sky!
   const DRIFT_DURATION = 8.0;
@@ -139,17 +86,6 @@ function WestwardRiverAndUnderwaterVolcano() {
         ? state.manualWeather
         : state.autoWeather.condition;
     const isRainy = activeWeather === 'rainy';
-
-    // Animate river current & rainy-weather water swell
-    streamTex.offset.x -= delta * (isRainy ? 1.55 : 0.65);
-    if (riverMeshRef.current) {
-      const targetY = isRainy ? 0.2 : 0.065;
-      riverMeshRef.current.position.y = THREE.MathUtils.lerp(
-        riverMeshRef.current.position.y,
-        targetY,
-        delta * 2.5
-      );
-    }
 
     // Hydrothermal bubbles rising continuously from the underwater crater
     if (bubblesRef.current) {
@@ -278,18 +214,6 @@ function WestwardRiverAndUnderwaterVolcano() {
 
   return (
     <group>
-      {/* Westward Flowing River-to-Sea Channel */}
-      <mesh ref={riverMeshRef} geometry={riverGeo} position={[0, 0.065, 0]} receiveShadow>
-        <meshStandardMaterial
-          map={streamTex}
-          color="#6aa7c9"
-          roughness={0.25}
-          metalness={0.08}
-          transparent
-          opacity={0.92}
-        />
-      </mesh>
-
       {/* Underwater Volcano Crater in the Western Sea */}
       <group ref={volcanoGroupRef} position={[VOLCANO_POS.x, 0, VOLCANO_POS.z]}>
         {/* Submerged Dark Basalt Cone */}

@@ -160,7 +160,7 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     behavior: 'timid',
     spots: [
       { x: -94.0, z: -4.0, wanderRadius: 2.0, label: 'shell-beach' },
-      { x: -79.0, z: 24.5, wanderRadius: 2.2, label: 'kokemus-yard' },
+      { x: -77.8, z: 43.2, wanderRadius: 2.2, label: 'kokemus-yard' },
       { x: 96.0, z: 22.0, wanderRadius: 2.2, label: 'lonely-mountain-foot' },
     ],
     name: {
