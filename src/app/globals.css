@@ -3790,6 +3790,17 @@ kbd {
   }
 }
 
+/* Roaming Character Comic Speech Bubble Name Label (Issue #11) */
+.roaming-char-name {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-berry);
+  margin-bottom: 3px;
+  letter-spacing: 0.03em;
+}
+
+
 
 
 
