@@ -34,9 +34,9 @@ export interface RoamingCharacterDef {
 export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   {
     id: 'moomintroll',
-    spritePath: '/images/characters/moomintroll.png',
+    spritePath: '/images/characters/moomintroll.png?v=3',
     height: 1.72,
-    aspect: 0.7619,
+    aspect: 0.6186,
     behavior: 'curious',
     spots: [
       { x: -95.5, z: 6.5, wanderRadius: 2.6, label: 'western-beach' },
@@ -54,9 +54,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   },
   {
     id: 'moominpappa',
-    spritePath: '/images/characters/moominpappa.png',
+    spritePath: '/images/characters/moominpappa.png?v=3',
     height: 1.92,
-    aspect: 0.7619,
+    aspect: 0.6642,
     behavior: 'adventurer',
     spots: [
       { x: -97.5, z: -12.0, wanderRadius: 1.8, label: 'western-pier' },
@@ -74,9 +74,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   },
   {
     id: 'moominmamma',
-    spritePath: '/images/characters/moominmamma.png',
+    spritePath: '/images/characters/moominmamma.png?v=3',
     height: 1.84,
-    aspect: 0.7619,
+    aspect: 0.6077,
     behavior: 'calm',
     spots: [
       { x: -72.5, z: 11.5, wanderRadius: 2.0, label: 'rose-garden' },
@@ -94,9 +94,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   },
   {
     id: 'snorkmaiden',
-    spritePath: '/images/characters/snorkmaiden.png',
+    spritePath: '/images/characters/snorkmaiden.png?v=3',
     height: 1.7,
-    aspect: 0.7619,
+    aspect: 0.6095,
     behavior: 'daydream',
     spots: [
       { x: -97.0, z: -21.0, wanderRadius: 2.2, label: 'sandy-beach' },
@@ -134,9 +134,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   },
   {
     id: 'little-my',
-    spritePath: '/images/characters/little-my.png',
-    height: 1.15,
-    aspect: 0.7619,
+    spritePath: '/images/characters/little-my.png?v=3',
+    height: 1.25,
+    aspect: 0.3796,
     behavior: 'cheeky',
     spots: [
       { x: -50.5, z: 11.5, wanderRadius: 1.8, label: 'little-my-bushes' },
@@ -174,9 +174,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
   },
   {
     id: 'hattifatteners',
-    spritePath: '/images/characters/hattifatteners.png',
+    spritePath: '/images/characters/hattifatteners.png?v=3',
     height: 1.55,
-    aspect: 0.8522,
+    aspect: 0.6734,
     behavior: 'electric',
     spots: [
       { x: -97.5, z: 1.5, wanderRadius: 1.4, label: 'river-mouth-shore' },

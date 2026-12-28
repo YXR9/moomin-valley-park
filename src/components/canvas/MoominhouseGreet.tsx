@@ -79,13 +79,17 @@ function getGreetCharacterDims(characterId: GreetCharacterId): {
 } {
   switch (characterId) {
     case 'little-my':
-      return { w: 1.35, h: 1.77 };
+      return { w: 0.72, h: 1.9 };
     case 'moominpappa':
-      return { w: 2.05, h: 2.68 };
+      return { w: 1.78, h: 2.68 };
+    case 'moominmamma':
+      return { w: 1.51, h: 2.49 };
+    case 'snorkmaiden':
+      return { w: 1.52, h: 2.49 };
     case 'hattifatteners':
-      return { w: 1.85, h: 2.42 };
+      return { w: 1.63, h: 2.42 };
     default:
-      return { w: 1.9, h: 2.49 };
+      return { w: 1.54, h: 2.49 };
   }
 }
 
@@ -96,7 +100,7 @@ function GreetCharacterMesh({
   characterId: GreetCharacterId;
   toonGrad: THREE.DataTexture;
 }) {
-  const texture = useTexture(`/images/characters/${characterId}.png?v=2`);
+  const texture = useTexture(`/images/characters/${characterId}.png?v=3`);
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const dims = useMemo(() => getGreetCharacterDims(characterId), [characterId]);
