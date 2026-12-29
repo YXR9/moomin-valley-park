@@ -554,9 +554,9 @@ const LANDMARK_TRANSLATIONS: Record<
     'hattifatteners-island': {
       name: "Hattifatteners' Island",
       area: 'Western Sea',
-      shortDesc: 'Mysterious sea island glowing with silent Hattifatteners.',
+      shortDesc: '[Storybook Landmark — Not in Real Park] Mysterious sea island glowing with silent Hattifatteners.',
       story:
-        'Sail across the Western Sea from the coastal pier to discover this rocky islet where luminous Hattifatteners gather around their barometer.',
+        'Note: This is a fictional landmark from Tove Jansson\'s Moomin storybook "Finn Family Moomintroll" and does not exist in the real-life Moominvalley Park in Japan. Sail across the Western Sea from the coastal pier to discover this rocky islet where luminous Hattifatteners gather around their barometer.',
       highlight: 'Board the wooden boat at the shore pier (press B) to sail here!',
     },
     'lonely-mountains-groke': {
@@ -669,9 +669,9 @@ const LANDMARK_TRANSLATIONS: Record<
     'hattifatteners-island': {
       name: 'Isla de los Hattifatteners',
       area: 'Mar del Oeste',
-      shortDesc: 'Isla misteriosa donde brillan los silenciosos Hattifatteners.',
+      shortDesc: '[Lugar del libro — No existe en el parque real] Isla misteriosa donde brillan los silenciosos Hattifatteners.',
       story:
-        'Navega en barco de madera desde el muelle costero hasta esta isla rocosa donde se reúnen los luminosos Hattifatteners.',
+        'Nota: Este es un lugar clásico de los libros originales de Tove Jansson y no existe físicamente en el Moominvalley Park real de Japón. Navega en barco de madera desde el muelle costero hasta esta isla rocosa donde se reúnen los luminosos Hattifatteners.',
       highlight: '¡Sube al barco en el muelle (tecla B) para navegar hasta aquí!',
     },
     'lonely-mountains-groke': {
@@ -784,9 +784,9 @@ const LANDMARK_TRANSLATIONS: Record<
     'hattifatteners-island': {
       name: 'Insel der Hatifnatten',
       area: 'Westliches Meer',
-      shortDesc: 'Geheimnisvolle Insel der lautlos leuchtenden Hatifnatten.',
+      shortDesc: '[Bilderbuch-Schauplatz — Nicht im realen Park] Geheimnisvolle Insel der lautlos leuchtenden Hatifnatten.',
       story:
-        'Segle vom Küstensteg über das Westliche Meer zu dieser felsigen Insel, auf der sich die Hatifnatten um ihr Barometer versammeln.',
+        'Hinweis: Dieser Ort stammt aus Tove Janssons originalen Mumin-Büchern und existiert nicht im realen Moominvalley Park in Japan. Segle vom Küstensteg über das Westliche Meer zu dieser felsigen Insel, auf der sich die Hatifnatten um ihr Barometer versammeln.',
       highlight: 'Steige am Steg ins Holzboot (Taste B), um überzusetzen!',
     },
     'lonely-mountains-groke': {
@@ -899,9 +899,9 @@ const LANDMARK_TRANSLATIONS: Record<
     'hattifatteners-island': {
       name: 'ニョロニョロの島',
       area: '西の海',
-      shortDesc: '静かに発光するニョロニョロたちが集う神秘の孤島。',
+      shortDesc: '【原作絵本スポット・実際のパークには存在しません】静かに発光するニョロニョロたちが集う神秘の孤島。',
       story:
-        '海岸の桟橋から木舟に乗って西の海を渡ると、気圧計のまわりにニョロニョロが集う岩の島へ上陸できます。',
+        '※こちらはトーベ・ヤンソンの原作小説・絵本『たのしいムーミン一家』に登場する架空のスポットであり、実際のムーミンバレーパーク（飯能）には存在しません。海岸の桟橋から木舟に乗って西の海を渡ると、気圧計のまわりにニョロニョロが集う岩の島へ上陸できます。',
       highlight: '海岸の桟橋で B キーを押して木舟で島へ渡ろう！',
     },
     'lonely-mountains-groke': {
@@ -1014,9 +1014,9 @@ const LANDMARK_TRANSLATIONS: Record<
     'hattifatteners-island': {
       name: '해티패트너의 섬',
       area: '서쪽 바다',
-      shortDesc: '은은히 빛나는 해티패트너들이 모이는 신비로운 섬.',
+      shortDesc: '[원작 동화 명소 · 실제 파크에는 없음] 은은히 빛나는 해티패트너들이 모이는 신비로운 섬.',
       story:
-        '해안 선착장에서 나무배를 타고 서쪽 바다를 건너면 기압계 주변에 모인 해티패트너들의 바위섬에 상륙할 수 있습니다.',
+        '※ 이 장소는 토베 얀손의 원작 동화에 등장하는 가상의 명소로, 실제 일본 무민밸리 파크에는 존재하지 않습니다. 해안 선착장에서 나무배를 타고 서쪽 바다를 건너면 기압계 주변에 모인 해티패트너들의 바위섬에 상륙할 수 있습니다.',
       highlight: '해안 선착장에서 B 키를 눌러 나무배를 타고 섬으로 가 보세요!',
     },
     'lonely-mountains-groke': {
