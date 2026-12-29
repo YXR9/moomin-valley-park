@@ -3193,20 +3193,57 @@ function Hattifatteners2DBillboard({
   phase?: number;
   flipX?: boolean;
 }) {
-  const texture = useTexture('/images/characters/hattifatteners.png');
+  const texture = useTexture('/images/characters/hattifatteners.png?v=3');
   texture.colorSpace = THREE.SRGBColorSpace;
   const groupRef = useRef<THREE.Group>(null);
   const spriteRef = useRef<THREE.Mesh>(null);
   const worldPos = useMemo(() => new THREE.Vector3(), []);
+  const touchBoostRef = useRef(0);
 
-  const width = height * (173 / 203);
+  const width = height * 0.6734;
 
-  useFrame(({ camera, clock }) => {
+  const handleTouch = () => {
+    const state = usePlayerStore.getState();
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    if (activeWeather === 'rainy') {
+      state.triggerElectricShock();
+    } else {
+      touchBoostRef.current = 1.0;
+    }
+  };
+
+  useFrame(({ camera, clock }, rawDelta) => {
     if (!groupRef.current) return;
+    const delta = Math.min(rawDelta, 0.08);
+    const t = clock.getElapsedTime();
     groupRef.current.getWorldPosition(worldPos);
     groupRef.current.lookAt(camera.position.x, worldPos.y, camera.position.z);
+
+    const state = usePlayerStore.getState();
+    const activeWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const isRainy = activeWeather === 'rainy';
+    const dist = Math.hypot(state.x - worldPos.x, state.z - worldPos.z);
+
+    if (isRainy && dist < 3.0) {
+      state.triggerElectricShock();
+    }
+
+    touchBoostRef.current = Math.max(0, touchBoostRef.current - delta * 1.4);
+    const proxFactor = dist < 5.8 ? 1 - dist / 5.8 : 0;
+    const swayBoost = Math.max(proxFactor, touchBoostRef.current);
+
     if (spriteRef.current) {
-      spriteRef.current.rotation.z = Math.sin(clock.getElapsedTime() * 2.1 + phase) * 0.035;
+      const rate = isRainy ? 14 : 2.1 + swayBoost * 8.5;
+      const amp = isRainy ? 0.09 + swayBoost * 0.1 : 0.035 + swayBoost * 0.18;
+      spriteRef.current.rotation.z = Math.sin(t * rate + phase) * amp;
+      spriteRef.current.position.y =
+        height / 2 + Math.abs(Math.sin(t * (isRainy ? 8 : 5.5) + phase)) * swayBoost * 0.12;
     }
   });
 
@@ -3222,6 +3259,10 @@ function Hattifatteners2DBillboard({
         ref={spriteRef}
         position={[0, height / 2, 0]}
         scale={[flipX ? -1 : 1, 1, 1]}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleTouch();
+        }}
       >
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial

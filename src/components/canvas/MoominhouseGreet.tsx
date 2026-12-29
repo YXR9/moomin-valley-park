@@ -375,7 +375,6 @@ export function MoominhouseGreet() {
                 <Html
                   distanceFactor={10}
                   position={[charDims.w * 0.28, charDims.h + 0.26, 0]}
-                  occlude
                   zIndexRange={[8, 0]}
                 >
                   <div className="comic-speech-bubble-anchor">

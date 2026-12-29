@@ -19,6 +19,7 @@ import {
   MousePointerClick,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   EYE_HEIGHT,
@@ -56,6 +57,8 @@ export function StoryModals() {
   const nearbyBoatDock = usePlayerStore((s) => s.nearbyBoatDock);
   const boatRide = usePlayerStore((s) => s.boatRide);
   const cameraFlash = usePlayerStore((s) => s.cameraFlash);
+  const electricShockAt = usePlayerStore((s) => s.electricShockAt);
+  const [shockActive, setShockActive] = useState(false);
   const timeMode = usePlayerStore((s) => s.timeMode);
   const manualHour = usePlayerStore((s) => s.manualHour);
   const collectedFlowers = usePlayerStore((s) => s.collectedFlowers);
@@ -80,6 +83,50 @@ export function StoryModals() {
   const teleportTo = usePlayerStore((s) => s.teleportTo);
 
   const ui = getUi(locale);
+
+  const electricShockText: Record<Locale, string> = {
+    'zh-TW': '滋滋！被吸收閃電能量的溜溜電到了！',
+    en: 'Bzzzt! Zapped by lightning-charged Hattifatteners!',
+    es: '¡Bzzzt! ¡Los Hattifatteners cargados de rayos te electrocutaron!',
+    de: 'Bzzzt! Von blitzgeladenen Hatifnatten elektrisiert!',
+    ja: 'ビリビリ！雷のエネルギーを蓄えたニョロニョロに感電した！',
+    ko: '찌릿! 번개 에너지를 머금은 해티패트너에게 감전됐어요!',
+  };
+
+  // Trigger visual flash + brief synthesized zap sound when shocked by rainy Hattifatteners
+  useEffect(() => {
+    if (!electricShockAt) return;
+    setShockActive(true);
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.12);
+        osc.frequency.setValueAtTime(680, ctx.currentTime + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + 0.24);
+        gain.gain.setValueAtTime(0.11, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+        osc.onended = () => {
+          void ctx.close();
+        };
+      }
+    } catch {
+      // Ignore audio autoplay restrictions
+    }
+    const timer = setTimeout(() => setShockActive(false), 1650);
+    return () => clearTimeout(timer);
+  }, [electricShockAt]);
 
   // Auto-dismiss flower/constellation/photo toast after 4.2s
   useEffect(() => {
@@ -163,6 +210,57 @@ export function StoryModals() {
           <Compass size={15} className="idle-orbit-spin" />
           <span>{ui.idleOrbitHint}</span>
         </button>
+      )}
+
+      {/* 1c. Hattifatteners Rainstorm Electric Shock Overlay & Toast */}
+      {shockActive && (
+        <>
+          <div
+            key={`shock-fx-${electricShockAt}`}
+            className="electric-shock-overlay"
+            aria-hidden="true"
+          >
+            <svg
+              className="electric-shock-bolts"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+            >
+              <polyline
+                points="0,12 12,18 6,28 19,33"
+                fill="none"
+                stroke="#e8fcff"
+                strokeWidth="0.7"
+              />
+              <polyline
+                points="100,15 86,22 93,31 79,38"
+                fill="none"
+                stroke="#e8fcff"
+                strokeWidth="0.7"
+              />
+              <polyline
+                points="0,84 14,76 9,68 22,63"
+                fill="none"
+                stroke="#e8fcff"
+                strokeWidth="0.7"
+              />
+              <polyline
+                points="100,82 85,74 91,65 78,60"
+                fill="none"
+                stroke="#e8fcff"
+                strokeWidth="0.7"
+              />
+            </svg>
+          </div>
+          <div
+            key={`shock-toast-${electricShockAt}`}
+            className="electric-shock-toast"
+            role="status"
+            aria-live="assertive"
+          >
+            <Zap size={16} />
+            <span>{electricShockText[locale]}</span>
+          </div>
+        </>
       )}
 
       {/* 2. Floating Action Prompts */}

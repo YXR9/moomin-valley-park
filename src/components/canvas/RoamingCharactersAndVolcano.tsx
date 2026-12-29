@@ -314,12 +314,19 @@ function RoamingCharacterActor({
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const groupRef = useRef<THREE.Group>(null);
+  const visualRef = useRef<THREE.Group>(null);
   const spriteRef = useRef<THREE.Mesh>(null);
   const sparkRef = useRef<THREE.Mesh>(null);
+  const outerSparkRef = useRef<THREE.Mesh>(null);
+  const gatherGroupRef = useRef<THREE.Group>(null);
+  const lightningRef = useRef<THREE.Group>(null);
+  const lightningLightRef = useRef<THREE.PointLight>(null);
   const worldPos = useMemo(() => new THREE.Vector3(), []);
 
   const [isNearby, setIsNearby] = useState(false);
+  const isNearbyRef = useRef(false);
   const lastCheckRef = useRef<number>(0);
+  const touchBoostRef = useRef<number>(0);
 
   const locale = usePlayerStore((s) => s.locale);
   const seasonMode = usePlayerStore((s) => s.seasonMode);
@@ -347,12 +354,34 @@ function RoamingCharacterActor({
 
   // Snufkin travels south during winter!
   const isAwayForWinter = def.id === 'snufkin' && activeSeason === 'winter';
+  const isHatti = def.id === 'hattifatteners';
 
   const width = def.height * def.aspect;
 
-  useFrame(({ camera, clock }) => {
+  const handleHattiInteract = () => {
+    if (!isHatti) return;
+    const state = usePlayerStore.getState();
+    const curWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    if (curWeather === 'rainy') {
+      state.triggerElectricShock();
+    } else {
+      touchBoostRef.current = 1.0;
+    }
+  };
+
+  useFrame(({ camera, clock }, rawDelta) => {
     if (!groupRef.current || isAwayForWinter) return;
+    const delta = Math.min(rawDelta, 0.08);
     const t = clock.getElapsedTime();
+    const state = usePlayerStore.getState();
+    const curWeather =
+      state.weatherMode === 'manual'
+        ? state.manualWeather
+        : state.autoWeather.condition;
+    const isRainy = curWeather === 'rainy';
 
     // Gentle wandering & personality-specific motion
     const speed =
@@ -361,52 +390,115 @@ function RoamingCharacterActor({
         : def.behavior === 'curious'
           ? 0.44
           : def.behavior === 'electric'
-            ? 0.18
+            ? isRainy
+              ? 0.05 // Gathered tightly together in rainstorms to absorb lightning
+              : 0.18
             : 0.3;
 
-    const wx = spot.x + Math.sin(t * speed + phaseOffset) * spot.wanderRadius;
-    const wz = spot.z + Math.cos(t * speed * 0.8 + phaseOffset) * spot.wanderRadius * 0.72;
+    const wanderScale = isHatti && isRainy ? 0.25 : 1.0;
+    const wx = spot.x + Math.sin(t * speed + phaseOffset) * spot.wanderRadius * wanderScale;
+    const wz =
+      spot.z + Math.cos(t * speed * 0.8 + phaseOffset) * spot.wanderRadius * 0.72 * wanderScale;
 
+    const dist = Math.hypot(state.x - wx, state.z - wz);
+
+    // Hattifatteners proximity / touch feedback
+    touchBoostRef.current = Math.max(0, touchBoostRef.current - delta * 1.4);
     let bobY = Math.abs(Math.sin(t * 2.8 + phaseOffset)) * 0.06;
     let tiltZ = Math.sin(t * 2.1 + phaseOffset) * 0.03;
 
-    if (def.behavior === 'timid' && (isNight || activeWeather === 'rainy')) {
+    if (def.behavior === 'timid' && (isNight || isRainy)) {
       // Sniff shivers nervously at night / in rain
       tiltZ = Math.sin(t * 18 + phaseOffset) * 0.06;
     } else if (def.behavior === 'electric') {
-      // Hattifatteners tremble continuously, faster in rainstorms
-      const rate = activeWeather === 'rainy' ? 14 : 6;
-      tiltZ = Math.sin(t * rate + phaseOffset) * 0.06;
+      const proxFactor = dist < 6.2 ? 1 - dist / 6.2 : 0;
+      const reactBoost = Math.max(proxFactor, touchBoostRef.current);
+
+      if (isRainy) {
+        // Rainstorm: intense static trembling + electric shock if player approaches closely
+        tiltZ = Math.sin(t * 16 + phaseOffset) * (0.08 + reactBoost * 0.12);
+        bobY = Math.abs(Math.sin(t * 8.5 + phaseOffset)) * (0.08 + reactBoost * 0.08);
+        if (dist < 3.4) {
+          state.triggerElectricShock();
+        }
+      } else {
+        // Normal weather: pronounced playful swaying feedback when player walks near or touches them
+        const swayRate = 3.2 + reactBoost * 8.5;
+        const swayAmp = 0.04 + reactBoost * 0.19;
+        tiltZ = Math.sin(t * swayRate + phaseOffset) * swayAmp;
+        bobY = Math.abs(Math.sin(t * (3.5 + reactBoost * 4.5) + phaseOffset)) * (0.04 + reactBoost * 0.13);
+      }
     } else if (def.behavior === 'cheeky') {
       // Little My pops up cheekily
       bobY = Math.abs(Math.sin(t * 3.8 + phaseOffset)) * 0.12;
     }
 
-    groupRef.current.position.set(wx, bobY, wz);
+    // Keep outer group steady at ground y=0 so <Html> speech bubble never jitters vertically
+    groupRef.current.position.set(wx, 0, wz);
     groupRef.current.getWorldPosition(worldPos);
     groupRef.current.lookAt(camera.position.x, worldPos.y, camera.position.z);
+
+    if (visualRef.current) {
+      visualRef.current.position.y = bobY;
+    }
 
     if (spriteRef.current) {
       spriteRef.current.rotation.z = tiltZ;
     }
 
-    if (sparkRef.current) {
-      sparkRef.current.visible =
-        def.id === 'hattifatteners' && activeWeather === 'rainy';
-      if (sparkRef.current.visible) {
-        sparkRef.current.rotation.z = t * 5;
+    // Rainy-weather Hattifatteners gathering + sky lightning strike absorption
+    if (isHatti) {
+      if (gatherGroupRef.current) {
+        gatherGroupRef.current.visible = isRainy;
+        if (isRainy) {
+          gatherGroupRef.current.children.forEach((child, idx) => {
+            child.rotation.z = Math.sin(t * 15 + phaseOffset + idx * 1.3) * 0.11;
+          });
+        }
+      }
+
+      // Periodic lightning bolt striking down into the gathered Hattifatteners every ~3.4s
+      const strikeCycle = (t + phaseOffset * 0.4) % 3.4;
+      const isStriking = isRainy && strikeCycle < 0.34;
+      const strikeFlash = isStriking ? Math.sin((strikeCycle / 0.34) * Math.PI) : 0;
+
+      if (lightningRef.current) {
+        lightningRef.current.visible = isStriking;
+        if (isStriking) {
+          lightningRef.current.rotation.y = Math.floor(t * 24) * 0.9;
+        }
+      }
+      if (lightningLightRef.current) {
+        lightningLightRef.current.intensity = isRainy
+          ? 1.4 + strikeFlash * 10.5
+          : 0;
+      }
+      if (sparkRef.current) {
+        sparkRef.current.visible = isRainy;
+        if (isRainy) {
+          sparkRef.current.rotation.z = t * 5.5;
+          const sc = 1.0 + strikeFlash * 0.45 + Math.sin(t * 10) * 0.08;
+          sparkRef.current.scale.setScalar(sc);
+        }
+      }
+      if (outerSparkRef.current) {
+        outerSparkRef.current.visible = isRainy;
+        if (isRainy) {
+          outerSparkRef.current.rotation.z = -t * 3.8;
+          const sc = 1.15 + strikeFlash * 0.7;
+          outerSparkRef.current.scale.setScalar(sc);
+        }
       }
     }
 
-    // Throttled proximity check (~6Hz) for showing comic speech bubble
+    // Throttled proximity check with hysteresis (show < 7.6m, hide > 9.4m) to prevent flicker
     const now = performance.now();
-    if (now - lastCheckRef.current > 160) {
+    if (now - lastCheckRef.current > 180) {
       lastCheckRef.current = now;
-      const state = usePlayerStore.getState();
-      const dist = Math.hypot(state.x - wx, state.z - wz);
-      const near = dist < 7.6;
-      if (near !== isNearby) {
-        setIsNearby(near);
+      const nextNear = isNearbyRef.current ? dist < 9.4 : dist < 7.6;
+      if (nextNear !== isNearbyRef.current) {
+        isNearbyRef.current = nextNear;
+        setIsNearby(nextNear);
       }
     }
   });
@@ -429,31 +521,113 @@ function RoamingCharacterActor({
         <meshBasicMaterial color="#1f362c" transparent opacity={0.2} />
       </mesh>
 
-      {/* Static electricity halo for Hattifatteners during rain */}
-      {def.id === 'hattifatteners' && (
-        <mesh ref={sparkRef} position={[0, def.height * 0.55, -0.05]} visible={false}>
-          <ringGeometry args={[width * 0.55, width * 0.72, 16]} />
-          <meshBasicMaterial color="#b3e8ff" transparent opacity={0.55} side={THREE.DoubleSide} />
+      {/* Bobbing visual container (decoupled from <Html> so bubble stays rock-steady) */}
+      <group ref={visualRef}>
+        {/* Rainstorm lightning-gathering companions & static energy aura for Hattifatteners */}
+        {isHatti && (
+          <>
+            <mesh ref={sparkRef} position={[0, def.height * 0.54, -0.06]} visible={false}>
+              <ringGeometry args={[width * 0.58, width * 0.78, 20]} />
+              <meshBasicMaterial
+                color="#9cecff"
+                transparent
+                opacity={0.72}
+                side={THREE.DoubleSide}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh ref={outerSparkRef} position={[0, def.height * 0.54, -0.08]} visible={false}>
+              <ringGeometry args={[width * 0.92, width * 1.06, 20]} />
+              <meshBasicMaterial
+                color="#d8f8ff"
+                transparent
+                opacity={0.45}
+                side={THREE.DoubleSide}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Gathered companion Hattifatteners huddling together during rainstorms */}
+            <group ref={gatherGroupRef} visible={false}>
+              {[
+                { x: -width * 0.78, z: -0.22, s: 0.88 },
+                { x: width * 0.76, z: -0.18, s: 0.92 },
+                { x: 0.06, z: -0.45, s: 0.82 },
+              ].map((c, idx) => (
+                <mesh
+                  key={idx}
+                  position={[c.x, (def.height * c.s) / 2, c.z]}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleHattiInteract();
+                  }}
+                >
+                  <planeGeometry args={[width * c.s, def.height * c.s]} />
+                  <meshBasicMaterial
+                    map={texture}
+                    alphaTest={0.28}
+                    transparent
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              ))}
+            </group>
+            {/* Jagged 3D sky lightning bolt striking down into the Hattifatteners */}
+            <group ref={lightningRef} position={[0, def.height * 0.85, 0]} visible={false}>
+              {[
+                { y: 1.5, x: 0.08, rotZ: 0.14, h: 3.1 },
+                { y: 4.3, x: -0.22, rotZ: -0.18, h: 3.2 },
+                { y: 7.2, x: 0.16, rotZ: 0.12, h: 3.4 },
+                { y: 10.3, x: -0.12, rotZ: -0.1, h: 3.6 },
+              ].map((seg, i) => (
+                <mesh key={i} position={[seg.x, seg.y, 0]} rotation={[0, 0, seg.rotZ]}>
+                  <cylinderGeometry args={[0.07, 0.13, seg.h, 6]} />
+                  <meshBasicMaterial
+                    color="#e6fbff"
+                    transparent
+                    opacity={0.95}
+                    blending={THREE.AdditiveBlending}
+                    depthWrite={false}
+                  />
+                </mesh>
+              ))}
+            </group>
+            <pointLight
+              ref={lightningLightRef}
+              position={[0, def.height * 0.9, 0.3]}
+              color="#7ee8ff"
+              intensity={0}
+              distance={14}
+            />
+          </>
+        )}
+
+        {/* Always-front-facing 2D illustrated character */}
+        <mesh
+          ref={spriteRef}
+          position={[0, def.height / 2, 0]}
+          onClick={(e) => {
+            if (!isHatti) return;
+            e.stopPropagation();
+            handleHattiInteract();
+          }}
+        >
+          <planeGeometry args={[width, def.height]} />
+          <meshBasicMaterial
+            map={texture}
+            alphaTest={0.28}
+            transparent
+            side={THREE.DoubleSide}
+          />
         </mesh>
-      )}
+      </group>
 
-      {/* Always-front-facing 2D illustrated character */}
-      <mesh ref={spriteRef} position={[0, def.height / 2, 0]}>
-        <planeGeometry args={[width, def.height]} />
-        <meshBasicMaterial
-          map={texture}
-          alphaTest={0.28}
-          transparent
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Context-Aware Comic Speech Bubble when player walks close */}
+      {/* Flicker-Free Context-Aware Comic Speech Bubble when player walks close */}
       {isNearby && !anyModalOpen && (
         <Html
           distanceFactor={10}
-          position={[width * 0.2, def.height + 0.34, 0]}
-          occlude
+          position={[width * 0.2, def.height + 0.38, 0]}
           zIndexRange={[8, 0]}
         >
           <div className="comic-speech-bubble-anchor">

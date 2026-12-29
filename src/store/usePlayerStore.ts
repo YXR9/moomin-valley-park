@@ -167,6 +167,8 @@ interface PlayerState {
   deletePhoto: (photoId: string) => void;
   setSavedPhotos: (photos: ParkPhoto[]) => void;
   setCameraFlash: (flash: boolean) => void;
+  electricShockAt: number;
+  triggerElectricShock: () => void;
   setLocale: (locale: Locale) => void;
   hydrateLocale: () => void;
   setMapExpanded: (expanded: boolean) => void;
@@ -224,6 +226,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   isNoticeBoardOpen: false,
   savedPhotos: [],
   cameraFlash: false,
+  electricShockAt: 0,
+  triggerElectricShock: () =>
+    set((state) => {
+      const now = Date.now();
+      if (now - state.electricShockAt < 2400) return state;
+      return { electricShockAt: now };
+    }),
 
   locale: 'zh-TW',
   isMapExpanded: false,
