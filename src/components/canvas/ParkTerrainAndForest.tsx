@@ -21,6 +21,7 @@ import { getBrowserSeason, type SeasonId } from '@/lib/constellations';
 import { evaluateWindGust, getWeatherAtmosphere } from '@/lib/weather';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { StorybookFlora } from '@/components/canvas/StorybookFlora';
+import { registerObstacleGroup } from '@/lib/worldObstacles';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -243,6 +244,14 @@ export function ParkTerrainAndForest() {
 
     return { pines: pineList, pastelTrees: pastelList, tulips: tulipList };
   }, []);
+
+  // Register forest tree trunks/canopies so roaming characters steer clear of all trees
+  useEffect(() => {
+    registerObstacleGroup('forest-trees', [
+      ...pines.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...pastelTrees.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+    ]);
+  }, [pines, pastelTrees]);
 
   // Populate InstancedMeshes dynamically for the active season (Spring/Summer/Autumn/Winter)
   useEffect(() => {

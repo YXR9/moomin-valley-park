@@ -10,6 +10,7 @@ import {
   WORLD_BOUNDS,
   isPointInLake,
 } from '@/lib/coordinates';
+import { registerObstacleGroup } from '@/lib/worldObstacles';
 import {
   getBlossomCanopyTexture,
   getBlueWhiteBellTexture,
@@ -582,6 +583,29 @@ export function StorybookFlora({
     ];
     setRegisteredFlowers(allSpots);
   }, [yellowDaisies, hostaUmbels, whiteDaisies, starLilies, crownTulips, blueBells, ferns]);
+
+  // Register stones, berry bushes, and flowering/ink trees so roaming characters never walk through them
+  useEffect(() => {
+    registerObstacleGroup('flora-obstacles', [
+      ...stones.map((s) => ({ x: s.x, z: s.z, r: Math.max(s.sx, s.sz) + 0.5 })),
+      ...berryBushes.map((b) => ({ x: b.x, z: b.z, r: 0.95 * b.scale })),
+      ...pinkTrees.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...yellowBlossomTrees.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...whiteBlossomTrees.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...inkSpruces.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...inkFirs.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+      ...chestnutTrees.map((t) => ({ x: t.x, z: t.z, r: 1.25 * t.scale })),
+    ]);
+  }, [
+    stones,
+    berryBushes,
+    pinkTrees,
+    yellowBlossomTrees,
+    whiteBlossomTrees,
+    inkSpruces,
+    inkFirs,
+    chestnutTrees,
+  ]);
 
   // Populate Stone, Berry Bush, and Flowering Tree InstancedMeshes
   useEffect(() => {

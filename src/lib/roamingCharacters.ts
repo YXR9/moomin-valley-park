@@ -59,7 +59,7 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.6642,
     behavior: 'adventurer',
     spots: [
-      { x: -97.5, z: -12.0, wanderRadius: 1.8, label: 'western-pier' },
+      { x: -92.5, z: -6.5, wanderRadius: 2.0, label: 'western-pier' },
       { x: -12.0, z: -24.0, wanderRadius: 2.2, label: 'lighthouse-shore' },
       { x: -24.0, z: 17.0, wanderRadius: 2.0, label: 'bathing-hut' },
     ],
@@ -99,9 +99,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.6095,
     behavior: 'daydream',
     spots: [
-      { x: -97.0, z: -21.0, wanderRadius: 2.2, label: 'sandy-beach' },
+      { x: -95.0, z: -21.0, wanderRadius: 2.2, label: 'sandy-beach' },
       { x: -55.0, z: 35.0, wanderRadius: 2.4, label: 'emmas-meadow' },
-      { x: -94.0, z: 15.0, wanderRadius: 2.0, label: 'sunny-shore' },
+      { x: -93.0, z: 11.5, wanderRadius: 2.0, label: 'sunny-shore' },
     ],
     name: {
       'zh-TW': '可兒',
@@ -119,8 +119,8 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.6621,
     behavior: 'wanderer',
     spots: [
-      { x: -24.0, z: -48.0, wanderRadius: 2.6, label: 'tent-riverside' },
-      { x: -76.5, z: 16.5, wanderRadius: 1.8, label: 'moominhouse-bridge' },
+      { x: -24.0, z: -48.0, wanderRadius: 2.2, label: 'tent-riverside' },
+      { x: -76.5, z: 14.5, wanderRadius: 1.8, label: 'moominhouse-bridge' },
       { x: -42.0, z: 28.0, wanderRadius: 2.6, label: 'forest-promenade' },
     ],
     name: {
@@ -140,7 +140,7 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     behavior: 'cheeky',
     spots: [
       { x: -50.5, z: 11.5, wanderRadius: 1.8, label: 'little-my-bushes' },
-      { x: -82.0, z: 14.5, wanderRadius: 2.0, label: 'moominhouse-bushes' },
+      { x: -82.0, z: 13.5, wanderRadius: 2.0, label: 'moominhouse-bushes' },
       { x: -16.0, z: 36.0, wanderRadius: 1.8, label: 'welcome-bushes' },
     ],
     name: {
@@ -159,9 +159,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.4361,
     behavior: 'timid',
     spots: [
-      { x: -94.0, z: -4.0, wanderRadius: 2.0, label: 'shell-beach' },
+      { x: -93.5, z: -4.0, wanderRadius: 2.0, label: 'shell-beach' },
       { x: -77.8, z: 43.2, wanderRadius: 2.2, label: 'kokemus-yard' },
-      { x: 96.0, z: 22.0, wanderRadius: 2.2, label: 'lonely-mountain-foot' },
+      { x: 94.0, z: 22.0, wanderRadius: 2.2, label: 'lonely-mountain-foot' },
     ],
     name: {
       'zh-TW': '大耳',
@@ -179,8 +179,8 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.6734,
     behavior: 'electric',
     spots: [
-      { x: -97.5, z: 1.5, wanderRadius: 1.4, label: 'river-mouth-shore' },
-      { x: -98.5, z: -28.0, wanderRadius: 1.8, label: 'west-coast' },
+      { x: -95.5, z: 3.5, wanderRadius: 1.6, label: 'river-mouth-shore' },
+      { x: -95.5, z: -28.0, wanderRadius: 1.8, label: 'west-coast' },
     ],
     name: {
       'zh-TW': '溜溜們',
@@ -198,9 +198,9 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     aspect: 0.8063,
     behavior: 'sneaky',
     spots: [
-      { x: -65.0, z: 24.0, wanderRadius: 2.8, label: 'signpost-ambush' },
+      { x: -65.0, z: 25.5, wanderRadius: 2.4, label: 'signpost-ambush' },
       { x: -12.0, z: 40.0, wanderRadius: 2.4, label: 'welcome-prank' },
-      { x: 75.0, z: -12.0, wanderRadius: 2.6, label: 'metsa-jam-heist' },
+      { x: 75.0, z: -12.0, wanderRadius: 2.4, label: 'metsa-jam-heist' },
     ],
     name: {
       'zh-TW': '史丁奇',
@@ -219,7 +219,7 @@ export const ROAMING_CHARACTERS: RoamingCharacterDef[] = [
     behavior: 'artisan',
     spots: [
       { x: -25.5, z: 18.5, wanderRadius: 1.8, label: 'bathing-hut-home' },
-      { x: -96.5, z: -14.5, wanderRadius: 1.8, label: 'boat-workshop' },
+      { x: -92.0, z: -19.5, wanderRadius: 1.8, label: 'boat-workshop' },
       { x: -34.0, z: -20.0, wanderRadius: 2.0, label: 'observatory-path' },
     ],
     name: {

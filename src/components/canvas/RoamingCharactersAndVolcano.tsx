@@ -13,6 +13,11 @@ import {
 import { getStorybookToonGradient } from '@/lib/storybookTextures';
 import { evaluateTimeOfDay, getBrowserHour } from '@/lib/timeOfDay';
 import { getBrowserSeason, type SeasonId } from '@/lib/constellations';
+import {
+  findSafeRoamingSpot,
+  getObstaclesVersion,
+  resolveRoamingPosition,
+} from '@/lib/worldObstacles';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
 const VOLCANO_POS = new THREE.Vector3(-124, 0, 12);
@@ -327,6 +332,10 @@ function RoamingCharacterActor({
   const isNearbyRef = useRef(false);
   const lastCheckRef = useRef<number>(0);
   const touchBoostRef = useRef<number>(0);
+  const charRadius = Math.max(0.7, Math.min(1.15, def.height * def.aspect * 0.58));
+  const homeRef = useRef<{ x: number; z: number }>({ x: spot.x, z: spot.z });
+  const posRef = useRef<{ x: number; z: number }>({ x: spot.x, z: spot.z });
+  const seenObstacleVerRef = useRef<number>(-1);
 
   const locale = usePlayerStore((s) => s.locale);
   const seasonMode = usePlayerStore((s) => s.seasonMode);
@@ -383,7 +392,17 @@ function RoamingCharacterActor({
         : state.autoWeather.condition;
     const isRainy = curWeather === 'rainy';
 
-    // Gentle wandering & personality-specific motion
+    // Re-validate safe home spot whenever forest trees/stones/bushes finish registering
+    const obsVer = getObstaclesVersion();
+    if (obsVer !== seenObstacleVerRef.current) {
+      seenObstacleVerRef.current = obsVer;
+      const safeHome = findSafeRoamingSpot(spot.x, spot.z, charRadius);
+      homeRef.current = safeHome;
+      const safeCur = findSafeRoamingSpot(posRef.current.x, posRef.current.z, charRadius);
+      posRef.current = safeCur;
+    }
+
+    // Gentle wandering & personality-specific motion with full obstacle avoidance
     const speed =
       def.behavior === 'sneaky'
         ? 0.62
@@ -396,9 +415,27 @@ function RoamingCharacterActor({
             : 0.3;
 
     const wanderScale = isHatti && isRainy ? 0.25 : 1.0;
-    const wx = spot.x + Math.sin(t * speed + phaseOffset) * spot.wanderRadius * wanderScale;
-    const wz =
-      spot.z + Math.cos(t * speed * 0.8 + phaseOffset) * spot.wanderRadius * 0.72 * wanderScale;
+    const desiredX =
+      homeRef.current.x + Math.sin(t * speed + phaseOffset) * spot.wanderRadius * wanderScale;
+    const desiredZ =
+      homeRef.current.z +
+      Math.cos(t * speed * 0.8 + phaseOffset) * spot.wanderRadius * 0.72 * wanderScale;
+
+    // Step smoothly toward desired point and resolve against buildings, trees, piers, stones, rivers & lakes
+    const lerpAlpha = Math.min(1, delta * 3.2);
+    const stepX = THREE.MathUtils.lerp(posRef.current.x, desiredX, lerpAlpha);
+    const stepZ = THREE.MathUtils.lerp(posRef.current.z, desiredZ, lerpAlpha);
+    const resolved = resolveRoamingPosition(
+      posRef.current.x,
+      posRef.current.z,
+      stepX,
+      stepZ,
+      charRadius
+    );
+    posRef.current.x = resolved.x;
+    posRef.current.z = resolved.z;
+    const wx = resolved.x;
+    const wz = resolved.z;
 
     const dist = Math.hypot(state.x - wx, state.z - wz);
 
